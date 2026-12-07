@@ -1,5 +1,138 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#164c3c"><title>NeedWise — your household shopping agent</title><link rel="stylesheet" href="./styles.css"></head><body>
-<a class="skip" href="#main">Skip to content</a>
-<div class="shell"><aside><a class="brand" href="#dashboard"><span class="brandmark">NW</span><span>NeedWise<small>YOUR SHOPPING AGENT</small></span></a><div class="nav-label">WORKSPACE</div><nav aria-label="Main navigation"><button data-page="dashboard">Overview</button><button data-page="inventory">My inventory</button><button data-page="shopping">Shopping plan</button><button data-page="lookup">Product lookup</button><button data-page="lab">Algorithm lab</button><button data-page="settings">Preferences</button><button data-page="about">About & methodology</button></nav><div class="aside-foot"><span class="dot"></span> Local-first prototype<br><small>Personal data stays in this browser.</small></div></aside><main id="main" tabindex="-1"><header><span>HOUSEHOLD / <span id="crumb">Overview</span></span><span class="demo">DEMO CATALOGUE · GBP</span></header><div id="status" role="status" aria-live="polite"></div><div id="content"><p>Loading your workspace…</p></div></main></div>
-<script type="module" src="./assets/app.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fa" />
+    <meta
+      name="description"
+      content="Plan a thoughtful household shop from the stock you have, the things you need, and the budget you choose."
+    />
+    <title>NeedWise — a little planning, a lighter basket</title>
+    <link rel="stylesheet" href="./styles.css?v=0.1.2" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+      <aside>
+        <a class="brand" href="#dashboard">
+          <span class="brandmark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path
+                d="M5 12h22l-3 13H8L5 12Z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+              <path
+                d="m11 12 5-7 5 7M12 17v4m8-4v4"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+          <span>
+            NeedWise
+            <small>LESS GUESSWORK. MORE CARE.</small>
+          </span>
+        </a>
+        <nav aria-label="Main navigation">
+          <div class="nav-group">
+            <div class="nav-group-label">PLAN YOUR HOUSEHOLD</div>
+            <button data-page="dashboard">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="2" />
+                <rect x="14" y="3" width="7" height="7" rx="2" />
+                <rect x="3" y="14" width="7" height="7" rx="2" />
+                <rect x="14" y="14" width="7" height="7" rx="2" />
+              </svg>
+              <span>Overview</span>
+            </button>
+            <button data-page="inventory">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7M12 11v10" />
+              </svg>
+              <span>My inventory</span>
+            </button>
+            <button data-page="shopping">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 8h18l-2 12H5L3 8Zm5 0 4-5 4 5M9 12v4m6-4v4" />
+              </svg>
+              <span>Shopping plan</span>
+            </button>
+          </div>
+          <div class="nav-group">
+            <div class="nav-group-label">EXPLORE & UNDERSTAND</div>
+            <button data-page="lookup">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 5 5" />
+              </svg>
+              <span>Product lookup</span>
+            </button>
+            <button data-page="lab">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M8 3h8M10 3v6l-6 10a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3M7 15h10"
+                />
+              </svg>
+              <span>Algorithm lab</span>
+            </button>
+          </div>
+          <div class="nav-group">
+            <div class="nav-group-label">MAKE IT YOURS</div>
+            <button data-page="settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+                <circle cx="9" cy="6" r="2" />
+                <circle cx="16" cy="12" r="2" />
+                <circle cx="8" cy="18" r="2" />
+              </svg>
+              <span>Preferences</span>
+            </button>
+            <button data-page="about">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v6M12 7h.01" />
+              </svg>
+              <span>About & methodology</span>
+            </button>
+          </div>
+        </nav>
+        <div class="aside-note">
+          <span class="leaf-symbol" aria-hidden="true">↗</span>
+          <strong>Enough is a good thing.</strong>
+          <p>A small check today can mean a more thoughtful shop tomorrow.</p>
+        </div>
+        <div class="aside-foot">
+          <span class="dot"></span>
+          Saved on this device
+          <small>Your household data stays in this browser.</small>
+        </div>
+      </aside>
+      <main id="main" tabindex="-1">
+        <header>
+          <span class="breadcrumb">
+            MY HOUSEHOLD
+            <span aria-hidden="true">/</span>
+            <span id="crumb">Overview</span>
+          </span>
+          <span class="demo">
+            <span class="dot"></span>
+            DEMO CATALOGUE · GBP
+          </span>
+        </header>
+        <div id="status" role="status" aria-live="polite"></div>
+        <div id="content">
+          <p class="loading-message">Preparing your household plan…</p>
+        </div>
+        <footer class="page-footer">
+          <span>Made for a more thoughtful everyday.</span>
+          <span>Fictional catalogue · Your choices come first</span>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="./assets/app.js?v=0.1.2"></script>
+  </body>
+</html>
