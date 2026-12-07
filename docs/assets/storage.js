@@ -1,274 +1,513 @@
-import { defaultPrefs } from './engine.js?v=0.1.3';
-import { seedCategories } from './data.js?v=0.1.3';
+import { defaultPrefs, todayISO } from "./engine.js?v=0.2.0";
+import { seedCategories } from "./data.js?v=0.2.0";
 export const initialState = () => ({
-    categories: structuredClone(seedCategories),
-    prefs: { ...defaultPrefs },
-    events: [],
-    revision: 0,
+  categories: structuredClone(seedCategories).map((category) => ({
+    ...category,
+    safetyStock: category.safetyStock ?? 0,
+    stockDate: todayISO(),
+    observations: [],
+  })),
+  prefs: structuredClone(defaultPrefs),
+  events: [],
+  customProducts: [],
+  ledger: [],
+  tasks: [],
+  revision: 0,
 });
-const DATABASE = 'needwise-v01';
-const DATABASE_VERSION = 2;
-const STORE = 'state';
-const KEY = 'household';
+const DATABASE = "needwise-v01";
+const DATABASE_VERSION = 3;
+const STORE = "state";
+const KEY = "household";
 export class StorageConflictError extends Error {
-    latestState;
-    constructor(latestState) {
-        super('Another NeedWise tab saved changes first. Review the latest data before saving again.');
-        this.name = 'StorageConflictError';
-        this.latestState = latestState;
-    }
+  latestState;
+  constructor(latestState) {
+    super(
+      "Another NeedWise tab saved changes first. Review the latest data before saving again.",
+    );
+    this.name = "StorageConflictError";
+    this.latestState = latestState;
+  }
 }
-const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
-const nonNegativeNumber = (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+const isRecord = (value) =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const nonNegativeNumber = (value) =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0;
 // Validate without repairing or overwriting an existing user's records.
 function assertState(value) {
-    const invalid = () => {
-        throw new Error('Saved NeedWise data is invalid. The stored data has not been changed.');
-    };
-    if (!isRecord(value) ||
-        !Array.isArray(value.categories) ||
-        !isRecord(value.prefs) ||
-        !Array.isArray(value.events))
+  const invalid = () => {
+    throw new Error(
+      "Saved NeedWise data is invalid. The stored data has not been changed.",
+    );
+  };
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value.categories) ||
+    !isRecord(value.prefs) ||
+    !Array.isArray(value.events)
+  )
+    return invalid();
+  if (
+    value.revision !== undefined &&
+    (!Number.isSafeInteger(value.revision) || Number(value.revision) < 0)
+  )
+    return invalid();
+  const ids = new Set();
+  for (const category of value.categories) {
+    if (
+      !isRecord(category) ||
+      typeof category.id !== "string" ||
+      typeof category.name !== "string" ||
+      typeof category.unit !== "string" ||
+      !nonNegativeNumber(category.stock) ||
+      !nonNegativeNumber(category.daily) ||
+      !nonNegativeNumber(category.priority) ||
+      !Array.isArray(category.history) ||
+      !category.history.every(nonNegativeNumber) ||
+      ids.has(category.id)
+    )
+      return invalid();
+    ids.add(category.id);
+  }
+  const prefs = value.prefs;
+  for (const field of [
+    "budget",
+    "horizon",
+    "lead",
+    "priceWeight",
+    "needWeight",
+    "preferenceWeight",
+  ]) {
+    if (!nonNegativeNumber(prefs[field])) return invalid();
+  }
+  if (
+    !Number.isSafeInteger(prefs.budget) ||
+    !Number.isSafeInteger(prefs.horizon) ||
+    !Number.isSafeInteger(prefs.lead) ||
+    prefs.horizon === 0 ||
+    typeof prefs.fragranceFree !== "boolean"
+  )
+    return invalid();
+  if (
+    !value.events.every(
+      (event) =>
+        isRecord(event) &&
+        typeof event.date === "string" &&
+        typeof event.message === "string",
+    )
+  )
+    return invalid();
+  const validDate = (date) =>
+    typeof date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date + "T00:00:00Z")) &&
+    new Date(date + "T00:00:00Z").toISOString().slice(0, 10) === date;
+  const textList = (items) =>
+    Array.isArray(items) && items.every((item) => typeof item === "string");
+  for (const category of value.categories) {
+    if (
+      (category.safetyStock !== undefined &&
+        !nonNegativeNumber(category.safetyStock)) ||
+      (category.stockDate !== undefined && !validDate(category.stockDate)) ||
+      (category.purchaseDate !== undefined &&
+        !validDate(category.purchaseDate)) ||
+      (category.observations !== undefined &&
+        (!Array.isArray(category.observations) ||
+          !category.observations.every(
+            (observation) =>
+              isRecord(observation) &&
+              validDate(observation.date) &&
+              nonNegativeNumber(observation.amount) &&
+              Number.isInteger(observation.days) &&
+              Number(observation.days) >= 1 &&
+              Number(observation.days) <= 365,
+          )))
+    )
+      return invalid();
+  }
+  if (
+    prefs.monthlyBudget !== undefined &&
+    (!Number.isSafeInteger(prefs.monthlyBudget) ||
+      Number(prefs.monthlyBudget) < 0 ||
+      Number(prefs.monthlyBudget) > 20000)
+  )
+    return invalid();
+  for (const field of ["householdSize", "shoppingFrequency", "ecoWeight"]) {
+    if (prefs[field] !== undefined && !nonNegativeNumber(prefs[field]))
+      return invalid();
+  }
+  if (
+    prefs.householdSize !== undefined &&
+    (!Number.isInteger(prefs.householdSize) || Number(prefs.householdSize) < 1)
+  )
+    return invalid();
+  if (
+    prefs.shoppingFrequency !== undefined &&
+    (!Number.isInteger(prefs.shoppingFrequency) ||
+      Number(prefs.shoppingFrequency) < 1)
+  )
+    return invalid();
+  if (
+    prefs.shoppingDay !== undefined &&
+    (!Number.isInteger(prefs.shoppingDay) ||
+      Number(prefs.shoppingDay) < -1 ||
+      Number(prefs.shoppingDay) > 6)
+  )
+    return invalid();
+  for (const field of [
+    "preferredBrands",
+    "excludedBrands",
+    "excludedIngredients",
+  ]) {
+    if (prefs[field] !== undefined && !textList(prefs[field])) return invalid();
+  }
+  if (
+    prefs.ecoPackaging !== undefined &&
+    typeof prefs.ecoPackaging !== "boolean"
+  )
+    return invalid();
+  if (
+    prefs.mode !== undefined &&
+    !["lowest-cost", "preference-first", "minimal-waste"].includes(
+      String(prefs.mode),
+    )
+  )
+    return invalid();
+  if (
+    prefs.adjustments !== undefined &&
+    (!Array.isArray(prefs.adjustments) ||
+      !prefs.adjustments.every(
+        (item) =>
+          isRecord(item) &&
+          typeof item.id === "string" &&
+          typeof item.label === "string" &&
+          validDate(item.start) &&
+          validDate(item.end) &&
+          String(item.start) <= String(item.end) &&
+          nonNegativeNumber(item.multiplier),
+      ))
+  )
+    return invalid();
+  if (value.customProducts !== undefined) {
+    if (!Array.isArray(value.customProducts)) return invalid();
+    const productIds = new Set();
+    for (const product of value.customProducts) {
+      if (
+        !isRecord(product) ||
+        typeof product.id !== "string" ||
+        productIds.has(product.id) ||
+        typeof product.category !== "string" ||
+        typeof product.name !== "string" ||
+        !nonNegativeNumber(product.pack) ||
+        product.pack <= 0 ||
+        !nonNegativeNumber(product.price) ||
+        !Number.isInteger(product.price) ||
+        product.price <= 0 ||
+        !["yes", "no", "unknown"].includes(String(product.fragrance)) ||
+        typeof product.barcode !== "string" ||
+        !textList(product.ingredients) ||
+        !nonNegativeNumber(product.discount)
+      )
         return invalid();
-    if (value.revision !== undefined &&
-        (!Number.isSafeInteger(value.revision) || Number(value.revision) < 0))
+      if (
+        (product.eco !== undefined &&
+          !["yes", "no", "unknown"].includes(String(product.eco))) ||
+        (product.brand !== undefined && typeof product.brand !== "string") ||
+        (product.ingredientsKnown !== undefined &&
+          typeof product.ingredientsKnown !== "boolean") ||
+        (product.source !== undefined && typeof product.source !== "string") ||
+        (product.priceDate !== undefined && !validDate(product.priceDate)) ||
+        (product.priceType !== undefined &&
+          !["demo", "snapshot"].includes(String(product.priceType)))
+      )
         return invalid();
-    const ids = new Set();
-    for (const category of value.categories) {
-        if (!isRecord(category) ||
-            typeof category.id !== 'string' ||
-            typeof category.name !== 'string' ||
-            typeof category.unit !== 'string' ||
-            !nonNegativeNumber(category.stock) ||
-            !nonNegativeNumber(category.daily) ||
-            !nonNegativeNumber(category.priority) ||
-            !Array.isArray(category.history) ||
-            !category.history.every(nonNegativeNumber) ||
-            ids.has(category.id))
-            return invalid();
-        ids.add(category.id);
+      productIds.add(product.id);
     }
-    // V0.1's catalogue requires these fixed categories; missing ones break lookup.
-    if (seedCategories.some((category) => !ids.has(category.id)))
+  }
+  if (value.ledger !== undefined) {
+    if (!Array.isArray(value.ledger)) return invalid();
+    const eventIds = new Set();
+    for (const event of value.ledger) {
+      if (
+        !isRecord(event) ||
+        typeof event.id !== "string" ||
+        eventIds.has(event.id) ||
+        typeof event.categoryId !== "string" ||
+        ![
+          "purchase",
+          "use",
+          "discard",
+          "correction",
+          "create",
+          "delete",
+        ].includes(String(event.kind)) ||
+        !validDate(event.date) ||
+        !nonNegativeNumber(event.quantity) ||
+        !nonNegativeNumber(event.before) ||
+        !nonNegativeNumber(event.after) ||
+        typeof event.note !== "string" ||
+        (event.cost !== undefined &&
+          (!nonNegativeNumber(event.cost) || !Number.isInteger(event.cost))) ||
+        (event.productId !== undefined && typeof event.productId !== "string")
+      )
         return invalid();
-    const prefs = value.prefs;
-    for (const field of [
-        'budget',
-        'horizon',
-        'lead',
-        'priceWeight',
-        'needWeight',
-        'preferenceWeight',
-    ]) {
-        if (!nonNegativeNumber(prefs[field]))
-            return invalid();
+      eventIds.add(event.id);
     }
-    if (prefs.horizon === 0 || typeof prefs.fragranceFree !== 'boolean')
+  }
+  if (value.tasks !== undefined) {
+    if (!Array.isArray(value.tasks)) return invalid();
+    const taskIds = new Set();
+    for (const task of value.tasks) {
+      if (
+        !isRecord(task) ||
+        typeof task.id !== "string" ||
+        taskIds.has(task.id) ||
+        typeof task.categoryId !== "string" ||
+        typeof task.productId !== "string" ||
+        !Number.isInteger(task.count) ||
+        Number(task.count) < 0 ||
+        !validDate(task.date) ||
+        !["planned", "postponed", "cancelled", "completed"].includes(
+          String(task.status),
+        ) ||
+        typeof task.manual !== "boolean" ||
+        typeof task.updatedAt !== "string" ||
+        !Number.isFinite(Date.parse(task.updatedAt))
+      )
         return invalid();
-    if (!value.events.every((event) => isRecord(event) &&
-        typeof event.date === 'string' &&
-        typeof event.message === 'string'))
-        return invalid();
+      taskIds.add(task.id);
+    }
+  }
+}
+// Migration only changes the in-memory copy. The old record remains until a successful save.
+function migrateState(value) {
+  const next = structuredClone(value);
+  next.revision ??= 0;
+  next.customProducts ??= [];
+  next.ledger ??= [];
+  next.tasks ??= [];
+  next.prefs = { ...structuredClone(defaultPrefs), ...next.prefs };
+  next.categories = next.categories.map((category) => ({
+    ...category,
+    safetyStock: category.safetyStock ?? 0,
+    stockDate: category.stockDate ?? todayISO(),
+    observations: category.observations ?? [],
+  }));
+  return next;
 }
 function openDatabase() {
-    return new Promise((resolve, reject) => {
-        // Version 2 keeps the same store and record. Older pages cannot open it
-        // with version 1 and accidentally bypass the revision check below.
-        const request = indexedDB.open(DATABASE, DATABASE_VERSION);
-        let settled = false;
-        request.onupgradeneeded = () => {
-            // A previously blocked request may resume after its caller has failed.
-            if (settled) {
-                request.transaction?.abort();
-                return;
-            }
-            if (!request.result.objectStoreNames.contains(STORE)) {
-                request.result.createObjectStore(STORE);
-            }
-        };
-        request.onblocked = () => {
-            settled = true;
-            reject(new Error('Browser storage is blocked by another NeedWise tab. Close that tab and reload.'));
-        };
-        request.onerror = () => {
-            settled = true;
-            reject(request.error ?? new Error('Browser storage could not be opened.'));
-        };
-        request.onsuccess = () => {
-            const connection = request.result;
-            if (settled) {
-                connection.close();
-                return;
-            }
-            settled = true;
-            connection.onversionchange = () => connection.close();
-            resolve(connection);
-        };
-    });
+  return new Promise((resolve, reject) => {
+    // Keep the store/key while preventing older pages from saving the old shape.
+    const request = indexedDB.open(DATABASE, DATABASE_VERSION);
+    let settled = false;
+    request.onupgradeneeded = () => {
+      // A previously blocked request may resume after its caller has failed.
+      if (settled) {
+        request.transaction?.abort();
+        return;
+      }
+      if (!request.result.objectStoreNames.contains(STORE)) {
+        request.result.createObjectStore(STORE);
+      }
+    };
+    request.onblocked = () => {
+      settled = true;
+      reject(
+        new Error(
+          "Browser storage is blocked by another NeedWise tab. Close that tab and reload.",
+        ),
+      );
+    };
+    request.onerror = () => {
+      settled = true;
+      reject(
+        request.error ?? new Error("Browser storage could not be opened."),
+      );
+    };
+    request.onsuccess = () => {
+      const connection = request.result;
+      if (settled) {
+        connection.close();
+        return;
+      }
+      settled = true;
+      connection.onversionchange = () => connection.close();
+      resolve(connection);
+    };
+  });
 }
 async function transaction(mode, operation, completedValue) {
-    const connection = await openDatabase();
-    return new Promise((resolve, reject) => {
-        let tx;
-        let request;
-        let settled = false;
-        const fail = (error) => {
-            if (settled)
-                return;
-            settled = true;
-            connection.close();
-            reject(error instanceof Error
-                ? error
-                : new Error('Browser storage transaction failed.'));
-        };
+  const connection = await openDatabase();
+  return new Promise((resolve, reject) => {
+    let tx;
+    let request;
+    let settled = false;
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      connection.close();
+      reject(
+        error instanceof Error
+          ? error
+          : new Error("Browser storage transaction failed."),
+      );
+    };
+    try {
+      tx = connection.transaction(STORE, mode);
+      tx.onabort = () =>
+        fail(
+          tx?.error ?? new Error("Browser storage transaction was cancelled."),
+        );
+      tx.onerror = () =>
+        fail(
+          tx?.error ??
+            request?.error ??
+            new Error("Browser storage transaction failed."),
+        );
+      tx.oncomplete = () => {
+        if (settled) return;
         try {
-            tx = connection.transaction(STORE, mode);
-            tx.onabort = () => fail(tx?.error ?? new Error('Browser storage transaction was cancelled.'));
-            tx.onerror = () => fail(tx?.error ??
-                request?.error ??
-                new Error('Browser storage transaction failed.'));
-            tx.oncomplete = () => {
-                if (settled)
-                    return;
-                try {
-                    const value = completedValue(request?.result);
-                    settled = true;
-                    connection.close();
-                    resolve(value);
-                }
-                catch (error) {
-                    fail(error);
-                }
-            };
-            request = operation(tx.objectStore(STORE));
-            request.onerror = () => fail(request?.error ?? new Error('Browser storage request failed.'));
+          const value = completedValue(request?.result);
+          settled = true;
+          connection.close();
+          resolve(value);
+        } catch (error) {
+          fail(error);
         }
-        catch (error) {
-            // transaction(), get(), or put() can throw synchronously too.
-            try {
-                tx?.abort();
-            }
-            catch {
-                /* The transaction may already have ended. */
-            }
-            fail(error);
-        }
-    });
+      };
+      request = operation(tx.objectStore(STORE));
+      request.onerror = () =>
+        fail(request?.error ?? new Error("Browser storage request failed."));
+    } catch (error) {
+      // transaction(), get(), or put() can throw synchronously too.
+      try {
+        tx?.abort();
+      } catch {
+        /* The transaction may already have ended. */
+      }
+      fail(error);
+    }
+  });
 }
 export function load() {
-    return transaction('readonly', (store) => store.get(KEY), (value) => {
-        if (value === undefined)
-            return initialState();
-        assertState(value);
-        return { ...value, revision: value.revision ?? 0 };
-    });
+  return transaction(
+    "readonly",
+    (store) => store.get(KEY),
+    (value) => {
+      if (value === undefined) return initialState();
+      assertState(value);
+      return migrateState(value);
+    },
+  );
 }
-export async function save(state, expectedRevision = state.revision ?? 0, options = {}) {
-    assertState(state);
-    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
-        throw new Error('The saved data revision is invalid. Reload NeedWise before trying again.');
+export async function save(
+  state,
+  expectedRevision = state.revision ?? 0,
+  options = {},
+) {
+  assertState(state);
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+    throw new Error(
+      "The saved data revision is invalid. Reload NeedWise before trying again.",
+    );
+  }
+  const nextState = migrateState(state);
+  const connection = await openDatabase();
+  return new Promise((resolve, reject) => {
+    let tx;
+    let failure;
+    let writeFinished = false;
+    try {
+      tx = connection.transaction(STORE, "readwrite");
+    } catch (error) {
+      connection.close();
+      reject(error);
+      return;
     }
-    const nextState = structuredClone(state);
-    const connection = await openDatabase();
-    return new Promise((resolve, reject) => {
-        let tx;
-        let failure;
-        let writeFinished = false;
+    function abort(error) {
+      failure =
+        error instanceof Error
+          ? error
+          : new Error("Browser storage transaction failed.");
+      try {
+        tx.abort();
+      } catch {
+        // An injected storage failure may have already aborted the transaction.
+      }
+    }
+    tx.onabort = () => {
+      connection.close();
+      reject(
+        failure ??
+          tx.error ??
+          new Error("Browser storage transaction was cancelled."),
+      );
+    };
+    tx.onerror = () => {
+      failure ??= tx.error ?? new Error("Browser storage transaction failed.");
+    };
+    tx.oncomplete = () => {
+      connection.close();
+      if (!writeFinished) {
+        reject(failure ?? new Error("Browser storage did not finish saving."));
+        return;
+      }
+      // A successful put request is insufficient: its transaction can still abort.
+      resolve(nextState);
+    };
+    try {
+      const store = tx.objectStore(STORE);
+      const read = store.get(KEY);
+      read.onerror = () => {
+        failure = read.error ?? new Error("Browser storage could not be read.");
+      };
+      read.onsuccess = () => {
         try {
-            tx = connection.transaction(STORE, 'readwrite');
-        }
-        catch (error) {
-            connection.close();
-            reject(error);
-            return;
-        }
-        function abort(error) {
-            failure =
-                error instanceof Error
-                    ? error
-                    : new Error('Browser storage transaction failed.');
+          const storedValue = read.result;
+          let currentState = initialState();
+          let invalidData = false;
+          if (storedValue !== undefined) {
             try {
-                tx.abort();
+              assertState(storedValue);
+              currentState = migrateState(storedValue);
+            } catch (error) {
+              if (!options.replaceInvalidData) throw error;
+              invalidData = true;
             }
-            catch {
-                // An injected storage failure may have already aborted the transaction.
-            }
+          }
+          if (!invalidData && currentState.revision !== expectedRevision) {
+            throw new StorageConflictError(currentState);
+          }
+          let currentRevision = currentState.revision ?? 0;
+          if (
+            invalidData &&
+            isRecord(storedValue) &&
+            Number.isSafeInteger(storedValue.revision) &&
+            Number(storedValue.revision) >= 0
+          ) {
+            currentRevision = Number(storedValue.revision);
+          }
+          nextState.revision = Math.max(currentRevision, expectedRevision) + 1;
+          if (!Number.isSafeInteger(nextState.revision)) {
+            throw new Error(
+              "The saved data revision is too large. The stored data has not been changed.",
+            );
+          }
+          // The read and write share one transaction. Another tab must wait
+          // until this transaction finishes before checking its own revision.
+          const write = store.put(nextState, KEY);
+          write.onerror = () => {
+            failure =
+              write.error ?? new Error("Browser storage could not be saved.");
+          };
+          write.onsuccess = () => {
+            writeFinished = true;
+          };
+        } catch (error) {
+          abort(error);
         }
-        tx.onabort = () => {
-            connection.close();
-            reject(failure ??
-                tx.error ??
-                new Error('Browser storage transaction was cancelled.'));
-        };
-        tx.onerror = () => {
-            failure ??= tx.error ?? new Error('Browser storage transaction failed.');
-        };
-        tx.oncomplete = () => {
-            connection.close();
-            if (!writeFinished) {
-                reject(failure ?? new Error('Browser storage did not finish saving.'));
-                return;
-            }
-            // A successful put request is insufficient: its transaction can still abort.
-            resolve(nextState);
-        };
-        try {
-            const store = tx.objectStore(STORE);
-            const read = store.get(KEY);
-            read.onerror = () => {
-                failure = read.error ?? new Error('Browser storage could not be read.');
-            };
-            read.onsuccess = () => {
-                try {
-                    const storedValue = read.result;
-                    let currentState = initialState();
-                    let invalidData = false;
-                    if (storedValue !== undefined) {
-                        try {
-                            assertState(storedValue);
-                            currentState = {
-                                ...storedValue,
-                                revision: storedValue.revision ?? 0,
-                            };
-                        }
-                        catch (error) {
-                            if (!options.replaceInvalidData)
-                                throw error;
-                            invalidData = true;
-                        }
-                    }
-                    if (!invalidData && currentState.revision !== expectedRevision) {
-                        throw new StorageConflictError(currentState);
-                    }
-                    let currentRevision = currentState.revision ?? 0;
-                    if (invalidData &&
-                        isRecord(storedValue) &&
-                        Number.isSafeInteger(storedValue.revision) &&
-                        Number(storedValue.revision) >= 0) {
-                        currentRevision = Number(storedValue.revision);
-                    }
-                    nextState.revision = Math.max(currentRevision, expectedRevision) + 1;
-                    if (!Number.isSafeInteger(nextState.revision)) {
-                        throw new Error('The saved data revision is too large. The stored data has not been changed.');
-                    }
-                    // The read and write share one transaction. Another tab must wait
-                    // until this transaction finishes before checking its own revision.
-                    const write = store.put(nextState, KEY);
-                    write.onerror = () => {
-                        failure =
-                            write.error ?? new Error('Browser storage could not be saved.');
-                    };
-                    write.onsuccess = () => {
-                        writeFinished = true;
-                    };
-                }
-                catch (error) {
-                    abort(error);
-                }
-            };
-        }
-        catch (error) {
-            abort(error);
-        }
-    });
+      };
+    } catch (error) {
+      abort(error);
+    }
+  });
 }

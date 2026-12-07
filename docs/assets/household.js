@@ -1,0 +1,417 @@
+import { products } from "./data.js?v=0.2.0";
+import {
+  addDays,
+  choices,
+  daysBetween,
+  money,
+  optimise,
+  predict,
+  todayISO,
+} from "./engine.js?v=0.2.0";
+function uniqueId(prefix) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+function requireDate(date) {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(Date.parse(date + "T00:00:00Z")) ||
+    new Date(date + "T00:00:00Z").toISOString().slice(0, 10) !== date
+  ) {
+    throw new Error("Please choose a valid date.");
+  }
+}
+export function catalogue(state) {
+  const available = new Map(products.map((product) => [product.id, product]));
+  for (const product of state.customProducts ?? [])
+    available.set(product.id, product);
+  return [...available.values()].filter((product) =>
+    state.categories.some((category) => category.id === product.category),
+  );
+}
+function taskId(state, categoryId) {
+  const cycle = (state.tasks ?? []).filter(
+    (task) => task.categoryId === categoryId && task.status === "completed",
+  ).length;
+  return `auto-${categoryId}-${cycle}`;
+}
+function taskOverride(state, categoryId) {
+  const id = taskId(state, categoryId);
+  return (state.tasks ?? []).find(
+    (task) => task.id === id && task.status !== "completed",
+  );
+}
+function emptyChoice(reason) {
+  return {
+    product: null,
+    count: 0,
+    cost: 0,
+    coverage: 0,
+    extra: 0,
+    score: 0,
+    reason,
+  };
+}
+// The planning budget is a remaining allowance; the monthly cap also counts
+// recorded purchases in that month. Moving to a new month does not reset a plan.
+export function availableBudget(state, asOf = todayISO()) {
+  const spent = (state.ledger ?? [])
+    .filter(
+      (event) =>
+        event.kind === "purchase" &&
+        event.date.slice(0, 7) === asOf.slice(0, 7),
+    )
+    .reduce((sum, event) => sum + (event.cost ?? 0), 0);
+  return Math.max(
+    0,
+    Math.min(
+      state.prefs.budget,
+      (state.prefs.monthlyBudget ?? state.prefs.budget) - spent,
+    ),
+  );
+}
+// Manual selections reserve budget first. The optimiser uses only what remains.
+export function currentPlan(state, asOf = todayISO()) {
+  const allProducts = catalogue(state);
+  const fixed = new Map();
+  const budget = availableBudget(state, asOf);
+  let remaining = budget;
+  for (const category of state.categories) {
+    const override = taskOverride(state, category.id);
+    if (!override) continue;
+    if (override.status === "cancelled") {
+      fixed.set(
+        category.id,
+        emptyChoice(
+          "You chose not to buy this item. Restore the task to get a new recommendation.",
+        ),
+      );
+      continue;
+    }
+    const forecast = predict(category, state.prefs, asOf);
+    const product = allProducts.find(
+      (item) => item.id === override.productId && item.category === category.id,
+    );
+    if (
+      !product ||
+      !Number.isInteger(override.count) ||
+      override.count < 1 ||
+      override.count > 100
+    ) {
+      fixed.set(
+        category.id,
+        emptyChoice(
+          "This saved task needs a valid product and quantity. Edit or restore the task.",
+        ),
+      );
+      continue;
+    }
+    // Reuse the engine's hard filters, including unknown attributes. A user may
+    // explicitly choose extra packs, but cannot bypass a hard exclusion.
+    const eligible = choices(
+      {
+        ...forecast,
+        need: Math.max(forecast.need, override.count * product.pack),
+      },
+      [product],
+      { ...state.prefs, budget },
+    ).find(
+      (option) =>
+        option.product?.id === product.id && option.count === override.count,
+    );
+    if (!eligible) {
+      fixed.set(
+        category.id,
+        emptyChoice(
+          "This product no longer meets your hard preferences or planning budget. Edit or restore the task.",
+        ),
+      );
+      continue;
+    }
+    const cost = product.price * override.count;
+    if (cost > remaining) {
+      fixed.set(
+        category.id,
+        emptyChoice(
+          "This saved task exceeds the remaining budget after other manual selections. Edit or restore the task.",
+        ),
+      );
+      continue;
+    }
+    remaining -= cost;
+    fixed.set(category.id, {
+      ...eligible,
+      cost,
+      coverage:
+        forecast.need > 0
+          ? Math.min(1, (override.count * product.pack) / forecast.need)
+          : 1,
+      extra: Math.max(0, override.count * product.pack - forecast.need),
+      reason: `Your selection: ${override.count} pack(s), ${money(cost)}. ${Math.max(0, override.count * product.pack - forecast.need)} ${category.unit} beyond the forecast gap.`,
+    });
+  }
+  const automatic = optimise(
+    state.categories.filter((category) => !fixed.has(category.id)),
+    allProducts,
+    { ...state.prefs, budget: remaining },
+    asOf,
+  );
+  return state.categories.map((category) => ({
+    forecast: predict(category, state.prefs, asOf),
+    choice:
+      fixed.get(category.id) ??
+      automatic.find((item) => item.forecast.category.id === category.id)
+        ?.choice ??
+      emptyChoice("No purchase selected."),
+  }));
+}
+function plannedDate(state, category, buyIn, asOf) {
+  const latest = addDays(
+    asOf,
+    Math.max(0, Math.floor(Number.isFinite(buyIn) ? buyIn : 0)),
+  );
+  const frequency = Math.max(1, Math.round(state.prefs.shoppingFrequency ?? 7));
+  const weekday = state.prefs.shoppingDay ?? -1;
+  if (weekday >= 0) {
+    const first = (weekday - new Date(asOf + "T12:00:00").getDay() + 7) % 7;
+    // A fixed weekday repeats after a whole number of weeks. If the next visit
+    // would miss the refill window, recommend an earlier exceptional shop.
+    const interval = Math.max(7, Math.ceil(frequency / 7) * 7);
+    if (first > daysBetween(asOf, latest)) return latest;
+    return addDays(
+      asOf,
+      first +
+        Math.floor((daysBetween(asOf, latest) - first) / interval) * interval,
+    );
+  }
+  return addDays(
+    asOf,
+    Math.floor(daysBetween(asOf, latest) / frequency) * frequency,
+  );
+}
+export function taskList(state, asOf = todayISO()) {
+  const result = [];
+  for (const item of currentPlan(state, asOf)) {
+    const category = item.forecast.category;
+    const override = taskOverride(state, category.id);
+    if (override) {
+      const task = { ...override };
+      if (task.status !== "cancelled" && !item.choice.product)
+        task.issue = item.choice.reason;
+      else delete task.issue;
+      result.push(task);
+    } else if (item.choice.product && item.choice.count > 0) {
+      result.push({
+        id: taskId(state, category.id),
+        categoryId: category.id,
+        productId: item.choice.product.id,
+        count: item.choice.count,
+        date: plannedDate(state, category, item.forecast.buyIn, asOf),
+        status: "planned",
+        manual: false,
+        updatedAt: asOf + "T00:00:00.000Z",
+      });
+    }
+  }
+  result.push(
+    ...(state.tasks ?? []).filter((task) => task.status === "completed"),
+  );
+  return result.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) || a.categoryId.localeCompare(b.categoryId),
+  );
+}
+export function dueTasks(state, asOf = todayISO()) {
+  return taskList(state, asOf).filter(
+    (task) =>
+      (task.status === "planned" || task.status === "postponed") &&
+      !task.issue &&
+      task.date <= asOf,
+  );
+}
+export function recordStock(next, input) {
+  if (
+    !["purchase", "use", "discard", "correction", "create", "delete"].includes(
+      input.kind,
+    )
+  )
+    throw new Error("Choose a valid stock operation.");
+  const category = next.categories.find((item) => item.id === input.categoryId);
+  if (!category) throw new Error("This inventory item was not found.");
+  const date = input.date ?? todayISO();
+  requireDate(date);
+  if (date > todayISO())
+    throw new Error(
+      "Actual stock records cannot be dated in the future. Use a planned task instead.",
+    );
+  if (
+    input.kind !== "create" &&
+    category.stockDate &&
+    date < category.stockDate
+  ) {
+    throw new Error(
+      `This item already has a later stock record (${category.stockDate}). Use that date or a later date so the history stays consistent.`,
+    );
+  }
+  if (
+    !Number.isFinite(input.quantity) ||
+    input.quantity < 0 ||
+    input.quantity > 100000
+  ) {
+    throw new Error(
+      "Please enter a valid non-negative quantity up to 100,000.",
+    );
+  }
+  const cost = input.cost ?? 0;
+  if (
+    !Number.isInteger(cost) ||
+    cost < 0 ||
+    cost > availableBudget(next, date)
+  ) {
+    throw new Error(
+      "The purchase cost must fit both your remaining planning budget and this month’s remaining budget.",
+    );
+  }
+  if (
+    input.kind === "use" &&
+    (!Number.isInteger(input.days ?? 1) ||
+      (input.days ?? 1) < 1 ||
+      (input.days ?? 1) > 365)
+  ) {
+    throw new Error(
+      "A usage observation needs a period between 1 and 365 days.",
+    );
+  }
+  const before = input.kind === "create" ? 0 : category.stock;
+  let after = before;
+  if (input.kind === "create" || input.kind === "correction")
+    after = input.quantity;
+  if (input.kind === "purchase") after += input.quantity;
+  if (input.kind === "use" || input.kind === "discard") after -= input.quantity;
+  if (input.kind === "delete") after = 0;
+  if (after < -1e-9)
+    throw new Error(
+      "Usage or discarded quantity cannot exceed the last recorded stock. Correct the stock first if needed.",
+    );
+  after = Math.max(0, Number(after.toFixed(6)));
+  const event = {
+    id: uniqueId("stock"),
+    categoryId: category.id,
+    kind: input.kind,
+    date,
+    quantity:
+      input.kind === "correction" ? Math.abs(after - before) : input.quantity,
+    before,
+    after,
+    note: input.note?.trim() || `${input.kind}: ${category.name}`,
+    ...(input.cost !== undefined ? { cost } : {}),
+    ...(input.productId ? { productId: input.productId } : {}),
+  };
+  next.ledger ??= [];
+  next.tasks ??= [];
+  next.ledger.unshift(event);
+  next.events.unshift({
+    date,
+    message: `${event.note} (${before} → ${after} ${category.unit})`,
+  });
+  category.stock = after;
+  category.stockDate = date;
+  if (input.kind === "use") {
+    category.observations = [
+      ...(category.observations ?? []),
+      { date, amount: input.quantity, days: input.days ?? 1 },
+    ];
+  }
+  if (input.kind === "purchase") {
+    category.purchaseDate = date;
+    next.prefs.budget -= cost;
+    next.tasks = next.tasks.filter(
+      (task) => task.categoryId !== category.id || task.status === "completed",
+    );
+  }
+  if (input.kind === "delete") {
+    next.categories = next.categories.filter((item) => item.id !== category.id);
+    next.customProducts = (next.customProducts ?? []).filter(
+      (product) => product.category !== category.id,
+    );
+    next.tasks = next.tasks.filter(
+      (task) => task.categoryId !== category.id || task.status === "completed",
+    );
+  }
+  return event;
+}
+export function modifyTask(next, edit, asOf = todayISO()) {
+  const existing = taskList(next, asOf).find((task) => task.id === edit.id);
+  if (!existing || existing.status === "completed")
+    throw new Error(
+      "This task has changed or was already completed. Review the current plan.",
+    );
+  const updated = {
+    ...existing,
+    ...edit,
+    manual: true,
+    updatedAt: new Date().toISOString(),
+  };
+  delete updated.issue;
+  requireDate(updated.date);
+  if (
+    !Number.isInteger(updated.count) ||
+    updated.count < 1 ||
+    updated.count > 100
+  )
+    throw new Error("Choose between 1 and 100 packs.");
+  if (updated.date < asOf && updated.status !== "cancelled")
+    throw new Error("Choose today or a future date for a planned purchase.");
+  const product = catalogue(next).find(
+    (item) =>
+      item.id === updated.productId && item.category === updated.categoryId,
+  );
+  if (!product) throw new Error("Choose a product in this inventory category.");
+  const trial = structuredClone(next);
+  trial.tasks = (trial.tasks ?? []).filter((task) => task.id !== updated.id);
+  trial.tasks.push(updated);
+  const computed = taskList(trial, asOf).find((task) => task.id === updated.id);
+  if (updated.status !== "cancelled" && computed?.issue)
+    throw new Error(computed.issue);
+  next.tasks = trial.tasks;
+}
+export function rejectTask(next, id, asOf = todayISO()) {
+  modifyTask(next, { id, status: "cancelled" }, asOf);
+}
+export function restoreTask(next, id) {
+  const task = next.tasks.find((item) => item.id === id);
+  if (task?.status === "completed")
+    throw new Error(
+      "Completed purchases cannot be restored. Record a stock correction instead.",
+    );
+  next.tasks = next.tasks.filter((item) => item.id !== id);
+}
+export function completeTask(next, id, date = todayISO()) {
+  if (
+    (next.tasks ?? []).some(
+      (task) => task.id === id && task.status === "completed",
+    )
+  )
+    throw new Error("This purchase has already been recorded.");
+  const task = taskList(next, date).find((item) => item.id === id);
+  if (!task || task.status === "cancelled" || task.status === "completed")
+    throw new Error("This purchase task is no longer active.");
+  if (task.issue) throw new Error(task.issue);
+  const product = catalogue(next).find((item) => item.id === task.productId);
+  if (!product) throw new Error("The selected product could not be found.");
+  recordStock(next, {
+    categoryId: task.categoryId,
+    kind: "purchase",
+    quantity: task.count * product.pack,
+    date,
+    cost: task.count * product.price,
+    productId: product.id,
+    note: `Purchased ${task.count} × ${product.name} (${money(task.count * product.price)})`,
+  });
+  next.tasks.push({
+    ...task,
+    date,
+    status: "completed",
+    manual: true,
+    updatedAt: new Date().toISOString(),
+  });
+}
