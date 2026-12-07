@@ -1,10 +1,10 @@
 {
   "name": "needwise",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "serve": "python -m http.server 8000 --directory docs",
     "test:browser": "python tests/browser_smoke.py"

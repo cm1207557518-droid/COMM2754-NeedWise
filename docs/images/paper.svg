@@ -1,0 +1,39 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="112"
+  height="112"
+  viewBox="0 0 106 106"
+>
+  <ellipse cx="53" cy="90" rx="30" ry="5" fill="#53778b" opacity=".10" />
+  <path
+    d="M30 43c0-10 10-18 23-18s24 8 24 18v32c0 10-10 17-24 17S30 85 30 75z"
+    fill="#f8fafc"
+    stroke="#7e91a9"
+    stroke-width="2.5"
+  />
+  <ellipse
+    cx="53"
+    cy="43"
+    rx="23"
+    ry="18"
+    fill="#fff"
+    stroke="#7e91a9"
+    stroke-width="2.5"
+  />
+  <ellipse
+    cx="53"
+    cy="43"
+    rx="9"
+    ry="6"
+    fill="#dce5ee"
+    stroke="#7e91a9"
+    stroke-width="2"
+  />
+  <path
+    d="M76 45v30l-15 7V59"
+    fill="#e6eef4"
+    stroke="#7e91a9"
+    stroke-width="2"
+  />
+  <path d="M65 66h7" stroke="#b7c6d4" stroke-width="2" />
+</svg>

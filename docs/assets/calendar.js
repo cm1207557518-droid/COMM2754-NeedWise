@@ -2,13 +2,20 @@ const MINUTE = 60_000;
 const alarmLead = 30 * MINUTE;
 const encoder = new TextEncoder();
 function utcStamp(date) {
-    return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    return date
+        .toISOString()
+        .replace(/[-:]/g, '')
+        .replace(/\.\d{3}/, '');
 }
 function localDay(date) {
     return `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
 }
 function escapeText(value) {
-    return value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
+    return value
+        .replace(/\\/g, '\\\\')
+        .replace(/\r\n|\r|\n/g, '\\n')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,');
 }
 // iCalendar folds content lines at 75 UTF-8 octets, without splitting a code point.
 function foldLine(line) {
@@ -35,7 +42,11 @@ export function buildShoppingCalendar(plan, now = new Date()) {
     const events = [];
     let eventCount = 0;
     for (const { forecast, choice } of plan) {
-        if (!choice.product || !Number.isInteger(choice.count) || choice.count <= 0 || forecast.need <= 0 || !Number.isFinite(forecast.buyIn))
+        if (!choice.product ||
+            !Number.isInteger(choice.count) ||
+            choice.count <= 0 ||
+            forecast.need <= 0 ||
+            !Number.isFinite(forecast.buyIn))
             continue;
         // Date arithmetic retains 09:00 local time when a daylight-saving transition intervenes.
         const target = new Date(now);

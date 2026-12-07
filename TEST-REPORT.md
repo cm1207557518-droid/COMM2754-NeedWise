@@ -1,41 +1,42 @@
-# Verification — V0.1.1
+# NeedWise v0.1.2 verification
 
-This report covers the stability update based on repository commit `044b603b002f3cc88d5db44f79436fcf9f15b504`. It distinguishes executed checks from additional browser verification that still needs a supported environment.
+Date: 7 December 2026
 
-## Executed checks
+## Automated checks
 
-Command: `npm test` (strict TypeScript compilation followed by Node's test runner).
+`npm test` runs the TypeScript build and Node tests against the generated website modules.
 
-**Result: 34 tests passed, 0 failed, 0 skipped.**
+Result: **47 tests passed, 0 failed**.
 
-| Area | Tests | Verified behaviour |
-| --- | ---: | --- |
-| Forecast and optimisation | 6 | Conservative buy-by rounding, smoothed usage, sufficient stock, budget and explicit product constraints, zero usage, agreement with exhaustive search |
-| Calendar serialisation | 6 | Empty/unfunded plans, stable category/date identifiers, future alarms for same-day exports, local 09:00 for future days, both UK daylight-saving transitions, text escaping and UTF-8 line folding |
-| Display formatting | 4 | Liquid prices per 100 ml, singular count units, sub-penny display, local calendar dates across daylight-saving changes |
-| Persistence | 9 | Existing V0.1 database compatibility, commit-before-success, abort after a successful request, failed reads, malformed data preservation, synchronous errors, blocked opens and invalid write rejection |
-| DOM integration | 9 | Inventory save/reload/cancel/validation, lookup refresh, preference and reset changes, purchase confirmation/cancellation, delayed and aborted saves with retry, hash navigation during saving, read-only recovery, JSON and calendar downloads |
+The suite covers demand forecasts, budget constraints, optimisation, unit prices, calendar dates and exports, storage failures, inventory and preference forms, purchases, and data controls.
 
-The DOM checks execute the compiled application code with JSDOM and fake-indexeddb. They use the actual application storage handlers; only browser APIs that JSDOM does not implement, such as dialog display and file-download navigation, are shimmed. Save timing and failure tests hold or abort transactions after a successful `put` request. They verify that success is not shown early and a failed transaction preserves the last committed data and form input.
+New coverage includes:
 
-Compiled publication files are rebuilt in `docs/assets/` by the test command.
+- Two stale pages saving the same revision: exactly one write commits.
+- A stale preference edit cannot replace another page's newer inventory or activity.
+- Cancelling a latest-data reload keeps the form draft. Confirming it loads current data; a later edit preserves the other page's changes.
+- An idle page refreshes on focus, while an open editor keeps its draft and blocks a stale save.
+- Version-1 saved records are preserved during the database upgrade. Old version-1 page code cannot reopen the upgraded database to write unchecked data.
+- Normal resets check revisions. An explicit invalid-data reset cannot bypass checks on a newer, valid record.
+- Overview category buttons open and save the matching inventory item.
+- Preference sliders show their current value and persist only on form submission.
 
-## Native browser verification
+Storage and DOM tests use fake-indexeddb and JSDOM. They verify behaviour rather than native browser rendering.
 
-`tests/browser_smoke.py` contains 11 native-browser checks covering form actions, reload persistence, seven routes, JSON/calendar downloads, viewport widths of 1280, 768, 375 and 320 pixels, and delayed/aborted native IndexedDB transactions in isolated browser contexts.
+## Native-browser checks
 
-**These browser checks were not executed successfully in this work environment.** The environment had no usable Chromium binary; the official Playwright browser download returned HTTP 403. The separate cloud browser could not reach the local development server. The Python test file was syntax-checked, but that is not a browser pass.
+The built website was served locally under `/COMM2754-NeedWise/` and checked in the browser.
 
-Mobile overflow corrections are implemented, but visual rendering on actual desktop/mobile browsers, keyboard focus behaviour, and imports into real calendar apps remain manual verification items. Stable event identifiers do not guarantee that every calendar app will deduplicate repeated imports.
+- Opened all seven views at widths of **375 px and 320 px**. No full-page horizontal overflow or missing category images was found. The inventory table and compact navigation have their own horizontal scrolling where needed.
+- Checked the desktop dashboard, household hero image, category illustrations, card alignment and grouped navigation.
+- Opened the inventory editor directly from a dashboard category card and saved a stock change.
+- Used two tabs sharing native IndexedDB. One tab kept an unsaved budget draft while the other saved inventory. The draft remained visible, an explanatory conflict message appeared, and saving was blocked until loading the latest data. A subsequent budget save retained the other tab's inventory change.
+- Used a preference slider with the keyboard and observed its displayed value update.
+- Looked up `DEMO-05`, checked product details, and expanded the method explanation.
+- No browser JavaScript errors were reported during the checked interactions.
 
-## Release checks
+The included Python/Playwright script was not rerun for this release. The native checks above were interactive checks, not a claim that every browser or device was tested.
 
-After pushing and after the GitHub Pages deployment finishes:
+## Remaining scope
 
-1. Open the published site and check **About & methodology → Version 0.1.1**.
-2. Update one inventory category, save and reload. Confirm the value remains stored.
-3. Inspect a demo product, change the related inventory or fragrance preference, then return to lookup and confirm the explanation updates.
-4. Review shopping at a narrow viewport; navigation and wide tables may scroll internally while the page should fit the viewport.
-5. Export a nonempty calendar and import it into the intended calendar app. Confirm its event dates and alert settings.
-
-Publication and live-site checks must be confirmed from the actual deployment; local tests alone are not evidence that Pages has updated.
+The prototype uses fictional catalogue data and a rule-based optimiser. It has no live retailer integration, camera barcode decoder, cloud synchronisation, automatic ordering or background reminders. Browser data remains local to that browser and device. Reload old open pages after updating to v0.1.2.
