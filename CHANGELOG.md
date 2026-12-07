@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 — 2026-12-07
+
+- Refresh the colour palette with warm yellow, leaf green, pink and blue.
+- Strengthen text, card borders and selected-state contrast.
+- Keep existing layouts, interactions and multi-tab protections.
+
 ## 0.1.2 — 2026-12-07
 
 - Prevent stale tabs from replacing newer inventory, preferences or activity using a revision check and write in one IndexedDB transaction.

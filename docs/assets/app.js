@@ -1,8 +1,8 @@
-import { buildShoppingCalendar } from './calendar.js?v=0.1.2';
-import { products } from './data.js?v=0.1.2';
-import { money, optimise } from './engine.js?v=0.1.2';
-import { initialState, load, save, StorageConflictError, } from './storage.js?v=0.1.2';
-import { pageLabels, renderPage, renderLookupResult } from './views.js?v=0.1.2';
+import { buildShoppingCalendar } from './calendar.js?v=0.1.3';
+import { products } from './data.js?v=0.1.3';
+import { money, optimise } from './engine.js?v=0.1.3';
+import { initialState, load, save, StorageConflictError, } from './storage.js?v=0.1.3';
+import { pageLabels, renderPage, renderLookupResult } from './views.js?v=0.1.3';
 let state = initialState();
 let page = 'dashboard';
 let message = '';

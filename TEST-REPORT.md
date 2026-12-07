@@ -1,4 +1,17 @@
-# NeedWise v0.1.2 verification
+# NeedWise v0.1.3 verification
+
+Date: 7 December 2026
+
+This release updates the palette to warm yellow, leaf green, pink and blue. Layouts, planning behaviour and multi-tab protections are retained.
+
+- `npm test`: **47 passed, 0 failed**, including the TypeScript build and existing storage, concurrency and UI regression coverage.
+- Native-browser visual review: warm yellow page and hero backgrounds; green primary actions and selected navigation; yellow, pink and blue metric cards; stronger text contrast.
+- All seven views checked at 375 px width: no full-page horizontal overflow.
+- No browser JavaScript errors during the checked navigation.
+
+The earlier native-browser interaction and migration checks for V0.1.2 are recorded below; they were not repeated as new manual tests for this colour-only update.
+
+## V0.1.2 verification record
 
 Date: 7 December 2026
 

@@ -1,4 +1,4 @@
-# NeedWise · COMM2754 prototype v0.1.2
+# NeedWise · COMM2754 prototype v0.1.3
 
 NeedWise is an original, AI-assisted TypeScript prototype for planning household purchases from current stock, recorded usage, a budget and product preferences. It runs entirely in the browser, with no backend, API keys or runtime framework. The starting inventory, catalogue, prices, discount percentages, attributes and identifiers are fictional.
 
@@ -14,6 +14,12 @@ NeedWise is an original, AI-assisted TypeScript prototype for planning household
 6. **Preferences → Export JSON** downloads a copy of the current data. This version does not have a JSON import screen. **Reset demo data** replaces local records only after confirmation.
 
 Stock is a manually maintained snapshot; it is not automatically reduced as time passes. Record a new daily usage observation and update the actual stock as needed. Browser site data is local to that browser and device, and clearing it removes the records.
+
+## V0.1.3: a warmer colour palette
+
+- Warm yellow page and hero backgrounds, leaf-green primary actions, and distinct pink and blue cards make the dashboard more colourful.
+- Text, selected states and borders use stronger contrast so the interface stays readable.
+- The planning flow and safe multi-tab editing introduced in V0.1.2 are retained.
 
 ## V0.1.2: clearer screens and safer editing
 
@@ -78,7 +84,7 @@ This repository includes the ready-to-serve site in `docs/`. The branch-based co
 
 Push the source and regenerated `docs/assets/` to `main`, then check GitHub's Pages deployment status. There is no custom deployment workflow in this repository. All application assets use relative paths so the site can run under `/COMM2754-NeedWise/`.
 
-After deployment, **About & methodology** should display **Version 0.1.2**. If the browser is still displaying an older version, reload the page after the deployment has completed.
+After deployment, **About & methodology** should display **Version 0.1.3**. If the browser is still displaying an older version, reload the page after the deployment has completed.
 
 ## Implementation
 
