@@ -1,5 +1,10 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {predict,optimise,defaultPrefs,totals,choices} from '../docs/assets/engine.js';import {seedCategories,products} from '../docs/assets/data.js';
+test('buy-by dates never round beyond the available stock or lead time',()=>{
+  const category={...seedCategories[0],stock:1,daily:2,history:[]};
+  assert.equal(predict(category,{...defaultPrefs,lead:0}).buyIn,0);
+  assert.equal(predict({...category,stock:17},{...defaultPrefs,lead:3}).buyIn,5);
+});
 test('forecast uses stock, horizon, and exponential smoothing',()=>{const c={...seedCategories[0],stock:10,daily:2,history:[4]};const f=predict(c,{...defaultPrefs,horizon:10});assert.ok(Math.abs(f.rate-2.9)<1e-9);assert.equal(f.need,19);});
 test('no purchase when inventory is sufficient',()=>{const c={...seedCategories[0],stock:10000};const [p]=optimise([c],products,defaultPrefs);assert.equal(p.choice.count,0);assert.equal(p.forecast.need,0);});
 test('never exceeds budget or explicit product constraints',()=>{for(const budget of [0,100,500,1500,3500]){const p={...defaultPrefs,budget,fragranceFree:true};const plan=optimise(seedCategories,products,p);assert.ok(totals(plan).cost<=budget);assert.ok(plan.every(x=>!x.choice.product||x.choice.product.fragrance==='no'));}});
