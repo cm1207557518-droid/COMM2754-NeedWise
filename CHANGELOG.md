@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.0 — 2026-12-07
+
+### P0 planning features
+
+- Add arbitrary household essentials with units, safety stock, dates, priority and dated usage observations; retain a before/after ledger for purchases, use, discard, corrections and deletion.
+- Separate actual recorded stock from date-based estimated stock; include safety stock, data-confidence labels, 7/30-day purchase gaps, daily/weekly/monthly demand and travel/visitor multipliers.
+- Add household size, monthly and remaining budgets, regular shopping days/intervals, preferred/excluded brands, ingredient exclusions, packaging preferences and four normalised weights with an all-zero fallback.
+- Add Lowest cost, Preference first and Minimal waste modes while retaining budget, demand and urgency constraints.
+- Show candidate rankings, scores, weighted contributions and Match/Conflict/Unknown reasons. Add sort controls and the ability to change products, quantities and dates or reject and restore suggestions.
+- Add a day/week/month consumption calendar with date selection, estimated remaining stock, optional planned-refill scenarios and editable/postponed/cancelled/completed purchase tasks.
+- Check due and overdue tasks when the app opens, regains focus and while it stays visible. Export the edited task dates to iCalendar; no closed-app push delivery is claimed.
+- Decode EAN-13, EAN-8, UPC-A, UPC-E and QR from camera frames and uploaded images with a locally bundled ZXing-C++ WebAssembly decoder. Add manual product entry for unknown codes and reviewable purchase recording.
+- Keep the warm yellow, green, pink and blue palette and expand navigation to eight views.
+
+### Persistence and development
+
+- Upgrade the existing IndexedDB database to version 3, migrate older records, support an empty inventory and preserve atomic revision checks and unsaved-draft conflict handling.
+- Add JSON export and confirmed deletion of local household data alongside the demo reset.
+- Convert the source to ordinary JavaScript modules and remove the TypeScript dependency/configuration. The build checks syntax and copies versioned modules for GitHub Pages.
+- Expand the automated suite and interactive browser checks. Record the completed checks and limitations in TEST-REPORT.md; keep real hardware-camera testing and user studies separate from simulated tests.
+- Bundle decoder versions, source references and MIT/Apache-2.0 license files locally.
+
 ## 0.1.3 — 2026-12-07
 
 - Refresh the colour palette with warm yellow, leaf green, pink and blue.

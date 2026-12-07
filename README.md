@@ -1,111 +1,90 @@
-# NeedWise · COMM2754 prototype v0.1.3
+# NeedWise · COMM2754 prototype v0.2.0
 
-NeedWise is an original, AI-assisted TypeScript prototype for planning household purchases from current stock, recorded usage, a budget and product preferences. It runs entirely in the browser, with no backend, API keys or runtime framework. The starting inventory, catalogue, prices, discount percentages, attributes and identifiers are fictional.
+NeedWise helps a household see when everyday supplies may run out, compare a purchase plan and decide what to buy or skip. It is a browser-only, rule-based planning prototype written in ordinary JavaScript, HTML and CSS. No household account or backend is required. The starting inventory and the six-category, 18-product catalogue are synthetic.
 
-[Open NeedWise](https://cm1207557518-droid.github.io/COMM2754-NeedWise/)
+[Project website](https://cm1207557518-droid.github.io/COMM2754-NeedWise/)
 
-## Quick start
+## Try the main flow
 
-1. Open **My inventory**, choose **Update**, and enter the actual stock and daily usage for a category. The dialog shows the measurement units. **Save changes** updates the forecast after the browser has saved the record.
-2. Open **Preferences** to set the remaining planning budget, planning period, reminder lead time and fragrance preference. Save to recalculate the plan.
-3. Open **Shopping plan** to see the proposed quantities, cost and buy-by dates. **Confirm purchased** records a purchase you have already made, adds the supplies to inventory and deducts their cost from the planning budget. It does not place an order.
-4. Use **Product lookup** with a sample identifier such as `DEMO-05`, or select **Inspect** in the sample catalogue. Recommendations use the latest saved inventory and preferences.
-5. Use **Export calendar (.ics)** in the shopping plan, then import the downloaded file into your calendar app. An empty plan produces an explanation instead of an empty file. Calendar notifications depend on your calendar app and its settings.
-6. **Preferences → Export JSON** downloads a copy of the current data. This version does not have a JSON import screen. **Reset demo data** replaces local records only after confirmation.
+1. Open **My inventory**. Add an essential, or update an existing one with its actual amount, unit, snapshot date, initial daily usage and safety stock. Daily usage is for the whole household.
+2. Use **Record use / purchase** to record a purchase, measured use, discarded stock or a correction. A correction sets the measured total; a use event reduces recorded stock and supplies a dated consumption observation. The stock history keeps the before/after amounts and any note.
+3. Open **Preferences**. Set the monthly limit and remaining planning budget, household size, planning horizon, usual shopping day and shopping interval. Add firm brand/ingredient exclusions and softer brand/packaging preferences. Save to recalculate.
+4. Try a dated travel or visitor scenario. A multiplier of `0` pauses predicted use; `1.5` means 50% more use. The consumption calendar and purchase gaps update from the saved scenario.
+5. Open **Shopping plan** and compare **Lowest cost**, **Preference first** and **Minimal waste**. Expand the candidate explanations, change their sort order, edit the product/count/date, postpone a purchase or skip it. A manual choice reserves budget before the remaining suggestions are recalculated.
+6. Open **Consumption calendar**. Switch between day, week and month, select a date and inspect the forecast for an essential. The planned-refill view is a scenario: a planned purchase changes the simulated future, but only **Confirm purchased** changes actual records.
+7. Use **Product lookup** to start the camera, upload a barcode photo or enter a code manually. `DEMO-01` is a sample local identifier. If a real code is unknown, add its product details manually and link it to an essential. Review any prefilled purchase details before saving a stock event.
+8. **Preferences → Export JSON** downloads the local records. There is no JSON import screen. **Delete my local data** clears the household after confirmation; **Reset demo data** replaces it with the sample household after confirmation.
 
-Stock is a manually maintained snapshot; it is not automatically reduced as time passes. Record a new daily usage observation and update the actual stock as needed. Browser site data is local to that browser and device, and clearing it removes the records.
+**Last recorded stock and estimated stock have different meanings.** The recorded amount is a factual snapshot. Estimated stock subtracts predicted consumption since its date; it is not a sensor reading. Check the actual amount before shopping and record a correction when needed. Unknown past stock is not presented as a measured fact.
 
-## V0.1.3: a warmer colour palette
+## P0 features in this version
 
-- Warm yellow page and hero backgrounds, leaf-green primary actions, and distinct pink and blue cards make the dashboard more colourful.
-- Text, selected states and borders use stronger contrast so the interface stays readable.
-- The planning flow and safe multi-tab editing introduced in V0.1.2 are retained.
+| Area | Behaviour |
+| --- | --- |
+| Household preferences | Monthly cap and remaining allowance, household size, shopping rhythm, hard exclusions, soft preferences, four normalised weights and three optimisation modes |
+| Inventory | Add, edit and delete essentials; dated purchase/use/discard/correction records; safety stock; nonnegative amounts; retained stock history |
+| Forecasting | Dated consumption observations and exponential smoothing; daily/weekly/monthly demand; 7/30-day purchase gaps; predicted depletion, stock status and data-confidence labels; dated routine changes |
+| Local barcode recognition | Camera and uploaded-image decoding for EAN-13, EAN-8, UPC-A, UPC-E and QR, with manual-code and manual-product fallbacks |
+| Purchase decisions | Integer pack counts within the available budget, visible unmet needs, candidate scores and exclusion reasons, sorting, alternative products, quantity/date edits, postponement and rejection |
+| Consumption calendar | Day/week/month views, date selection, predicted remaining amounts, optional planned refills, editable tasks and due/overdue reminders while the app is open |
+| Local data | Validated IndexedDB persistence, legacy-data migration, revision checks against stale tabs, JSON export and confirmed deletion/reset |
 
-## V0.1.2: clearer screens and safer editing
+The warm yellow, green, pink and blue design, illustrations, grouped navigation and reduced-motion-aware transitions remain. There are eight main views, including the new calendar.
 
-- A calmer blue-grey palette, aligned card grids, a household illustration and six category illustrations give each screen a clear focus.
-- The navigation groups planning, exploration and preferences. The stock → budget → plan steps are clickable, and page changes have a short transition that respects reduced-motion settings.
-- Overview stock cards open the correct inventory editor. Preference sliders show their value before saving; detailed explanations are expandable.
-- Multiple tabs can no longer silently replace newer saved changes. A stale form keeps its entries and asks you to load the latest data before continuing. Loading over a draft asks for confirmation.
-- Idle tabs update when another tab saves. Returning to a tab also checks for changes, including browsers without cross-tab messaging.
-- Existing V0.1/V0.1.1 records are retained. The database is upgraded in place to version 2, and older open pages cannot write through the previous storage code. Reload old pages after this update.
-- Page templates live in `src/views.ts`, and actions live in `src/app.ts`. Source and styles use ordinary, readable formatting.
+The **monthly cap** counts recorded purchase costs in that calendar month. The **remaining planning budget** is a separate allowance reduced when purchases are recorded; moving to a new month does not automatically refill that allowance. A purchase must fit both remaining amounts. This is a planning tool, not a complete financial accounting system.
 
-## V0.1.1 fixes
-
-- Inventory submission no longer fails because a hidden field shadows the form's `id` property.
-- Save success is shown only after the IndexedDB transaction commits. Failed saves keep the previous state and the entered form values for retry; controls and in-app navigation are paused during saving.
-- Product lookup recalculates its explanation after inventory, preference, purchase and reset changes.
-- Small-screen grid sizing is constrained, and purchase headings can wrap.
-- Liquid unit prices use **per 100 ml**; counts use **per roll** or **per bag**, avoiding misleading prices rounded to £0.00.
-- Buy-by dates round conservatively and use local calendar-day arithmetic across daylight-saving changes.
-- Calendar export omits empty plans, keeps reminder alarms in the future, uses stable category/date identifiers and correctly escapes and folds calendar text.
-- Invalid saved data is reported without silently overwriting it. The existing V0.1 database, store and record key are preserved.
-
-See [CHANGELOG.md](CHANGELOG.md) and [TEST-REPORT.md](TEST-REPORT.md) for scope and verification.
+Due tasks are checked on opening the app, returning to it and periodically while it remains visible. Closing the app stops its checks. The optional `.ics` export must be imported into a calendar app; that app controls notification delivery and repeat-import behaviour.
 
 ## Run and develop
 
-The compiled site is committed in `docs/`. To run it without installing development dependencies:
+The ready-to-serve site is committed in `docs/`. To run it without installing development dependencies:
 
 ```bash
-python -m http.server 8000 --directory docs
+python3 -m http.server 8000 --directory docs
 ```
 
-Open `http://localhost:8000`. Serve the files over HTTP; ES modules do not work reliably when opened directly from disk.
+Open `http://localhost:8000`. Serve the files over HTTP rather than opening an HTML file directly from disk. Camera access needs HTTPS or a browser-trusted localhost origin; photo upload and manual entry remain alternatives when camera access is unavailable.
 
-To edit and verify the TypeScript source, use Node.js 20 or later:
+To edit and verify, use Node.js 20 or later:
 
 ```bash
 npm ci
 npm test
 ```
 
-`npm test` first runs strict TypeScript compilation, then the algorithm, formatting, calendar, storage and DOM integration tests. `npm run build` rebuilds without running tests. Commit the regenerated `docs/assets/` along with source changes, because Pages serves those compiled files.
+`npm run build` checks the syntax of the ordinary JavaScript source and copies it to `docs/assets/`, adding a shared release version to module and stylesheet references. There is no TypeScript compiler or runtime framework. `npm test` runs that build and the Node regression suite. JSDOM and fake-indexeddb are development-only dependencies; their tests check behaviour rather than native browser rendering.
 
-TypeScript, JSDOM and fake-indexeddb are development dependencies only. JSDOM tests exercise DOM interactions and transaction behaviour with a simulated IndexedDB implementation; they do not verify native browser layout or calendar-app imports.
+Commit source changes together with the regenerated `docs/assets/`. The optional barcode decoder lives in `docs/vendor/`; keep its JavaScript, WebAssembly binary and license files together. No CDN is required during scanning.
 
-An additional native-browser regression script is included for an environment with Python, Playwright and Chromium available:
-
-```bash
-python -m pip install playwright==1.62.0
-python -m playwright install chromium --only-shell
-npm run build
-npm run test:browser
-```
-
-The script uses an isolated browser profile and a local HTTP server under a repository-style subpath. It covers the seven views, form interactions, native IndexedDB failures and narrow viewport widths. `NEEDWISE_BROWSER_EXECUTABLE` can point to an existing compatible Chromium installation. See the test report for what was actually executed for this release.
-
-## GitHub Pages publication
-
-This repository includes the ready-to-serve site in `docs/`. The branch-based configuration is:
-
-**Settings → Pages → Build and deployment → Deploy from a branch → main → /docs → Save**
-
-Push the source and regenerated `docs/assets/` to `main`, then check GitHub's Pages deployment status. There is no custom deployment workflow in this repository. All application assets use relative paths so the site can run under `/COMM2754-NeedWise/`.
-
-After deployment, **About & methodology** should display **Version 0.1.3**. If the browser is still displaying an older version, reload the page after the deployment has completed.
-
-## Implementation
+## How the code is organised
 
 | File | Responsibility |
 | --- | --- |
-| `src/app.ts` | Forms, navigation, confirmed purchases, safe saves, cross-tab refresh and exports |
-| `src/views.ts` | Readable HTML templates for the seven views |
-| `build.mjs` | Compile TypeScript and give published files a shared release version |
-| `src/engine.ts` | Exponentially smoothed demand forecasting, candidate generation, budget-constrained optimisation and the promotion baseline |
-| `src/storage.ts` | Validated IndexedDB reads and writes that wait for transaction completion |
-| `src/calendar.ts` | Calendar event dates, stable identifiers, alarms and iCalendar serialisation |
-| `src/format.ts` | Comparable unit prices and local buy-by date labels |
-| `src/data.ts` | Fictional catalogue and initial household |
-| `tests/` | Algorithm, formatting, calendar, storage, DOM and optional browser regression checks |
+| `src/app.js` | Navigation, forms, safe saves, scanner lifecycle, cross-tab refresh and user actions |
+| `src/engine.js` | Date-aware stock prediction, hard filters, weighted explanations and budget-constrained optimisation |
+| `src/household.js` | Stock events, purchase budgets, manual plan choices and task lifecycle |
+| `src/storage.js` | Validation, legacy migration and atomic IndexedDB revision checks |
+| `src/views.js` and `src/ui.js` | Overview, lab, methodology and shared display helpers |
+| `src/inventory-view.js`, `preferences-view.js`, `shopping-view.js`, `calendar-view.js`, `lookup-view.js` | Templates for the main planning screens |
+| `src/scanner.js` | Local camera/photo decoding and camera cleanup |
+| `src/calendar.js` | iCalendar dates, alarms, escaping and stable identifiers |
+| `src/data.js` and `src/format.js` | Synthetic catalogue and display formatting |
+| `build.mjs` and `tests/` | Syntax/copy build and automated regression checks |
 
-The persistent database remains `needwise-v01`, object store `state`, key `household`. V0.1.2 upgrades its IndexedDB version to 2 without clearing existing records. Each saved state has a revision checked inside the same read/write transaction; a missing revision in an older record is treated as zero. Both normal updates and resets check the current revision. If saved data cannot be read or validated, the app shows the demo household for review with a warning and disables editing until a reload succeeds or the user explicitly confirms a reset.
+The existing database name `needwise-v01`, store `state` and key `household` are retained. IndexedDB version 3 blocks old page code from writing through the previous schema. Legacy records are migrated without discarding their stock or activity; dated fields are added without inventing past consumption records. A revision comparison and the write happen inside one transaction. A stale editor keeps its draft and requires an explicit load of the latest data before saving again. Invalid stored data is left untouched until a confirmed reset.
 
-## Scope and limitations
+## Publication
 
-The agent is a transparent, rule-based optimiser, not an LLM. It does not provide camera barcode decoding, real product lookup, live retailer prices, cloud accounts, background reminders or automatic ordering. Calendar files must be imported by the user. Repeated exports use stable identifiers for the same category and planned date, but each calendar app determines whether imports update events or create duplicates.
+GitHub Pages serves `main` → `/docs` for this repository. The public URL stays the same. After pushing the source and ready-to-serve assets, check GitHub's deployment result and then verify **Version 0.2.0** in **About & methodology**. The test report records verification of the local build; deployment needs its own check. Relative asset paths support the `/COMM2754-NeedWise/` project subpath.
 
-The budget is the remaining planning budget, not a complete monthly accounting ledger. Forecasts are estimates. At most one SKU per category and 100 packs per SKU are considered. The product ingredients and attributes are fictional and do not provide a health or safety assessment. Algorithm comparisons use synthetic data and do not establish real-world savings or retailer behaviour.
+## Scope and evidence
 
-For coursework, review and adapt the implementation, add the required course readings and your own critical reflection, test on the devices used for the demonstration, and disclose AI assistance according to the module's rules. Keep claims aligned with the implemented features and recorded test results.
+The runtime agent uses explicit rules and calculations. It does not call an LLM, an external product database or retailer pricing services. The six starting categories and 18 products, brands, prices, discounts and environmental/ingredient attributes are fictional; manually added products are user-entered data. Barcode decoding is real, while catalogue matching remains local. Ingredient exclusions and `Match / Conflict / Unknown` labels do not establish allergy, medical or product-safety suitability.
+
+There is no cloud synchronisation, automatic ordering or closed-app push notification. Browser data belongs to that browser and device; clearing site storage removes it. The optimiser considers one product per essential and at most 100 packs per product. Forecast confidence labels describe available observations, not statistically calibrated probability intervals.
+
+[TEST-REPORT.md](TEST-REPORT.md) separates automated tests, interactive browser checks and checks not performed. No user study, measured real-world saving or held-out forecast-error report is claimed. For coursework, add your course readings, personal reflection and required AI-assistance disclosure, and test on the devices used for your demonstration.
+
+Barcode decoding uses [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) and [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp). Sources, versions, checksums and licenses are recorded in [docs/vendor/README.md](docs/vendor/README.md). The visual-asset record is in [docs/images/README.md](docs/images/README.md). Code and some visual assets were developed with AI assistance; that does not imply an AI model runs in the app.
+
+See [CHANGELOG.md](CHANGELOG.md) for earlier releases.
