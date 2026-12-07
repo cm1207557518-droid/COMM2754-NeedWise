@@ -1,5 +1,5 @@
-import { defaultPrefs } from './engine.js?v=0.1.2';
-import { seedCategories } from './data.js?v=0.1.2';
+import { defaultPrefs } from './engine.js?v=0.1.3';
+import { seedCategories } from './data.js?v=0.1.3';
 export const initialState = () => ({
     categories: structuredClone(seedCategories),
     prefs: { ...defaultPrefs },
