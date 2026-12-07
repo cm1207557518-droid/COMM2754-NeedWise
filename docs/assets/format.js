@@ -1,4 +1,4 @@
-import { money } from './engine.js';
+import { money } from './engine.js?v=0.1.2';
 export function buyByLabel(days, now = new Date()) {
     if (!Number.isFinite(days))
         return 'Not predicted';
@@ -11,8 +11,10 @@ export function buyByLabel(days, now = new Date()) {
 /** Show a useful comparison quantity instead of rounding a fraction of a penny to zero. */
 export function unitPrice(product, unit) {
     const amount = unit === 'ml' || unit === 'g' ? 100 : 1;
-    const label = amount === 100 ? `100 ${unit}` : ({ rolls: 'roll', bags: 'bag' }[unit] ?? unit);
-    const pence = product.price * amount / product.pack;
+    const label = amount === 100
+        ? `100 ${unit}`
+        : ({ rolls: 'roll', bags: 'bag' }[unit] ?? unit);
+    const pence = (product.price * amount) / product.pack;
     if (!Number.isFinite(pence) || pence <= 0)
         return 'Not available';
     return `${pence < 0.5 ? 'less than £0.01' : money(pence)} per ${label}`;
