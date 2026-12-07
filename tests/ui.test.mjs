@@ -1,85 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { setImmediate as tick } from 'node:timers/promises';
-import { JSDOM, VirtualConsole } from 'jsdom';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { initialState } from '../docs/assets/storage.js';
 import { products } from '../docs/assets/data.js';
+import { taskList } from '../docs/assets/household.js';
 
-// DOM integration tests, not browser rendering or native IndexedDB verification.
-// Execute the published code, preserving real storage-module transaction handlers.
-const html = await readFile(new URL('../docs/index.html', import.meta.url), 'utf8');
-const source = (await Promise.all(['engine', 'data', 'storage', 'format', 'calendar', 'views', 'app'].map(async name => {
-  const script = await readFile(new URL(`../docs/assets/${name}.js`, import.meta.url), 'utf8');
-  return script.replace(/^import\s[\s\S]*?;\s*(?=\n|$)/gm, '').replace(/^export (?=(?:async )?(?:function|const|let|class))/gm, '');
-}))).join('\n');
-
-async function until(predicate, description) {
-  const deadline = Date.now() + 3000;
-  while (Date.now() < deadline) {
-    if (await predicate()) return;
-    await tick();
-  }
-  assert.fail(`Timed out waiting for ${description}`);
-}
-
-async function rawState(factory, ...write) {
-  return new Promise((resolve, reject) => {
-    const request = factory.open('needwise-v01');
-    request.onupgradeneeded = () => request.result.createObjectStore('state');
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      const db = request.result;
-      const tx = db.transaction('state', write.length ? 'readwrite' : 'readonly');
-      const store = tx.objectStore('state');
-      const operation = write.length ? store.put(write[0], 'household') : store.get('household');
-      tx.oncomplete = () => { db.close(); resolve(operation.result); };
-      tx.onabort = () => { db.close(); reject(tx.error); };
-    };
-  });
-}
-
-async function mount(t, factory = new IDBFactory(), hash = '#dashboard') {
-  const errors = [];
-  const virtualConsole = new VirtualConsole();
-  virtualConsole.on('jsdomError', error => errors.push(error));
-  const dom = new JSDOM(html, { url: `https://needwise.test/${hash}`, runScripts: 'outside-only', virtualConsole });
-  const { window } = dom;
-  const document = window.document;
-  Object.assign(window, { structuredClone, TextEncoder, Blob, indexedDB: factory });
-  window.scrollTo = () => {};
-  window.confirm = () => true;
-  window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
-  window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
-  const blobs = new Map();
-  const downloads = [];
-  window.URL.createObjectURL = blob => {
-    const url = `blob:https://needwise.test/${blobs.size}`;
-    blobs.set(url, blob);
-    return url;
-  };
-  window.URL.revokeObjectURL = url => blobs.delete(url);
-  document.addEventListener('click', event => {
-    const anchor = event.target.closest('a[download]');
-    if (!anchor) return;
-    event.preventDefault();
-    downloads.push({ name: anchor.download, blob: blobs.get(anchor.href) });
-  }, true);
-  await window.eval(`(async () => {\n${source}\n})()`);
-  t.after(() => { dom.window.close(); assert.deepEqual(errors, [], 'DOM execution errors'); });
-  const get = selector => {
-    const element = document.querySelector(selector);
-    assert.ok(element, `Expected DOM element ${selector}`);
-    return element;
-  };
-  const nav = page => get(`nav [data-page="${page}"]`).click();
-  const fill = (name, value, form = '#inventoryForm') => { get(`${form} [name="${name}"]`).value = String(value); };
-  const submit = (form = '#inventoryForm') => get(`${form} button[type="submit"]`).click();
-  const settled = () => until(() => get('#content').getAttribute('aria-busy') === 'false', 'save transaction completion');
-  const status = () => get('#status').textContent;
-  return { window, document, factory, get, nav, fill, submit, settled, status, downloads };
-}
+import { mount, rawState, until } from './dom-helper.mjs';
 
 test('inventory submission persists stock and usage after commit and survives a fresh page mount', async t => {
   const factory = new IDBFactory();
@@ -98,10 +24,12 @@ test('inventory submission persists stock and usage after commit and survives a 
   assert.equal(ui.get('#inventoryDialog').open, false);
   const saved = await rawState(factory);
   assert.equal(saved.categories[0].stock, 12);
-  assert.deepEqual(saved.categories[0].history, [4]);
+  assert.equal(saved.categories[0].observations.at(-1).amount, 4);
+  assert.equal(saved.categories[0].observations.at(-1).days, 1);
+  assert.equal(saved.ledger[0].kind, 'correction');
   const reloaded = await mount(t, factory, '#inventory');
   assert.match(reloaded.get('tbody tr').textContent, /12\s+ml/);
-  assert.match(reloaded.get('tbody tr').textContent, /1 usage observations/);
+  assert.match(reloaded.get('tbody tr').textContent, /1\s+usage observations/);
 });
 
 test('an overview stock card opens the matching editor and saves a real update', async t => {
@@ -183,10 +111,11 @@ test('purchase cancellation does not change data; confirmation updates stock, bu
   const factory = new IDBFactory();
   await rawState(factory, initialState());
   const ui = await mount(t, factory, '#shopping');
-  const button = ui.get('[data-buy]');
-  const product = products.find(product => product.id === button.dataset.buy);
-  const count = Number(button.dataset.count);
+  const button = ui.get('[data-complete-task]');
   const before = await rawState(factory);
+  const task = taskList(before).find(item => item.id === button.dataset.completeTask);
+  const product = products.find(product => product.id === task.productId);
+  const count = task.count;
   ui.window.confirm = () => false;
   button.click();
   assert.deepEqual(await rawState(factory), before);
@@ -195,7 +124,7 @@ test('purchase cancellation does not change data; confirmation updates stock, bu
   assert.match(ui.get('#lookupResult').textContent, /Potentially relevant/);
   ui.nav('shopping');
   ui.window.confirm = () => true;
-  ui.get(`[data-buy="${product.id}"]`).click();
+  ui.get(`[data-complete-task="${task.id}"]`).click();
   await ui.settled();
   const after = await rawState(factory);
   const previousCategory = before.categories.find(category => category.id === product.category);
@@ -310,7 +239,7 @@ test('JSON and populated calendar exports work, while empty plans show feedback 
   ui.submit('#settingsForm');
   await ui.settled();
   ui.nav('shopping');
-  assert.equal(ui.document.querySelectorAll('[data-buy]').length, 0);
+  assert.equal(ui.document.querySelectorAll('[data-complete-task]').length, 0);
   ui.get('#calendarExport').click();
   assert.equal(ui.downloads.length, 2);
   assert.match(ui.status(), /no planned purchases to export/);

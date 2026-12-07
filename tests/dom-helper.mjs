@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { setImmediate as tick } from 'node:timers/promises';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { IDBFactory } from 'fake-indexeddb';
+
+// Run each published ES module in its own scope. This tests browser-facing DOM
+// behaviour without pretending to test native rendering, a camera or layout.
+const moduleNames = ['engine', 'data', 'storage', 'format', 'household', 'calendar', 'scanner', 'ui', 'inventory-view', 'preferences-view', 'shopping-view', 'lookup-view', 'calendar-view', 'views', 'app'];
+const html = await readFile(new URL('../docs/index.html', import.meta.url), 'utf8');
+
+function bindings(source) {
+  return source.split(',').map(part => part.trim()).filter(Boolean).map(part => {
+    const [original, local] = part.split(/\s+as\s+/);
+    return local ? `${original}: ${local}` : original;
+  }).join(', ');
+}
+
+async function pageSource() {
+  const compiled = [];
+  for (const name of moduleNames) {
+    let script = await readFile(new URL(`../docs/assets/${name}.js`, import.meta.url), 'utf8');
+    const exports = [];
+    script = script.replace(/^import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"];?/gm, (_, names, path) =>
+      `const { ${bindings(names)} } = __modules[${JSON.stringify(path.split('.js')[0])}];`);
+    script = script.replace(/^export\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"];?/gm, (_, names, path) => {
+      const list = names.split(',').map(part => part.trim()).filter(Boolean);
+      for (const part of list) {
+        const [original, alias] = part.split(/\s+as\s+/);
+        exports.push(`${JSON.stringify(alias || original)}: __modules[${JSON.stringify(path.split('.js')[0])}][${JSON.stringify(original)}]`);
+      }
+      return '';
+    });
+    script = script.replace(/^export\s*\{([^}]+)\};?/gm, (_, names) => {
+      for (const part of names.split(',').map(part => part.trim()).filter(Boolean)) {
+        const [original, alias] = part.split(/\s+as\s+/);
+        exports.push(`${JSON.stringify(alias || original)}: ${original}`);
+      }
+      return '';
+    });
+    script = script.replace(/^export\s+(?:(async)\s+)?(function|const|let|class)\s+(\w+)/gm, (_, asynchronous, kind, identifier) => {
+      exports.push(identifier);
+      return `${asynchronous ? 'async ' : ''}${kind} ${identifier}`;
+    });
+    assert.doesNotMatch(script, /^\s*(?:import|export)\s/m, `Unhandled module syntax in ${name}`);
+    compiled.push(`__modules[${JSON.stringify(name)}] = await (async () => {\n${script}\nreturn { ${exports.join(', ')} };\n})();`);
+  }
+  return `(async () => { const __modules = Object.create(null);\n${compiled.join('\n')}\n})()`;
+}
+
+const source = await pageSource();
+
+export async function until(predicate, description, timeout = 4000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await predicate()) return;
+    await tick();
+  }
+  assert.fail(`Timed out waiting for ${description}`);
+}
+
+export async function rawState(factory, ...write) {
+  return new Promise((resolve, reject) => {
+    const request = factory.open('needwise-v01');
+    request.onupgradeneeded = () => request.result.createObjectStore('state');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const database = request.result;
+      const tx = database.transaction('state', write.length ? 'readwrite' : 'readonly');
+      const store = tx.objectStore('state');
+      const operation = write.length ? store.put(write[0], 'household') : store.get('household');
+      tx.oncomplete = () => { database.close(); resolve(operation.result); };
+      tx.onabort = () => { database.close(); reject(tx.error); };
+    };
+  });
+}
+
+export async function mount(t, factory = new IDBFactory(), hash = '#dashboard', setup) {
+  const errors = [];
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', error => errors.push(error));
+  const dom = new JSDOM(html, { url: `https://needwise.test/${hash}`, runScripts: 'outside-only', virtualConsole });
+  const { window } = dom;
+  const { document } = window;
+  Object.assign(window, { structuredClone, TextEncoder, Blob, indexedDB: factory, BroadcastChannel: undefined });
+  window.scrollTo = () => {};
+  window.confirm = () => true;
+  window.matchMedia = query => ({ matches: false, media: query });
+  window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+  const blobs = new Map();
+  const downloads = [];
+  window.URL.createObjectURL = blob => {
+    const url = `blob:https://needwise.test/${blobs.size}`;
+    blobs.set(url, blob);
+    return url;
+  };
+  window.URL.revokeObjectURL = url => blobs.delete(url);
+  document.addEventListener('click', event => {
+    const anchor = event.target.closest('a[download]');
+    if (!anchor) return;
+    event.preventDefault();
+    downloads.push({ name: anchor.download, blob: blobs.get(anchor.href) });
+  }, true);
+  if (setup) await setup(window);
+  await window.eval(source);
+  t.after(() => { window.close(); assert.deepEqual(errors, [], 'DOM execution errors'); });
+  const get = selector => {
+    const element = document.querySelector(selector);
+    assert.ok(element, `Expected DOM element ${selector}`);
+    return element;
+  };
+  const change = (selector, value) => {
+    const element = get(selector);
+    if (element.type === 'checkbox') element.checked = Boolean(value);
+    else element.value = String(value);
+    element.dispatchEvent(new window.Event('input', { bubbles: true }));
+    element.dispatchEvent(new window.Event('change', { bubbles: true }));
+  };
+  const fill = (name, value, form = '#inventoryForm') => change(`${form} [name="${name}"]`, value);
+  const submit = (form = '#inventoryForm') => get(`${form} button[type="submit"]`).click();
+  const settled = () => until(() => get('#content').getAttribute('aria-busy') === 'false', 'save transaction completion');
+  const status = () => get('#status').textContent;
+  const nav = page => get(`nav [data-page="${page}"]`).click();
+  const focus = () => window.dispatchEvent(new window.Event('focus'));
+  return { window, document, factory, get, change, fill, submit, settled, status, nav, focus, downloads };
+}
