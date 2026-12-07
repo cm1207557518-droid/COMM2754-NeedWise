@@ -1102,7 +1102,7 @@ function renderAbout(): string {
       </p>
     </details>
     <p class="version-note">
-      Version 0.1.2 · Independent TypeScript implementation · AI-assisted draft.
+      Version 0.1.3 · Independent TypeScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>
