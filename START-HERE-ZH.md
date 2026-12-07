@@ -1,4 +1,4 @@
-# NeedWise V0.1.2 使用说明
+# NeedWise V0.1.3 使用说明
 
 NeedWise 是一个家庭日用品采购规划原型，使用虚构商品和价格。数据保存在当前浏览器，不需要注册网站账号。
 
@@ -48,7 +48,7 @@ NeedWise 是一个家庭日用品采购规划原型，使用虚构商品和价�
 
 然后打开 http://localhost:8000。请使用 HTTP 服务加载，不要直接双击 HTML 文件。
 
-修改源码后要重新编译，并将更新后的 `docs/` 一起提交。现有 GitHub Pages 配置使用 main 分支的 /docs 目录。部署完成后，About & methodology 应显示 Version 0.1.2。
+修改源码后要重新编译，并将更新后的 `docs/` 一起提交。现有 GitHub Pages 配置使用 main 分支的 /docs 目录。部署完成后，About & methodology 应显示 Version 0.1.3。
 
 ## 本次验证
 
