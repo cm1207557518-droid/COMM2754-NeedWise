@@ -10,9 +10,9 @@ import { products } from '../docs/assets/data.js';
 // DOM integration tests, not browser rendering or native IndexedDB verification.
 // Execute the published code, preserving real storage-module transaction handlers.
 const html = await readFile(new URL('../docs/index.html', import.meta.url), 'utf8');
-const source = (await Promise.all(['engine', 'data', 'storage', 'format', 'calendar', 'app'].map(async name => {
+const source = (await Promise.all(['engine', 'data', 'storage', 'format', 'calendar', 'views', 'app'].map(async name => {
   const script = await readFile(new URL(`../docs/assets/${name}.js`, import.meta.url), 'utf8');
-  return script.replace(/^import[^\n]*\n/gm, '').replace(/^export (?=(?:async )?(?:function|const|let|class))/gm, '');
+  return script.replace(/^import\s[\s\S]*?;\s*(?=\n|$)/gm, '').replace(/^export (?=(?:async )?(?:function|const|let|class))/gm, '');
 }))).join('\n');
 
 async function until(predicate, description) {
@@ -26,7 +26,7 @@ async function until(predicate, description) {
 
 async function rawState(factory, ...write) {
   return new Promise((resolve, reject) => {
-    const request = factory.open('needwise-v01', 1);
+    const request = factory.open('needwise-v01');
     request.onupgradeneeded = () => request.result.createObjectStore('state');
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
@@ -100,8 +100,34 @@ test('inventory submission persists stock and usage after commit and survives a 
   assert.equal(saved.categories[0].stock, 12);
   assert.deepEqual(saved.categories[0].history, [4]);
   const reloaded = await mount(t, factory, '#inventory');
-  assert.match(reloaded.get('tbody tr').textContent, /12 ml/);
+  assert.match(reloaded.get('tbody tr').textContent, /12\s+ml/);
   assert.match(reloaded.get('tbody tr').textContent, /1 usage observations/);
+});
+
+test('an overview stock card opens the matching editor and saves a real update', async t => {
+  const ui = await mount(t);
+  ui.get('[data-edit="laundry"]').click();
+  assert.equal(ui.window.location.hash, '#inventory');
+  assert.equal(ui.get('#inventoryDialog').open, true);
+  assert.equal(ui.get('#inventoryForm [name="categoryId"]').value, 'laundry');
+  ui.fill('stock', 180);
+  ui.submit();
+  await ui.settled();
+  assert.equal((await rawState(ui.factory)).categories.find(item => item.id === 'laundry').stock, 180);
+  ui.nav('dashboard');
+  assert.match(ui.get('.stock-card:nth-child(2)').textContent, /180/);
+});
+
+test('preference sliders preview their value and only change saved recommendations after submission', async t => {
+  const ui = await mount(t, new IDBFactory(), '#settings');
+  const slider = ui.get('#settingsForm [name="priceWeight"]');
+  slider.value = '70';
+  slider.dispatchEvent(new ui.window.Event('input', { bubbles: true }));
+  assert.equal(ui.get('#priceWeightValue').textContent, '70');
+  assert.equal(await rawState(ui.factory), undefined);
+  ui.submit('#settingsForm');
+  await ui.settled();
+  assert.equal((await rawState(ui.factory)).prefs.priceWeight, 70);
 });
 
 test('inventory cancel and invalid negative values leave persisted state unchanged', async t => {
@@ -209,11 +235,11 @@ test('Saving remains visible until the IndexedDB transaction completes, not mere
   assert.equal(ui.get('#inventoryDialog').open, true);
   assert.equal(ui.get('#inventoryForm button[type="submit"]').disabled, true);
   assert.equal(ui.get('#inventoryForm [name="stock"]').disabled, true);
-  assert.match(ui.get('tbody tr').textContent, /35 ml/);
+  assert.match(ui.get('tbody tr').textContent, /35\s+ml/);
   holding = false;
   await ui.settled();
   assert.match(ui.status(), /Inventory saved/);
-  assert.match(ui.get('tbody tr').textContent, /12 ml/);
+  assert.match(ui.get('tbody tr').textContent, /12\s+ml/);
 });
 
 test('an aborted save retains form edits and previous committed data, and a retry can succeed', async t => {
@@ -264,7 +290,7 @@ test('invalid saved data stays untouched until an explicit confirmed reset', asy
   await ui.settled();
   assert.match(ui.status(), /Demo data reset/);
   assert.equal(ui.get('#settingsForm button[type="submit"]').disabled, false);
-  assert.deepEqual(await rawState(factory), initialState());
+  assert.deepEqual(await rawState(factory), { ...initialState(), revision: 1 });
 });
 
 test('JSON and populated calendar exports work, while empty plans show feedback without a download', async t => {
