@@ -6,7 +6,8 @@ export function predict(c, p) {
         rate = .45 * observation + .55 * rate;
     rate = Math.max(0, rate);
     const days = rate > 0 ? c.stock / rate : Infinity;
-    return { category: c, rate, days, need: Math.max(0, Math.ceil(p.horizon * rate - c.stock - 1e-9)), buyIn: Math.max(0, Math.ceil(days - p.lead - 1e-9)) };
+    // Round the buy-by date down: a half-day supply must not be scheduled for tomorrow.
+    return { category: c, rate, days, need: Math.max(0, Math.ceil(p.horizon * rate - c.stock - 1e-9)), buyIn: Math.max(0, Math.floor(days - p.lead + 1e-9)) };
 }
 export function choices(f, products, p) {
     const empty = { product: null, count: 0, cost: 0, coverage: 0, extra: 0, score: 0, reason: f.need === 0 ? 'Current stock covers the planning period.' : 'Not funded in this plan.' };
