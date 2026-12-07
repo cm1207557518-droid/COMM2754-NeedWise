@@ -107,6 +107,7 @@ test('hard exclusions distinguish conflict from missing information and never ac
 test('all-zero weights have a documented normalized fallback; eco unknown receives no points', () => {
   const p = {...defaultPrefs, priceWeight: 0, needWeight: 0, preferenceWeight: 0, ecoWeight: 0};
   assert.deepEqual(normalisedWeights(p), {price: .45, need: .4, preference: .15, eco: 0});
+  assert.deepEqual(normalisedWeights({...p, ecoPackaging: true}), {price: .45, need: .4, preference: .15, eco: 0});
   const eco = {...p, ecoWeight: 100};
   assert.deepEqual(normalisedWeights(eco), {price: 0, need: 0, preference: 0, eco: 1});
   const f = predict(category(), eco);
