@@ -93,3 +93,17 @@ test('calendar text escapes delimiters and folds UTF-8 lines without corrupting 
   assert.ok(property(content, 'DESCRIPTION').includes('洗手液'.repeat(40)));
   assert.match(property(content, 'DESCRIPTION'), /£2\.90/);
 });
+
+test('editable tasks export their chosen date and stable identity; completed and cancelled tasks are excluded', async () => {
+  const { buildTaskCalendar } = await import('../docs/assets/calendar.js');
+  const input = plan()[0];
+  const task = { id: 'auto-soap-0', categoryId: 'soap', productId: '10', count: 2, date: '2026-12-12', status: 'postponed', manual: true, updatedAt: '2026-12-07T12:00:00Z' };
+  const now = new Date(2026, 11, 7, 12);
+  const first = buildTaskCalendar([task, { ...task, id: 'done', status: 'completed' }, { ...task, id: 'cancelled', status: 'cancelled' }], [input.choice.product], [input.forecast.category], now);
+  assert.equal(first.eventCount, 1);
+  assert.equal(stampDate(property(first.content, 'DTSTART')).getDate(), 12);
+  const changed = buildTaskCalendar([{ ...task, date: '2026-12-15' }], [input.choice.product], [input.forecast.category], now);
+  assert.equal(property(first.content, 'UID'), property(changed.content, 'UID'));
+  assert.equal(stampDate(property(changed.content, 'DTSTART')).getDate(), 15);
+  assert.match(property(changed.content, 'DESCRIPTION'), /2 x Fresh Hand Wash - £2\.90/);
+});

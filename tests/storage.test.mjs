@@ -251,3 +251,40 @@ test('invalid save values reject before replacing valid saved data', async t => 
   await assert.rejects(save(changed), /invalid/);
   assert.deepEqual(await load(), previous);
 });
+
+test('genuine v0.1.3 records migrate only in memory and new shape saves without losing old activity', async t => {
+  useDatabase(t);
+  const previous = initialState();
+  delete previous.customProducts;
+  delete previous.ledger;
+  delete previous.tasks;
+  for (const category of previous.categories) {
+    delete category.stockDate;
+    delete category.safetyStock;
+    delete category.observations;
+  }
+  previous.events.push({ date: '07/12/2026', message: 'Old activity preserved' });
+  await rawRecord(previous, true, 2);
+  const migrated = await load();
+  assert.deepEqual(migrated.customProducts, []);
+  assert.deepEqual(migrated.ledger, []);
+  assert.deepEqual(migrated.tasks, []);
+  assert.equal(migrated.categories[0].stock, previous.categories[0].stock);
+  assert.match(migrated.categories[0].stockDate, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(await rawRecord(), previous);
+  const saved = await save(migrated);
+  assert.deepEqual(saved.events, previous.events);
+  await assert.rejects(rawRecord(previous, true, 2), error => error.name === 'VersionError');
+});
+
+test('empty and user-created inventories persist, while invalid new records leave data unchanged', async t => {
+  useDatabase(t);
+  const empty = initialState();
+  empty.categories = [];
+  const saved = await save(empty);
+  assert.deepEqual((await load()).categories, []);
+  const malformed = structuredClone(saved);
+  malformed.tasks.push({ id: 'bad', categoryId: 'x', productId: 'x', count: -1, date: '2026-12-10', status: 'planned', manual: true, updatedAt: '2026-12-07T00:00:00Z' });
+  await assert.rejects(save(malformed), /invalid/);
+  assert.deepEqual(await load(), saved);
+});

@@ -2155,3 +2155,394 @@ dialog .actions {
     margin-top: auto;
   }
 }
+
+/* Stock records, editable plans and the consumption calendar. */
+[hidden] {
+  display: none !important;
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+.toolbar h2 {
+  margin: 0;
+}
+.inline-field {
+  min-width: 200px;
+}
+.row-actions {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.danger-text {
+  color: #923b53;
+}
+.warning-text {
+  display: block;
+  color: #895213;
+  margin-top: 6px;
+}
+.table-product small,
+td > small,
+.line small {
+  display: block;
+  margin-top: 5px;
+}
+.inventory-panel td {
+  vertical-align: top;
+}
+.task-date {
+  padding: 10px 12px;
+  background: var(--yellow);
+  border-radius: 8px;
+}
+.candidate-row {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.candidate-row > strong {
+  display: block;
+  margin-bottom: 6px;
+}
+.candidate-row p {
+  margin: 8px 0;
+}
+.candidate-row small {
+  font-size: 13px;
+}
+.candidate-list {
+  max-height: 450px;
+  overflow: auto;
+}
+.scenario-list {
+  margin-top: 20px;
+}
+.plan-card > .actions {
+  margin-top: auto;
+}
+.plan-card .actions {
+  align-items: stretch;
+}
+.plan-card .actions .primary {
+  flex: 1 1 100%;
+}
+.plan-card h2 {
+  font-size: 21px;
+  margin: 8px 0;
+}
+.due-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--yellow);
+  border: 1px solid #d7b968;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 16px 0;
+  font-size: 14px;
+}
+input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d9d0b7;
+  border-radius: 7px;
+  color: var(--ink);
+  background: #fffef8;
+  padding: 10px 11px;
+  margin-top: 7px;
+  font: inherit;
+}
+label {
+  font-size: 14px;
+}
+input[type="number"],
+input[type="text"],
+select {
+  font-size: 16px;
+  color: var(--ink);
+}
+.field-hint {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.formgrid {
+  margin: 16px 0 22px;
+}
+.weight-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+dialog#inventoryDialog {
+  max-width: 720px;
+}
+dialog#recordDialog,
+dialog#taskDialog {
+  max-width: 600px;
+}
+dialog {
+  background: var(--paper);
+}
+.dialog-status {
+  font-size: 14px;
+}
+.scanner {
+  margin-top: 26px;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.scanner video {
+  width: 100%;
+  max-height: 320px;
+  margin-top: 16px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--ink);
+}
+.scanner p {
+  font-size: 14px;
+}
+.file-label {
+  display: grid;
+  gap: 8px;
+}
+.file-label input {
+  width: 100%;
+  max-width: 100%;
+  font-size: 14px;
+}
+.calendar-panel {
+  margin-bottom: 24px;
+}
+.calendar-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin: 20px 0;
+}
+.calendar-controls > label:first-child {
+  min-width: 200px;
+  flex: 1;
+}
+.calendar-controls .checkbox-field {
+  margin: 0;
+  flex: 1;
+  min-width: 200px;
+}
+.segmented {
+  display: flex;
+  padding: 4px;
+  border-radius: 10px;
+  background: #ece7cf;
+}
+.segmented button {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 8px 15px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+}
+.segmented .selected {
+  background: var(--green);
+  color: white;
+}
+.consumption-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 20px;
+}
+.calendar-weekday {
+  text-align: center;
+  font-size: 14px;
+  padding: 6px 0;
+  color: var(--muted);
+}
+.calendar-day {
+  min-width: 0;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--ink);
+  text-align: left;
+}
+.calendar-day-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 650;
+}
+.calendar-quantity {
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-count {
+  font-size: 12px;
+  min-height: 18px;
+}
+.calendar-day .track {
+  margin: 0;
+  height: 5px;
+}
+.calendar-day .fill {
+  display: block;
+  height: 100%;
+}
+.calendar-day.outside-month {
+  opacity: 0.55;
+}
+.calendar-day.refill-window {
+  background: var(--yellow);
+}
+.calendar-day.predicted-empty {
+  background: var(--pink);
+}
+.calendar-day.planned-refill {
+  background: var(--sky);
+}
+.calendar-day[aria-pressed="true"] {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+.consumption-grid.day-view {
+  grid-template-columns: 1fr;
+}
+.day-view .calendar-day {
+  min-height: 135px;
+  max-width: 280px;
+}
+.day-view .calendar-quantity {
+  font-size: 25px;
+}
+.selected-stock {
+  font-size: 32px;
+  font-weight: 650;
+  margin-top: 18px;
+}
+.calendar-task {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+}
+.calendar-task:last-of-type {
+  margin-bottom: 20px;
+}
+.calendar-task p {
+  margin: 6px 0 12px;
+}
+.calendar-task .actions {
+  gap: 8px;
+}
+.calendar-task .actions button {
+  font-size: 13px;
+}
+@media (max-width: 1120px) {
+  .calendar-day {
+    min-height: 90px;
+    padding: 7px;
+  }
+  .calendar-quantity {
+    font-size: 12px;
+  }
+}
+@media (max-width: 650px) {
+  .calendar-panel {
+    padding: 14px;
+  }
+  .consumption-grid {
+    gap: 4px;
+  }
+  .calendar-day {
+    min-height: 68px;
+    padding: 5px;
+    gap: 6px;
+    border-radius: 6px;
+  }
+  .calendar-weekday {
+    font-size: 12px;
+  }
+  .calendar-day-label {
+    font-size: 14px;
+  }
+  .calendar-day .calendar-quantity {
+    display: none;
+  }
+  .calendar-count {
+    font-size: 10px;
+    min-height: 14px;
+  }
+  .day-view .calendar-quantity {
+    display: block;
+  }
+  .calendar-controls {
+    gap: 14px;
+  }
+  .calendar-controls > label:first-child,
+  .calendar-controls .checkbox-field {
+    width: 100%;
+    flex-basis: 100%;
+  }
+  .calendar-panel .toolbar > .actions {
+    gap: 8px;
+  }
+  .calendar-panel .toolbar h2 {
+    font-size: 18px;
+  }
+  .calendar-panel .toolbar .secondary {
+    padding: 8px 10px;
+  }
+  .calendar-panel .toolbar {
+    gap: 12px;
+  }
+  .weight-grid,
+  dialog .formgrid {
+    grid-template-columns: 1fr;
+  }
+  .due-banner {
+    padding: 12px;
+  }
+  .toolbar > .actions {
+    width: 100%;
+  }
+  .toolbar > .actions button {
+    flex: 1;
+  }
+  dialog {
+    padding: 20px;
+  }
+}
+
+.calendar-compact-amount {
+  display: none;
+}
+@media (max-width: 650px) {
+  .calendar-day .calendar-quantity {
+    display: block;
+    font-size: 12px;
+  }
+  .calendar-full-amount {
+    display: none;
+  }
+  .calendar-compact-amount {
+    display: inline;
+  }
+  .day-view .calendar-full-amount {
+    display: inline;
+  }
+  .day-view .calendar-compact-amount {
+    display: none;
+  }
+}
