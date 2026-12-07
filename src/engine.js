@@ -309,7 +309,7 @@ export function normalisedWeights(p) {
     price: value(p.priceWeight),
     need: value(p.needWeight),
     preference: value(p.preferenceWeight),
-    eco: value(p.ecoWeight) || (p.ecoPackaging ? 20 : 0),
+    eco: value(p.ecoWeight),
   };
   const sum = weights.price + weights.need + weights.preference + weights.eco;
   if (!sum) return { price: 0.45, need: 0.4, preference: 0.15, eco: 0 };
