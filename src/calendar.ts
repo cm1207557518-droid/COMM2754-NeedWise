@@ -7,7 +7,10 @@ const alarmLead = 30 * MINUTE;
 const encoder = new TextEncoder();
 
 function utcStamp(date: Date): string {
-  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  return date
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '');
 }
 
 function localDay(date: Date): string {
@@ -15,7 +18,11 @@ function localDay(date: Date): string {
 }
 
 function escapeText(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
 }
 
 // iCalendar folds content lines at 75 UTF-8 octets, without splitting a code point.
@@ -38,13 +45,24 @@ function foldLine(line: string): string {
 }
 
 /** Build an advisory calendar; callers show feedback instead of downloading an empty file. */
-export function buildShoppingCalendar(plan: Plan, now: Date = new Date()): ShoppingCalendar {
-  if (!Number.isFinite(now.getTime())) throw new RangeError('Invalid calendar export time.');
+export function buildShoppingCalendar(
+  plan: Plan,
+  now: Date = new Date(),
+): ShoppingCalendar {
+  if (!Number.isFinite(now.getTime()))
+    throw new RangeError('Invalid calendar export time.');
 
   const events: string[] = [];
   let eventCount = 0;
   for (const { forecast, choice } of plan) {
-    if (!choice.product || !Number.isInteger(choice.count) || choice.count <= 0 || forecast.need <= 0 || !Number.isFinite(forecast.buyIn)) continue;
+    if (
+      !choice.product ||
+      !Number.isInteger(choice.count) ||
+      choice.count <= 0 ||
+      forecast.need <= 0 ||
+      !Number.isFinite(forecast.buyIn)
+    )
+      continue;
 
     // Date arithmetic retains 09:00 local time when a daylight-saving transition intervenes.
     const target = new Date(now);
