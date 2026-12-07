@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2 — 2026-12-07
+
+- Prevent stale tabs from replacing newer inventory, preferences or activity using a revision check and write in one IndexedDB transaction.
+- Preserve an interrupted form draft, offer an explicit latest-data action, and confirm before replacing unsaved entries.
+- Notify other tabs after successful saves; check again on focus and visibility changes.
+- Upgrade the database to version 2 without deleting old records, preventing old version-1 page code from bypassing the protection.
+- Replace the dense green layout with aligned blue-grey cards, category illustrations, a household hero image, grouped navigation and a three-step planning flow.
+- Add live preference slider values, direct inventory-card editing, expandable explanations and reduced-motion-aware page transitions.
+- Split page templates from actions and format the TypeScript and CSS for easier reading.
+- Add regression coverage for concurrent tabs, legacy records and the new controls.
+
 ## 0.1.1
 
 Stability update for the existing browser-only prototype.
