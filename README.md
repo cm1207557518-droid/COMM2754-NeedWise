@@ -1,30 +1,93 @@
-# NeedWise · COMM2754 prototype v0.1
+# NeedWise · COMM2754 prototype v0.1.1
 
-An original, AI-assisted, local-first TypeScript prototype for need-driven household purchasing. This first milestone has no runtime framework or dependencies, no backend and no secret API keys. All starting inventory, prices, discount percentages, product attributes and identifiers are fictional. No real-world savings or safety claims are made.
+NeedWise is an original, AI-assisted TypeScript prototype for planning household purchases from current stock, recorded usage, a budget and product preferences. It runs entirely in the browser, with no backend, API keys or runtime framework. The starting inventory, catalogue, prices, discount percentages, attributes and identifiers are fictional.
+
+[Open NeedWise](https://cm1207557518-droid.github.io/COMM2754-NeedWise/)
+
+## Quick start
+
+1. Open **My inventory**, choose **Update**, and enter the actual stock and daily usage for a category. The dialog shows the measurement units. **Save changes** updates the forecast after the browser has saved the record.
+2. Open **Preferences** to set the remaining planning budget, planning period, reminder lead time and fragrance preference. Save to recalculate the plan.
+3. Open **Shopping plan** to see the proposed quantities, cost and buy-by dates. **Confirm purchased** records a purchase you have already made, adds the supplies to inventory and deducts their cost from the planning budget. It does not place an order.
+4. Use **Product lookup** with a sample identifier such as `DEMO-05`, or select **Inspect** in the sample catalogue. Recommendations use the latest saved inventory and preferences.
+5. Use **Export calendar (.ics)** in the shopping plan, then import the downloaded file into your calendar app. An empty plan produces an explanation instead of an empty file. Calendar notifications depend on your calendar app and its settings.
+6. **Preferences → Export JSON** downloads a copy of the current data. This version does not have a JSON import screen. **Reset demo data** replaces local records only after confirmation.
+
+Stock is a manually maintained snapshot; it is not automatically reduced as time passes. Record a new daily usage observation and update the actual stock as needed. Browser site data is local to that browser and device, and clearing it removes the records.
+
+## V0.1.1 fixes
+
+- Inventory submission no longer fails because a hidden field shadows the form's `id` property.
+- Save success is shown only after the IndexedDB transaction commits. Failed saves keep the previous state and the entered form values for retry; controls and in-app navigation are paused during saving.
+- Product lookup recalculates its explanation after inventory, preference, purchase and reset changes.
+- Small-screen grid sizing is constrained, and purchase headings can wrap.
+- Liquid unit prices use **per 100 ml**; counts use **per roll** or **per bag**, avoiding misleading prices rounded to £0.00.
+- Buy-by dates round conservatively and use local calendar-day arithmetic across daylight-saving changes.
+- Calendar export omits empty plans, keeps reminder alarms in the future, uses stable category/date identifiers and correctly escapes and folds calendar text.
+- Invalid saved data is reported without silently overwriting it. The existing V0.1 database, store and record key are preserved.
+
+See [CHANGELOG.md](CHANGELOG.md) and [TEST-REPORT.md](TEST-REPORT.md) for scope and verification.
 
 ## Run and develop
 
-The compiled site is committed in `docs/`. Serve it via HTTP (for example `python -m http.server 8000 --directory docs` and open `http://localhost:8000`). Do not open it via file:// because browser modules require HTTP. Use `npm install` and `npm run build` to rebuild from `src/`; run `npm test` to test the compiled algorithm. Commit the updated `docs/assets/` after editing TypeScript. 
+The compiled site is committed in `docs/`. To run it without installing development dependencies:
 
-## Publish on GitHub Pages
+```bash
+python -m http.server 8000 --directory docs
+```
 
-Create an independent public repository named `COMM2754-NeedWise`. Upload the contents of this folder, not the enclosing folder. Two alternatives:
+Open `http://localhost:8000`. Serve the files over HTTP; ES modules do not work reliably when opened directly from disk.
 
-- Simple: Settings → Pages → Deploy from a branch → `main` → `/docs` → Save. This requires no Actions workflow or npm install; the compiled site is ready.
-- CI: ensure `.github/workflows/deploy.yml` is committed. Settings → Pages → Source: GitHub Actions. Actions → Publish NeedWise → Run workflow. The workflow runs tests and deploys `docs/`.
+To edit and verify the TypeScript source, use Node.js 20 or later:
 
-Use only one publishing source. All assets use relative paths, so the site works under a repository subpath. The actual published URL can be found in Settings → Pages after deployment.
+```bash
+npm ci
+npm test
+```
+
+`npm test` first runs strict TypeScript compilation, then the algorithm, formatting, calendar, storage and DOM integration tests. `npm run build` rebuilds without running tests. Commit the regenerated `docs/assets/` along with source changes, because Pages serves those compiled files.
+
+TypeScript, JSDOM and fake-indexeddb are development dependencies only. JSDOM tests exercise DOM interactions and transaction behaviour with a simulated IndexedDB implementation; they do not verify native browser layout or calendar-app imports.
+
+An additional native-browser regression script is included for an environment with Python, Playwright and Chromium available:
+
+```bash
+python -m pip install playwright==1.62.0
+python -m playwright install chromium --only-shell
+npm run build
+npm run test:browser
+```
+
+The script uses an isolated browser profile and a local HTTP server under a repository-style subpath. It covers the seven views, form interactions, native IndexedDB failures and narrow viewport widths. `NEEDWISE_BROWSER_EXECUTABLE` can point to an existing compatible Chromium installation. See the test report for what was actually executed for this release.
+
+## GitHub Pages publication
+
+This repository includes the ready-to-serve site in `docs/`. The branch-based configuration is:
+
+**Settings → Pages → Build and deployment → Deploy from a branch → main → /docs → Save**
+
+Push the source and regenerated `docs/assets/` to `main`, then check GitHub's Pages deployment status. There is no custom deployment workflow in this repository. All application assets use relative paths so the site can run under `/COMM2754-NeedWise/`.
+
+After deployment, **About & methodology** should display **Version 0.1.1**. If the browser is still displaying an older version, reload the page after the deployment has completed.
 
 ## Implementation
 
-- `src/engine.ts`: exponentially smoothed demand forecasting, candidate generation, budget-constrained multiple-choice knapsack, promotion baseline and evaluation.
-- `src/storage.ts`: IndexedDB persistence (memory fallback if unavailable).
-- `src/data.ts`: fictional catalogue and initial household.
-- `src/app.ts`: interactive views, preference/inventory editing, purchase confirmation, algorithm comparison, manual demo product lookup, calendar export, local data reset and export.
-- `tests/`: budget/constraint, edge-case, and exhaustive-search agreement tests.
+| File | Responsibility |
+| --- | --- |
+| `src/app.ts` | Seven views, forms, navigation, confirmed purchases, data controls and exports |
+| `src/engine.ts` | Exponentially smoothed demand forecasting, candidate generation, budget-constrained optimisation and the promotion baseline |
+| `src/storage.ts` | Validated IndexedDB reads and writes that wait for transaction completion |
+| `src/calendar.ts` | Calendar event dates, stable identifiers, alarms and iCalendar serialisation |
+| `src/format.ts` | Comparable unit prices and local buy-by date labels |
+| `src/data.ts` | Fictional catalogue and initial household |
+| `tests/` | Algorithm, formatting, calendar, storage, DOM and optional browser regression checks |
 
-## Limitations and next milestones
+The persistent database remains `needwise-v01`, object store `state`, key `household`. No migration or automatic data reset is required for V0.1.1. If saved data cannot be read or validated, the app shows the demo household for review with a warning and disables editing until a reload succeeds or the user explicitly confirms a reset.
 
-No actual camera barcode decoding, public product API, live retailer prices, cloud account, background reminders, React/Vite or real-user study in this version. The rule-based agent is not an LLM. Shopping plans are advisory, and purchases must be confirmed manually. Budget is a remaining planning budget, not a complete monthly accounting ledger. Forecasts are estimates. A maximum of one SKU per category and 100 packs per SKU is considered. Ingredient labels are fictional and do not constitute health or safety advice. The comparison is between simulated algorithms only. 
+## Scope and limitations
 
-Before coursework submission, independently review and adapt code, test on target devices, check required readings, include your own critical reflection, and disclose AI assistance as required by your institution. Do not submit fabricated results or imply features have been implemented when they have not.
+The agent is a transparent, rule-based optimiser, not an LLM. It does not provide camera barcode decoding, real product lookup, live retailer prices, cloud accounts, background reminders or automatic ordering. Calendar files must be imported by the user. Repeated exports use stable identifiers for the same category and planned date, but each calendar app determines whether imports update events or create duplicates.
+
+The budget is the remaining planning budget, not a complete monthly accounting ledger. Forecasts are estimates. At most one SKU per category and 100 packs per SKU are considered. The product ingredients and attributes are fictional and do not provide a health or safety assessment. Algorithm comparisons use synthetic data and do not establish real-world savings or retailer behaviour.
+
+For coursework, review and adapt the implementation, add the required course readings and your own critical reflection, test on the devices used for the demonstration, and disclose AI assistance according to the module's rules. Keep claims aligned with the implemented features and recorded test results.
