@@ -342,6 +342,12 @@ export function recordStock(next, input) {
     note: input.note?.trim() || `${input.kind}: ${category.name}`,
     ...(input.cost !== undefined ? { cost } : {}),
     ...(input.productId ? { productId: input.productId } : {}),
+    ...(input.kind === "purchase" &&
+    next.mission &&
+    next.mission.stage !== "completed" &&
+    date >= next.mission.startedAt
+      ? { missionId: next.mission.id }
+      : {}),
     ...(["correction", "create"].includes(input.kind)
       ? { stockMethod: input.stockMethod ?? "measured" }
       : category.stockMethod
@@ -430,6 +436,23 @@ export function restoreTask(next, id) {
   next.tasks = next.tasks.filter((item) => item.id !== id);
 }
 export function completeTask(next, id, date = todayISO()) {
+  const mission = next.mission;
+  const plannedItem =
+    mission?.stage !== "completed"
+      ? mission?.plan.find((item) => item.taskId === id)
+      : null;
+  if (
+    plannedItem &&
+    next.ledger.some(
+      (event) =>
+        event.kind === "purchase" &&
+        event.missionId === mission.id &&
+        event.categoryId === plannedItem.categoryId,
+    )
+  )
+    throw new Error(
+      "This item was already recorded for this shop. Check the actual purchase before recording another.",
+    );
   if (
     (next.tasks ?? []).some(
       (task) => task.id === id && task.status === "completed",

@@ -9,17 +9,21 @@ import {
 } from "./ui.js";
 export function renderInventory(state) {
   return /* HTML */ `${pageHeading(
-      "MY INVENTORY",
+      "MY HOUSEHOLD",
       "A quick check is enough.",
       "Bought something, running low, or checked what is left? Keep your weekly plan useful with a small update.",
     )}
     <div class="toolbar">
       <p class="muted">${state.categories.length} household essentials</p>
       <div class="actions">
+        <button class="secondary" data-open-capture="barcode">
+          Scan a product
+        </button>
+        <button class="secondary" data-open-capture="receipt">
+          Record a receipt
+        </button>
         <button class="secondary" data-setup-household>
           Set up my cupboard</button
-        ><button class="secondary" data-go="lookup">
-          Scan or add a product</button
         ><button class="primary" data-add-item>Add an essential</button>
       </div>
     </div>

@@ -618,6 +618,7 @@ export function installExperience(app) {
 
   return {
     openTask,
+    openQuick,
     stop,
     hasDraft: () => readingReceipt || receiptRows.length > 0,
     saved: () => {
