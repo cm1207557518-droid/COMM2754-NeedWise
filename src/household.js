@@ -3,6 +3,7 @@ import {
   addDays,
   choices,
   daysBetween,
+  isISODate,
   money,
   optimise,
   predict,
@@ -164,12 +165,39 @@ export function currentPlan(state, asOf = todayISO()) {
       emptyChoice("No purchase selected."),
   }));
 }
+// The explicit next shop is an anchor. After it passes, use the next regular
+// visit, while urgent essentials still receive an earlier exceptional task.
+export function nextShoppingDate(state, asOf = todayISO()) {
+  const prefs = state.prefs;
+  const interval = Math.max(1, Math.round(prefs.shoppingFrequency ?? 7));
+  if (isISODate(prefs.nextShoppingDate ?? "")) {
+    const anchor = prefs.nextShoppingDate;
+    const elapsed = Math.max(0, daysBetween(anchor, asOf));
+    return addDays(anchor, Math.ceil(elapsed / interval) * interval);
+  }
+  const weekday = prefs.shoppingDay ?? -1;
+  if (weekday >= 0) {
+    return addDays(
+      asOf,
+      (weekday - new Date(asOf + "T12:00:00").getDay() + 7) % 7,
+    );
+  }
+  return asOf;
+}
 function plannedDate(state, category, buyIn, asOf) {
   const latest = addDays(
     asOf,
     Math.max(0, Math.floor(Number.isFinite(buyIn) ? buyIn : 0)),
   );
   const frequency = Math.max(1, Math.round(state.prefs.shoppingFrequency ?? 7));
+  if (isISODate(state.prefs.nextShoppingDate ?? "")) {
+    const first = nextShoppingDate(state, asOf);
+    if (first > latest) return latest;
+    return addDays(
+      first,
+      Math.floor(daysBetween(first, latest) / frequency) * frequency,
+    );
+  }
   const weekday = state.prefs.shoppingDay ?? -1;
   if (weekday >= 0) {
     const first = (weekday - new Date(asOf + "T12:00:00").getDay() + 7) % 7;
@@ -188,9 +216,13 @@ function plannedDate(state, category, buyIn, asOf) {
     Math.floor(daysBetween(asOf, latest) / frequency) * frequency,
   );
 }
-export function taskList(state, asOf = todayISO()) {
+export function taskList(
+  state,
+  asOf = todayISO(),
+  plan = currentPlan(state, asOf),
+) {
   const result = [];
-  for (const item of currentPlan(state, asOf)) {
+  for (const item of plan) {
     const category = item.forecast.category;
     const override = taskOverride(state, category.id);
     if (override) {
@@ -229,6 +261,11 @@ export function dueTasks(state, asOf = todayISO()) {
   );
 }
 export function recordStock(next, input) {
+  if (
+    input.stockMethod !== undefined &&
+    !["estimated", "measured"].includes(input.stockMethod)
+  )
+    throw new Error("Choose measured or estimated stock.");
   if (
     !["purchase", "use", "discard", "correction", "create", "delete"].includes(
       input.kind,
@@ -305,6 +342,11 @@ export function recordStock(next, input) {
     note: input.note?.trim() || `${input.kind}: ${category.name}`,
     ...(input.cost !== undefined ? { cost } : {}),
     ...(input.productId ? { productId: input.productId } : {}),
+    ...(["correction", "create"].includes(input.kind)
+      ? { stockMethod: input.stockMethod ?? "measured" }
+      : category.stockMethod
+        ? { stockMethod: category.stockMethod }
+        : {}),
   };
   next.ledger ??= [];
   next.tasks ??= [];
@@ -315,6 +357,8 @@ export function recordStock(next, input) {
   });
   category.stock = after;
   category.stockDate = date;
+  if (["correction", "create"].includes(input.kind))
+    category.stockMethod = input.stockMethod ?? "measured";
   if (input.kind === "use") {
     category.observations = [
       ...(category.observations ?? []),

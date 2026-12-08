@@ -44,27 +44,31 @@ export function taskDialog() {
     <form id="taskForm">
       <h2 id="taskTitle">Make this plan yours</h2>
       <input type="hidden" name="taskId" />
+      <input type="hidden" name="taskAction" value="edit" />
       <p class="muted">
         Change the product, quantity or date. An edit reserves budget before the
         remaining plan is recalculated.
       </p>
-      <label>Product<select name="productId" required></select></label>
-      <div class="formgrid">
-        <label
-          >Pack count<input
-            name="count"
-            type="number"
-            min="1"
-            max="100"
-            required /></label
-        ><label>Planned date<input name="date" type="date" required /></label>
-      </div>
+      <fieldset id="taskEditFields">
+        <label>Product<select name="productId" required></select></label>
+        <div class="formgrid">
+          <label
+            >Pack count<input
+              name="count"
+              type="number"
+              min="1"
+              max="100"
+              required /></label
+          ><label>Planned date<input name="date" type="date" required /></label>
+        </div>
+      </fieldset>
+      <div id="taskPreview"></div>
       <p class="field-hint">
         Only products passing your firm exclusions can be saved. A late date can
         leave a supply gap; check the calendar.
       </p>
       <div class="actions">
-        <button class="primary" type="submit">Save plan</button
+        <button class="primary" type="submit" id="taskApply">Save plan</button
         ><button class="secondary" type="button" data-close>Cancel</button>
       </div>
     </form>
