@@ -112,7 +112,10 @@ function showStatus() {
       dialogStatus = document.createElement("div");
       dialogStatus.className = "dialog-status";
       dialogStatus.setAttribute("role", "status");
-      dialog.querySelector("h2")?.after(dialogStatus);
+      const heading =
+        dialog.querySelector(".assistant-conversation-head") ||
+        dialog.querySelector("h2");
+      heading?.after(dialogStatus);
     }
     dialogStatus.innerHTML = `<span>${escapeStatus(message)}</span>${reloadButton}`;
     dialogStatus.hidden = !message;
