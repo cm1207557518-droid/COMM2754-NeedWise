@@ -151,6 +151,12 @@ export function renderLookup(state, lookupId) {
       "Scan it. Check it. Decide.",
       "Read a real barcode locally, inspect a saved product, or add the label details yourself.",
     )}
+    <div class="actions tool-back">
+      <button class="secondary" data-go="shopping">Back to this shop</button
+      ><button class="text-button" data-go="inventory">
+        View household stock
+      </button>
+    </div>
     <div class="lookup-layout">
       <section class="panel">
         <h2>Find a product</h2>

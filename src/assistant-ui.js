@@ -1,7 +1,7 @@
 import { assistantReply } from "./assistant.js";
 import { availableBudget, currentPlan } from "./household.js";
 import { money, totals } from "./engine.js";
-import { escapeHtml, pageHeading } from "./ui.js";
+import { escapeHtml } from "./ui.js";
 
 const prompts = [
   ["Plan my week", "What should I buy this week?"],
@@ -10,149 +10,100 @@ const prompts = [
   ["Plan around travel", "下周出差7天"],
 ];
 
-export function renderAssistantPage(state) {
-  const summary = totals(currentPlan(state));
-  return /* HTML */ `${pageHeading(
-      "AI ASSISTANT · INTERACTIVE PREVIEW",
-      "A little help with the next decision.",
-      "Ask about your cupboard, try a smaller budget, or plan around a change in routine.",
-    )}
-    <div class="assistant-layout">
-      <section
-        class="panel assistant-chat"
-        aria-labelledby="assistantChatTitle"
-      >
-        <div class="assistant-chat-head">
-          <div>
-            <span class="pill">Local preview</span>
-            <h2 id="assistantChatTitle">Let’s work through your shop.</h2>
-          </div>
-          <button class="text-button" id="assistantClear" type="button">
-            Clear conversation
-          </button>
-        </div>
-        <p class="assistant-mode-note">
-          Chat model not connected. This preview uses your saved household and
-          planning rules; it does not send your questions to an AI service.
-        </p>
-        <div
-          id="assistantMessages"
-          class="assistant-messages"
-          role="log"
-          aria-live="polite"
-          aria-relevant="additions"
-        ></div>
-        <div class="assistant-prompts" aria-label="Suggested questions">
-          ${prompts
-            .map(
-              ([label, question]) =>
-                `<button type="button" class="secondary" data-assistant-prompt="${escapeHtml(question)}">${label}</button>`,
-            )
-            .join("")}
-        </div>
-        <form id="assistantForm">
-          <label for="assistantQuestion"
-            >Your question
-            <span class="field-hint">中文 or English</span></label
-          >
-          <textarea
-            id="assistantQuestion"
-            name="question"
-            rows="3"
-            maxlength="500"
-            required
-            placeholder="例如：预算只有10英镑，这次先买什么？"
-          ></textarea>
-          <div class="assistant-composer-foot">
-            <span class="field-hint"
-              >Suggestions stay as drafts until you review and save.</span
-            ><button class="primary" type="submit" id="assistantSend">
-              Preview an answer
-            </button>
-          </div>
-        </form>
-        <p id="assistantStatus" class="field-hint" role="status"></p>
-      </section>
-      <section
-        class="assistant-context"
-        aria-label="Context and AI capabilities"
-      >
-        <div class="panel assistant-context-card">
-          <div class="eyebrow">YOUR SAVED HOUSEHOLD</div>
-          <h2>A plan with context.</h2>
-          <dl class="assistant-context-facts">
-            <div>
-              <dt>Essentials</dt>
-              <dd>${state.categories.length}</dd>
-            </div>
-            <div>
-              <dt>Available to plan</dt>
-              <dd>${money(availableBudget(state))}</dd>
-            </div>
-            <div>
-              <dt>Current basket</dt>
-              <dd>${money(summary.cost)}</dd>
-            </div>
-          </dl>
-          <p class="field-hint">
-            Stock forecasts are estimates. Starting catalogue prices are
-            examples; reviewed prices are dated snapshots.
-          </p>
-        </div>
-        <div class="panel assistant-capabilities">
-          <div class="eyebrow">WHAT WORKS TODAY</div>
-          <h2>From a receipt to a decision.</h2>
-          <div>
-            <span class="pill">AI model available</span>
-            <h3>Read receipt photos</h3>
-            <p>
-              Local OCR turns a photo into editable text. Check each purchase
-              before recording it.
-            </p>
-            <button class="secondary" type="button" data-assistant-receipt>
-              Open receipt reader
-            </button>
-          </div>
-          <div>
-            <span class="pill neutral">Local rules</span>
-            <h3>Explain &amp; try a plan</h3>
-            <p>
-              Use current stock, budgets and preferences to explore a draft. No
-              language model generates these replies.
-            </p>
-          </div>
-          <details>
-            <summary>What a connected chat model would add</summary>
-            <p>
-              More flexible questions, follow-up conversation and richer
-              explanations. The chat service is not connected in this version;
-              no API key is requested here.
-            </p>
-          </details>
-        </div>
-      </section>
+function renderConversation() {
+  return /* HTML */ `<section
+    class="panel assistant-chat"
+    aria-labelledby="assistantChatTitle"
+  >
+    <div class="assistant-chat-head">
+      <div>
+        <span class="pill">Local preview</span>
+        <h2 id="assistantChatTitle">Let’s work through your shop.</h2>
+      </div>
+      <button class="text-button" id="assistantClear" type="button">
+        Clear conversation
+      </button>
     </div>
-    <dialog id="assistantBudgetDialog" aria-labelledby="assistantBudgetTitle">
-      <form id="assistantBudgetForm">
-        <h2 id="assistantBudgetTitle">Review this budget draft</h2>
-        <p>
-          Compare the proposal with your saved plan. Stock and purchase records
-          stay the same.
-        </p>
-        <div id="assistantBudgetPreview" class="decision-preview"></div>
-        <p class="field-hint">
-          Manual choices and firm exclusions still apply. A lower budget can
-          leave some needs uncovered. The monthly limit is retained.
-        </p>
-        <div class="actions">
-          <button class="primary" type="submit">
-            Save budget &amp; priority</button
-          ><button class="secondary" id="assistantBudgetCancel" type="button">
-            Cancel
-          </button>
-        </div>
-      </form>
-    </dialog>`;
+    <p class="assistant-mode-note">
+      Chat model not connected. This preview uses your saved household and
+      planning rules; it does not send your questions to an AI service.
+    </p>
+    <div
+      id="assistantMessages"
+      class="assistant-messages"
+      role="log"
+      aria-live="polite"
+      aria-relevant="additions"
+    ></div>
+    <div class="assistant-prompts" aria-label="Suggested questions">
+      ${prompts
+        .map(
+          ([label, question]) =>
+            `<button type="button" class="secondary" data-assistant-prompt="${escapeHtml(question)}">${label}</button>`,
+        )
+        .join("")}
+    </div>
+    <form id="assistantForm">
+      <label for="assistantQuestion"
+        >Your question <span class="field-hint">中文 or English</span></label
+      >
+      <textarea
+        id="assistantQuestion"
+        name="question"
+        rows="3"
+        maxlength="500"
+        required
+        placeholder="例如：预算只有10英镑，这次先买什么？"
+      ></textarea>
+      <div class="assistant-composer-foot">
+        <span class="field-hint"
+          >Suggestions stay as drafts until you review and save.</span
+        ><button class="primary" type="submit" id="assistantSend">
+          Preview an answer
+        </button>
+      </div>
+    </form>
+    <p id="assistantStatus" class="field-hint" role="status"></p>
+  </section>`;
+}
+
+function renderBudgetDialog() {
+  return /* HTML */ `<dialog
+    id="assistantBudgetDialog"
+    aria-labelledby="assistantBudgetTitle"
+  >
+    <form id="assistantBudgetForm">
+      <h2 id="assistantBudgetTitle">Review this budget draft</h2>
+      <p>
+        Compare the proposal with your saved plan. Stock and purchase records
+        stay the same.
+      </p>
+      <div id="assistantBudgetPreview" class="decision-preview"></div>
+      <p class="field-hint">
+        Manual choices and firm exclusions still apply. A lower budget can leave
+        some needs uncovered. The monthly limit is retained.
+      </p>
+      <div class="actions">
+        <button class="primary" type="submit">Save budget &amp; priority</button
+        ><button class="secondary" id="assistantBudgetCancel" type="button">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </dialog>`;
+}
+
+// The main shopping task stays above this optional local conversation.
+export function renderAssistantSupport() {
+  return /* HTML */ `<details class="assistant-support">
+      <summary>Ask a question or try a budget</summary>
+      <p class="field-hint">
+        Local demo. Chat model not connected. Receipt photo OCR still uses a
+        real local model.
+      </p>
+      ${renderConversation()}
+    </details>
+    ${renderBudgetDialog()}`;
 }
 
 function welcome() {

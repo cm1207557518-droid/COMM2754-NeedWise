@@ -1,3 +1,4 @@
+import { renderMissionShopping } from "./mission-view.js";
 import { candidateDetails, money, totals } from "./engine.js";
 import {
   availableBudget,
@@ -79,11 +80,25 @@ export function renderShopping(state) {
   const plan = currentPlan(state);
   const summary = totals(plan);
   const tasks = taskList(state);
+  const recording =
+    state.mission?.stage === "shopping" || state.mission?.stage === "completed";
   return /* HTML */ `${pageHeading(
-      "SHOPPING PLAN",
-      "Buy with a little more confidence.",
-      "Compare the trade-offs, change a suggestion and keep the final decision yours.",
+      "THIS SHOP",
+      "Your list, ready to take along.",
+      "Check what to buy, adjust a choice, and record what you actually brought home.",
     )}
+    ${renderMissionShopping(state)}
+    ${recording
+      ? '<details class="panel mission-other-suggestions"><summary>Other suggestions and detailed comparisons</summary>'
+      : ""}
+    <div class="actions capture-actions">
+      <button class="secondary" data-open-capture="barcode">
+        Scan a product
+      </button>
+      <button class="secondary" data-open-capture="receipt">
+        Record a receipt
+      </button>
+    </div>
     <div class="toolbar shopping-toolbar">
       <label class="inline-field"
         >Plan priority<select id="planMode" aria-label="Plan priority">
@@ -91,9 +106,10 @@ export function renderShopping(state) {
         </select></label
       >
       <div class="actions">
-        <button class="primary" data-go="assistant">Ask about this plan</button>
-        <button class="secondary" data-go="calendar">
-          Open consumption calendar</button
+        <button class="primary" data-go="assistant">
+          Ask your shopping assistant
+        </button>
+        <button class="secondary" data-go="calendar">View refill dates</button
         ><button class="secondary" id="calendarExport">
           Export calendar (.ics)
         </button>
@@ -196,5 +212,5 @@ export function renderShopping(state) {
       recorded stock, deducts the cost once, and replans the remaining needs.
       Check actual stock before buying.
     </p>
-    ${taskDialog()}`;
+    ${recording ? "</details>" : ""} ${taskDialog()}`;
 }

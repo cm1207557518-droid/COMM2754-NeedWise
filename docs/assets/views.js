@@ -1,27 +1,27 @@
-import { catalogue } from "./household.js?v=0.3.2";
-import { money, optimise, promotionBaseline, totals } from "./engine.js?v=0.3.2";
-import { pageHeading } from "./ui.js?v=0.3.2";
-import { renderInventory } from "./inventory-view.js?v=0.3.2";
-import { renderPreferences } from "./preferences-view.js?v=0.3.2";
-import { renderShopping, taskDialog } from "./shopping-view.js?v=0.3.2";
-import { renderLookup } from "./lookup-view.js?v=0.3.2";
-import { renderConsumptionCalendar } from "./calendar-view.js?v=0.3.2";
-export { renderLookupResult } from "./lookup-view.js?v=0.3.2";
-import { renderWeeklyOverview } from "./weekly-view.js?v=0.3.2";
-import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.3.2";
-import { renderPageHelp } from "./help-view.js?v=0.3.2";
-import { renderAssistantPage } from "./assistant-ui.js?v=0.3.2";
+import { catalogue } from "./household.js?v=0.4.0";
+import { money, optimise, promotionBaseline, totals } from "./engine.js?v=0.4.0";
+import { pageHeading } from "./ui.js?v=0.4.0";
+import { renderInventory } from "./inventory-view.js?v=0.4.0";
+import { renderPreferences } from "./preferences-view.js?v=0.4.0";
+import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.0";
+import { renderLookup } from "./lookup-view.js?v=0.4.0";
+import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.0";
+export { renderLookupResult } from "./lookup-view.js?v=0.4.0";
+import { renderMissionHome } from "./mission-view.js?v=0.4.0";
+import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.0";
+import { renderPageHelp } from "./help-view.js?v=0.4.0";
+import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.0";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
-  dashboard: "Your week",
-  inventory: "My inventory",
-  shopping: "Shopping plan",
-  calendar: "Consumption calendar",
+  dashboard: "Shopping assistant",
+  inventory: "My household",
+  shopping: "This shop",
+  calendar: "Refill calendar",
   lookup: "Product & receipt",
-  assistant: "AI assistant",
+  assistant: "Shopping assistant",
   lab: "Algorithm lab",
-  settings: "Preferences",
-  about: "About & methodology",
+  settings: "Household settings",
+  about: "Help & methods",
 };
 function comparisonBar(label, value, maximum, displayed, baseline = false) {
   return /* HTML */ `
@@ -180,6 +180,16 @@ function renderAbout() {
         you adjust the objective, are design responses to this question.
       </p>
     </section>
+    <section class="panel method">
+      <h2>Explore the planning rules</h2>
+      <p>
+        The comparison is here when you want to understand the method behind a
+        suggestion.
+      </p>
+      <button class="secondary" data-go="lab">
+        Compare the two planning rules
+      </button>
+    </section>
     <details class="panel method">
       <summary>The forecasting and optimisation method</summary>
       <p>
@@ -237,7 +247,7 @@ function renderAbout() {
       </p>
     </details>
     <p class="version-note">
-      Version 0.3.2 · Plain JavaScript implementation · AI-assisted draft.
+      Version 0.4.0 · Plain JavaScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>
@@ -247,7 +257,7 @@ export function renderPage(page, state, lookupId, calendarOptions) {
   let content;
   switch (page) {
     case "assistant":
-      content = renderAssistantPage(state);
+      content = renderMissionHome(state, renderAssistantSupport(state));
       break;
     case "inventory":
       content = renderInventory(state);
@@ -271,7 +281,7 @@ export function renderPage(page, state, lookupId, calendarOptions) {
       content = renderAbout();
       break;
     default:
-      content = renderWeeklyOverview(state);
+      content = renderMissionHome(state, renderAssistantSupport(state));
   }
   return (
     content +

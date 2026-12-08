@@ -12,11 +12,12 @@ export const initialState = () => ({
   customProducts: [],
   ledger: [],
   tasks: [],
+  mission: null,
   setupCompleted: false,
   revision: 0,
 });
 const DATABASE = "needwise-v01";
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 const STORE = "state";
 const KEY = "household";
 export class StorageConflictError extends Error {
@@ -264,6 +265,8 @@ function assertState(value) {
           (!nonNegativeNumber(event.cost) || !Number.isInteger(event.cost))) ||
         (event.productId !== undefined &&
           typeof event.productId !== "string") ||
+        (event.missionId !== undefined &&
+          (typeof event.missionId !== "string" || !event.missionId)) ||
         (event.stockMethod !== undefined &&
           !["estimated", "measured"].includes(event.stockMethod))
       )
@@ -295,6 +298,78 @@ function assertState(value) {
       taskIds.add(task.id);
     }
   }
+  if (value.mission !== undefined && value.mission !== null) {
+    const mission = value.mission;
+    const uniqueTextList = (items) =>
+      textList(items) &&
+      items.every((item) => item.length > 0) &&
+      new Set(items).size === items.length;
+    if (
+      !isRecord(mission) ||
+      typeof mission.id !== "string" ||
+      !mission.id ||
+      !validDate(mission.startedAt) ||
+      !validDate(mission.shoppingDate) ||
+      !["checking", "ready", "shopping", "completed"].includes(mission.stage) ||
+      typeof mission.note !== "string" ||
+      mission.note.length > 300 ||
+      !uniqueTextList(mission.checkCategoryIds) ||
+      mission.checkCategoryIds.length > 3 ||
+      !Array.isArray(mission.checks) ||
+      !Array.isArray(mission.plan) ||
+      !uniqueTextList(mission.unavailableCategoryIds) ||
+      (mission.stage === "completed"
+        ? !validDate(mission.completedAt)
+        : mission.completedAt !== null)
+    )
+      return invalid();
+    const checkIds = new Set();
+    for (const check of mission.checks) {
+      if (
+        !isRecord(check) ||
+        typeof check.categoryId !== "string" ||
+        !mission.checkCategoryIds.includes(check.categoryId) ||
+        checkIds.has(check.categoryId) ||
+        !validDate(check.stockDate) ||
+        !nonNegativeNumber(check.stock) ||
+        !nonNegativeNumber(check.daily)
+      )
+        return invalid();
+      checkIds.add(check.categoryId);
+    }
+    const itemIds = new Set();
+    const taskIds = new Set();
+    for (const item of mission.plan) {
+      if (
+        !isRecord(item) ||
+        ![
+          "taskId",
+          "categoryId",
+          "name",
+          "unit",
+          "productId",
+          "productName",
+        ].every(
+          (field) => typeof item[field] === "string" && item[field].length > 0,
+        ) ||
+        itemIds.has(item.categoryId) ||
+        taskIds.has(item.taskId) ||
+        !Number.isInteger(item.count) ||
+        item.count < 1 ||
+        item.count > 100 ||
+        !nonNegativeNumber(item.pack) ||
+        item.pack === 0 ||
+        !Number.isSafeInteger(item.cost) ||
+        item.cost < 0 ||
+        !validDate(item.date)
+      )
+        return invalid();
+      itemIds.add(item.categoryId);
+      taskIds.add(item.taskId);
+    }
+    if (!mission.unavailableCategoryIds.every((id) => itemIds.has(id)))
+      return invalid();
+  }
 }
 // Migration only changes the in-memory copy. The old record remains until a successful save.
 function migrateState(value) {
@@ -303,6 +378,7 @@ function migrateState(value) {
   next.customProducts ??= [];
   next.ledger ??= [];
   next.tasks ??= [];
+  next.mission ??= null;
   next.setupCompleted ??= Boolean(
     next.revision > 0 || next.events.length || next.ledger.length,
   );

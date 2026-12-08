@@ -1,14 +1,14 @@
-import { money, predict, productCheck } from "./engine.js?v=0.3.2";
-import { catalogue } from "./household.js?v=0.3.2";
-import { unitPrice } from "./format.js?v=0.3.2";
-import { renderReceiptPanel } from "./capture-view.js?v=0.3.2";
+import { money, predict, productCheck } from "./engine.js?v=0.4.0";
+import { catalogue } from "./household.js?v=0.4.0";
+import { unitPrice } from "./format.js?v=0.4.0";
+import { renderReceiptPanel } from "./capture-view.js?v=0.4.0";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   pageHeading,
   field,
-} from "./ui.js?v=0.3.2";
+} from "./ui.js?v=0.4.0";
 export function sameBarcode(left, right) {
   const normalise = (value) =>
     /^\d{12,13}$/.test(value)
@@ -151,6 +151,12 @@ export function renderLookup(state, lookupId) {
       "Scan it. Check it. Decide.",
       "Read a real barcode locally, inspect a saved product, or add the label details yourself.",
     )}
+    <div class="actions tool-back">
+      <button class="secondary" data-go="shopping">Back to this shop</button
+      ><button class="text-button" data-go="inventory">
+        View household stock
+      </button>
+    </div>
     <div class="lookup-layout">
       <section class="panel">
         <h2>Find a product</h2>

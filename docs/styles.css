@@ -3338,3 +3338,350 @@ textarea {
     align-items: stretch;
   }
 }
+
+/* A saved shopping task uses the existing household colours and cards. */
+.nav-secondary {
+  display: grid;
+  gap: 4px;
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.nav-secondary button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 13px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+.nav-secondary button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.nav-secondary button:hover,
+.nav-secondary button.active {
+  background: var(--leaf);
+  color: var(--green-dark);
+}
+.mission-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 25px 0;
+  list-style: none;
+}
+.mission-next-step,
+.mission-summary,
+.mission-check-list,
+.assistant-support,
+.capture-actions {
+  margin: 24px 0;
+}
+.mission-next-step > :first-child {
+  margin-top: 0;
+}
+.mission-check-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+.mission-check-card {
+  min-width: 0;
+}
+.mission-check-card .product-art {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 14px;
+}
+.mission-check-card .actions {
+  align-items: stretch;
+}
+.mission-start-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: end;
+}
+.mission-start-form label {
+  min-width: 0;
+}
+.mission-start-form .actions,
+.mission-start-form > p {
+  grid-column: 1 / -1;
+}
+.mission-review-table {
+  overflow-x: auto;
+  margin: 20px 0;
+}
+.mission-review-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.mission-review-table th,
+.mission-review-table td {
+  padding: 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+.mission-review-table small {
+  display: block;
+  color: var(--muted);
+}
+.mission-review-table .actions {
+  margin: 8px 0 0;
+}
+.assistant-support > summary {
+  padding: 16px 0;
+  font-weight: 650;
+  color: var(--green);
+}
+.assistant-support .assistant-chat {
+  margin-top: 18px;
+}
+.tool-back {
+  margin: 0 0 24px;
+}
+@media (max-width: 850px) {
+  nav {
+    overflow: visible;
+  }
+  nav .nav-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  nav button {
+    width: 100%;
+    white-space: normal;
+    font-size: 13px;
+    min-height: 44px;
+  }
+  .nav-secondary {
+    display: flex;
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+  .nav-secondary button {
+    width: auto;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 650px) {
+  .mission-progress {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mission-stage {
+    padding: 10px;
+    font-size: 14px;
+  }
+  .mission-start-form,
+  .mission-check-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mission-review-table th,
+  .mission-review-table td {
+    padding: 10px 6px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}
+.mission-context-line,
+.mission-snapshot-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  margin: 20px 0;
+}
+.mission-snapshot-counts strong {
+  color: var(--green-dark);
+  font-size: 25px;
+  margin-right: 6px;
+}
+.mission-note-field {
+  grid-column: 1 / -1;
+}
+.mission-start-form > button {
+  justify-self: start;
+}
+.mission-progress li {
+  padding: 12px 14px;
+  border-bottom: 3px solid var(--border);
+  color: var(--muted);
+}
+.mission-progress li[aria-current="step"] {
+  background: var(--leaf);
+  border-color: var(--green);
+  border-radius: 9px 9px 0 0;
+  color: var(--green-dark);
+}
+.mission-progress li.done {
+  border-color: var(--green);
+}
+.mission-step-number {
+  margin-right: 8px;
+  font-weight: 750;
+}
+.mission-preview-list {
+  list-style: none;
+  margin: 20px 0;
+  padding: 0;
+}
+.mission-preview-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+}
+.mission-preview-list small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.mission-table-wrap {
+  overflow-x: auto;
+}
+.mission-other-suggestions {
+  margin-top: 24px;
+}
+.mission-other-suggestions > summary {
+  color: var(--green);
+  font-weight: 650;
+}
+@media (max-width: 650px) {
+  .mission-progress li {
+    padding: 10px;
+  }
+  .mission-context-line {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+.welcome-banner.mission-welcome {
+  min-height: 260px;
+}
+.mission-welcome .welcome-copy h1 {
+  font-size: clamp(28px, 3vw, 38px);
+}
+.mission-welcome .welcome-art img {
+  height: 245px;
+}
+@media (max-width: 650px) {
+  .mission-welcome .welcome-art img {
+    height: 170px;
+  }
+}
+
+.mission-item-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mission-item-name .product-art {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+}
+.mission-current-choice {
+  margin-top: 6px;
+  color: var(--green);
+}
+
+/* Shopping outcomes keep their labels and actions visible on a phone. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.mission-review-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.mission-review-table tbody th {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.mission-review-table th:first-child {
+  width: 31%;
+}
+.mission-review-table td:last-child {
+  text-align: left;
+}
+.mission-jump-action {
+  margin-top: 18px;
+}
+@media (max-width: 650px) {
+  .mission-table-wrap {
+    overflow: visible;
+  }
+  .mission-review-table,
+  .mission-review-table tbody,
+  .mission-review-table tr,
+  .mission-review-table th,
+  .mission-review-table td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .mission-review-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .mission-review-table tr {
+    padding: 14px;
+    margin: 16px 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--paper);
+  }
+  .mission-review-table th:first-child {
+    width: 100%;
+    padding: 0 0 12px;
+  }
+  .mission-review-table td {
+    padding: 10px 0;
+  }
+  .mission-review-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .mission-review-table td:last-child {
+    border: 0;
+    padding-bottom: 0;
+  }
+}
+.mission-review-table th {
+  white-space: normal;
+  text-align: left;
+}
+.mission-review-table tbody th {
+  font-size: 14px;
+}

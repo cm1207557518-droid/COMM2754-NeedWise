@@ -1,7 +1,8 @@
-import { installExperience } from "./experience.js?v=0.3.2";
-import { installAssistant } from "./assistant-ui.js?v=0.3.2";
-import { buildTaskCalendar } from "./calendar.js?v=0.3.2";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.3.2";
+import { installExperience } from "./experience.js?v=0.4.0";
+import { installAssistant } from "./assistant-ui.js?v=0.4.0";
+import { installMission } from "./mission-ui.js?v=0.4.0";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.0";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.0";
 import {
   catalogue,
   currentPlan,
@@ -9,11 +10,11 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.3.2";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.3.2";
-import { sameBarcode } from "./lookup-view.js?v=0.3.2";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.3.2";
-import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.3.2";
+} from "./household.js?v=0.4.0";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.0";
+import { sameBarcode } from "./lookup-view.js?v=0.4.0";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.0";
+import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.4.0";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -27,6 +28,7 @@ let formDirty = false;
 let refreshPending = false;
 let experience = null;
 let assistant = null;
+let mission = null;
 let lastRenderedDate = todayISO();
 const calendarOptions = {
   date: todayISO(),
@@ -93,7 +95,7 @@ function showStatus() {
   });
   getElement("content").setAttribute("aria-busy", String(savePending));
   const dataForms =
-    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #weeklyPlanForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm";
+    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm, #missionForm, #weeklyPlanForm";
   document.querySelectorAll("button").forEach((button) => {
     const changesData =
       Boolean(button.closest(dataForms)) ||
@@ -116,6 +118,13 @@ function showStatus() {
         "assistantAction",
         "assistantPrompt",
         "assistantReceipt",
+        "missionAction",
+        "missionCheckStock",
+        "missionConfirm",
+        "missionEdit",
+        "missionAvailable",
+        "missionUnavailable",
+        "openCapture",
       ].some((key) => key in button.dataset) ||
       [
         "resetData",
@@ -161,6 +170,7 @@ function showStatus() {
   }
 }
 function render(animatePage = false) {
+  if (page === "assistant") page = "dashboard";
   if (!Object.hasOwn(pageLabels, page)) page = "dashboard";
   getElement("crumb").textContent = pageLabels[page];
   const content = getElement("content");
@@ -170,7 +180,7 @@ function render(animatePage = false) {
   assistant?.render();
   lastRenderedDate = todayISO();
   formDirty = false;
-  document.querySelectorAll("nav button[data-page]").forEach((button) => {
+  document.querySelectorAll("button[data-page]").forEach((button) => {
     const active = button.dataset.page === page;
     button.classList.toggle("active", active);
     if (active) button.setAttribute("aria-current", "page");
@@ -191,6 +201,7 @@ function render(animatePage = false) {
   }
 }
 function go(nextPage) {
+  if (nextPage === "assistant") nextPage = "dashboard";
   if (savePending) return;
   if (
     hasOpenEditor() &&
@@ -460,6 +471,42 @@ assistant = installAssistant({
     showStatus();
   },
 });
+// A mission uses the same committed save path as stock and receipt edits.
+mission = installMission({
+  getState: () => state,
+  canSave: () => storageReady && !savePending && !conflictPending,
+  persist,
+  go,
+  openDialog,
+  openQuickStock: (id) => experience.openQuick(id, "recount"),
+  openTask: (id) => experience.openTask(id),
+  openReceipt: () => openCapture("receipt"),
+  notify: (text, isError = false) => {
+    message = text;
+    error = isError;
+    showStatus();
+  },
+});
+
+function openCapture(kind) {
+  go("lookup");
+  if (page !== "lookup") return;
+  const target = getElement(
+    kind === "receipt" ? "receiptCapture" : "lookupForm",
+  );
+  if (kind === "receipt") target.open = true;
+  target.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  target.querySelector("input, textarea, button")?.focus();
+}
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest("[data-open-capture]");
+  if (!button || button.disabled) return;
+  event.preventDefault();
+  openCapture(button.dataset.openCapture);
+});
+
 document.addEventListener("submit", (event) => {
   if (!(event.target instanceof HTMLFormElement)) return;
   const form = event.target;
