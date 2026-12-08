@@ -1,44 +1,47 @@
-# NeedWise v0.4.5 verification
+# NeedWise v0.4.6 verification
 
 Date: 8 December 2026
 
-This release removes promotional, implementation and data-management panels from the shopping flow. Brand and ingredient preferences now use catalogue-backed multi-choice dropdowns. The inventory count sits beside the actions, calendar navigation uses arrows, and due reminders can be dismissed without recording a purchase. The large welcome banner, four numbered setup steps, palette, barcode scanning and receipt OCR remain.
+Inventory now has one main stock table with one Update button per essential. The duplicate stock-card grid and three external action shortcuts are removed. Update opens a card-style editor whose action dropdown selects purchase, low-stock estimate or recount; advanced settings, use/disposal and deletion sit inside More options. Scan a product and Record a receipt open native dialogs over the current page. The Product & receipt hub has two clear launch cards and a catalogue. The essential editor and both capture dialogs have a top-right close control. Business pages use one shared title and compact step navigation instead of repeated headings and dividing lines. The homepage's large illustrated welcome area, palette, planning rules, barcode decoder and receipt OCR remain.
 
 ## Automated checks
 
-The final production build and complete Node suite passed **194 tests with 0 failures**. Nine added cases cover catalogue-derived choices, user-added products, retained legacy values, option validation, actual exclusion matching, preference saving, reminder dismissal, changed reminder sets, calendar arrows and business-only page elements. Existing checks were updated for the removed controls and navigation; earlier test counts are not presented as current results.
+The final production build and complete Node suite passed **201 tests with 0 failures and 0 skipped**. Seven new cases cover the new dialogs, resource cleanup, draft preservation and shared page heading. The retained stock-update case also checks one table, one row action, the card summary, internal mode switching and correct purchase/recount writes. Existing capture/navigation cases were updated for the new entry path.
 
 | Area | Checked behaviour |
 | --- | --- |
-| Preference choices | Options follow the merged active product catalogue; saved choices survive product removal; case variants do not duplicate; multiple values save; unchecked choices clear; unlisted submissions are rejected; exclusions reach the real recommendation filter |
-| Reminder display | Closing does not write household data or complete a purchase; the same date and task set stays hidden across navigation; a changed due set is shown again; calendar does not link to itself |
-| Calendar and stock | Named previous/next arrows change and restore periods without writes; compact stock count and capture actions remain; promotional, method and data-reset controls are absent |
-| Shopping mission | Four matching navigation steps, persisted stages, stock checks, missing usage protection, list review, actual purchases, unbought outcomes, completed summaries and restarting without deleting purchase history |
-| Planning and storage | Date forecasts, budget and hard exclusions, integer quantities, unmet demand, edit previews/cancel/Undo, database migration, atomic revision checks, stale-tab protection and aborted writes |
-| Assistant and capture | Shared conversation viewer, retained question drafts, review before saving, safe escaping and stale reply protection; real bundled barcode decoding, receipt-image OCR, reviewed receipt parsing and atomic purchase saving |
+| Capture dialogs | Opening scanner/receipt keeps the current route and writes nothing; closing/reopening keeps edited receipt rows; lookup, photo and manual fallbacks remain |
+| Resource lifecycle | Close and Escape stop fake camera tracks and OCR workers; late recognition results cannot change retained text or product details |
+| Save and drafts | Reviewed receipts save atomically; unsent assistant questions remain; changed background preference fields, checkboxes, draft budget and range/output values survive refresh without being applied as saved preferences |
+| Conflict and closing | Another tab's save preserves the open receipt draft and blocks stale purchase writes; essential editor's X remains usable during a conflict; closing does not change committed data |
+| Inventory overview | One visible stock table, no duplicate grid, one Update per row, correct selected card, three internal action modes and non-stacked advanced editors |
+| Header | Six business pages have one shared h1; manual navigation belongs to that header; the essential editor closes from its top-right control without saving |
+| Retained functionality | Catalogue dropdown matching, forecasts, budgets, shopping mission stages, review before saving, actual purchases, calendar navigation/export, atomic database revisions, barcode pixels and real bundled receipt OCR |
 
-The suite uses Node, JSDOM and fake-indexeddb. These cases do not establish physical camera compatibility, photographed-receipt accuracy or household prediction accuracy.
+The suite uses Node, JSDOM and fake-indexeddb. Camera/OCR cancellation cases use controlled fakes; actual decoder and bundled OCR fixture tests also remain. Passing these cases does not certify physical camera compatibility, photographed-receipt accuracy or prediction accuracy.
 
-## Native-browser checks completed for v0.4.5
+## Native-browser checks completed for v0.4.6
 
-Checks used a separate local example household, leaving the public website's saved household untouched.
+Checks used a separate local example household. No public household records were modified.
 
-- Desktop viewport: **1280 × 720 px**. Confirmed compact stock heading, count badge and action row; removed sidebar/footer and method entries were absent.
-- Dismissed the due banner, then navigated stock → calendar → preferences. The same reminder stayed hidden, including after saving a preference. Calendar had no redundant link to itself.
-- Opened the preferred-brand dropdown, selected **Everyday Home**, observed its immediate summary, saved preferences and confirmed the same selection after rendering.
-- Used calendar next and previous arrows and confirmed December 2026 → January 2027 → December 2026.
-- Phone viewport: **390 × 844 px**. Checked the stock action grid, preference dropdown and calendar period controls. The preference dropdown measured **301 px** wide inside the content; document width was **375 px**, within the viewport. No page-wide horizontal overflow was observed.
-- Calendar arrows also worked at the phone width. The temporary viewport override was reset after testing.
-- No JavaScript console errors were recorded during these flows.
+- At **1280 × 720 px**, inventory showed one main table with six rows and exactly one Update per row, with no duplicate stock grid. The compact shared header contained title, back link, step and next action in one header area. Duplicate opening headings and the extra divider were absent.
+- Row Update opened the correct illustrated stock card (Toothpaste: 35 ml and about 11 days). Its internal purchase mode showed pack count/price and hid remaining-stock fields; low/recount switched within the same popup. More options → Edit essential settings closed the stock popup before opening precise editing. Closing used no Save.
+- Inventory Scan a product opened the scanner dialog without changing `#inventory`. Manual lookup of `DEMO-01` displayed the matching product inside it. Closing returned to the same stock page.
+- Record a receipt opened its own dialog on the same route. Pasted receipt text produced review rows; Escape and reopening retained the text and draft rows. No purchase confirmation was used in this browser check.
+- The essential editor's top-right X closed an unfinished item without changing the route or recording it.
+- At **390 × 844 px**, the scanner dialog measured **343 × 812 px**, within the viewport. Its top-right close control was visible and measured **40 × 40 px**. Document width was **375 px**, with no page-wide horizontal overflow.
+- The phone stock table was **740 px** wide inside a **337 px** horizontal scrolling wrapper; the page itself did not overflow. Its stock-update dialog measured **343 × 812 px**, with a visible **40 × 40 px** close control and no internal horizontal overflow.
+- The phone tool hub displayed the two separate launch cards and one shared heading. The temporary viewport override was reset after checking.
+- No browser JavaScript errors were recorded during these checked flows.
 
-This pass covers the stated paths. Physical-camera permissions and photographed-receipt OCR were not repeated for this interface release. Earlier evidence remains in Git history and is not relabelled as new verification.
+These checks describe the stated paths, not every browser, device or input. Physical-camera permissions and photographed-receipt OCR were not repeated for this interface release. Earlier evidence remains in Git history and is not relabelled as fresh verification.
 
 ## Boundaries
 
-- Conversation replies use local rules and saved household facts. No language-model backend, live retailer prices, cloud account, cross-device sharing or automatic orders/payments are implemented.
-- Receipt OCR uses a real bundled local model. Recognition results require review. Product prices remain synthetic examples or dated user-reviewed snapshots.
-- Reminder dismissal is display state for the current app session and the current date/task set. Reloading starts a new session; changed tasks or a new date can produce another reminder. It never confirms a purchase.
-- The removed data panel does not clear records. The current interface does not expose JSON export, reset or full data deletion. Clearing browser site data can still remove local records.
-- The mission retains the current or most recent trip, while purchase and stock history remain. A historical trip-list interface is not implemented.
-- No measured savings, real user study, calibrated uncertainty, physical-camera certification or full accessibility audit is claimed.
-- A passing build does not prove GitHub Pages deployment. Publication is checked against the uploaded source tree and served versioned application assets after merge.
+- Opening and closing capture stays on the current page. From another page, Record this purchase can still enter the inventory purchase editor; the existing unsaved-form confirmation protects background edits.
+- Capture draft retention lasts while that page's DOM remains. Confirming navigation away can discard unsaved capture drafts. Recognition alone never records a purchase.
+- Conversation replies remain local rules/static demonstrations. There is no language-model backend, live retailer price lookup, cloud household sharing or automatic ordering/payment.
+- Receipt OCR uses a real bundled local model. Recognition rows, units, dates and GBP amounts require review. Product prices remain synthetic examples or dated user-reviewed snapshots.
+- Existing storage, budget and mission limits remain. Clearing browser site data can remove records; cross-device sync and historical trip-list UI are not implemented.
+- No measured saving, real user study, physical-camera certification or full accessibility audit is claimed.
+- Publication is verified against the checked source tree and the actual served versioned assets after merge. A local build or upload alone does not prove GitHub Pages is current.
