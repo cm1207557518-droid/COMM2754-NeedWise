@@ -5,10 +5,10 @@ import {
   predict,
   projectedStock,
   todayISO,
-} from "./engine.js?v=0.2.0";
-import { catalogue, taskList } from "./household.js?v=0.2.0";
-import { escapeHtml, formatNumber, pageHeading } from "./ui.js?v=0.2.0";
-import { taskActions, taskDialog } from "./shopping-view.js?v=0.2.0";
+} from "./engine.js?v=0.3.0";
+import { catalogue, taskList } from "./household.js?v=0.3.0";
+import { escapeHtml, formatNumber, pageHeading } from "./ui.js?v=0.3.0";
+import { taskActions, taskDialog } from "./shopping-view.js?v=0.3.0";
 // Future purchases remain a scenario until the user confirms they happened.
 function calendarAmount(category, state, date, includePlan, tasks, products) {
   const today = todayISO();
@@ -265,7 +265,7 @@ export function renderConsumptionCalendar(state, options) {
         <div class="eyebrow">${selected}</div>
         <h2>${escapeHtml(category?.name || "Add an essential")}</h2>
         ${category && forecast
-          ? `<div class="selected-stock">${selectedAmount === null ? "Past records only" : formatNumber(selectedAmount) + " " + escapeHtml(category.unit)}</div><p class="muted">${selectedAmount === null ? "See the event history for factual changes on this date." : options.includePlan ? "Forecast with planned refills; purchases still need confirmation." : "Forecast from recorded stock, without planned refills."}</p><dl class="product-facts"><div><dt>Last actual snapshot</dt><dd>${formatNumber(category.stock)} ${escapeHtml(category.unit)} · ${category.stockDate || today}</dd></div><div><dt>Estimated depletion without refills</dt><dd>${forecast.depletionDate || "No depletion predicted"}</dd></div><div><dt>Expected use / day · week · month</dt><dd>${formatNumber(forecast.dailyDemand)} · ${formatNumber(forecast.weeklyDemand)} · ${formatNumber(forecast.monthlyDemand)} ${escapeHtml(category.unit)}</dd></div><div><dt>7 / 30 day purchase gap</dt><dd>${formatNumber(forecast.weekNeed)} / ${formatNumber(forecast.monthNeed)} ${escapeHtml(category.unit)} (includes safety stock)</dd></div><div><dt>Data confidence</dt><dd>${forecast.confidence}</dd></div></dl><button class="secondary" data-edit="${escapeHtml(category.id)}">Check actual stock</button>`
+          ? `<div class="selected-stock">${selectedAmount === null ? "Past records only" : formatNumber(selectedAmount) + " " + escapeHtml(category.unit)}</div><p class="muted">${selectedAmount === null ? "See the event history for factual changes on this date." : options.includePlan ? "Forecast with planned refills; purchases still need confirmation." : "Forecast from recorded stock, without planned refills."}</p><dl class="product-facts"><div><dt>Last recorded snapshot</dt><dd>${formatNumber(category.stock)} ${escapeHtml(category.unit)} · ${category.stockDate || today} · ${category.stockMethod === "estimated" ? "Approximate" : "Measured / recorded"}</dd></div><div><dt>Estimated depletion without refills</dt><dd>${forecast.depletionDate || "No depletion predicted"}</dd></div><div><dt>Expected use / day · week · month</dt><dd>${formatNumber(forecast.dailyDemand)} · ${formatNumber(forecast.weeklyDemand)} · ${formatNumber(forecast.monthlyDemand)} ${escapeHtml(category.unit)}</dd></div><div><dt>7 / 30 day purchase gap</dt><dd>${formatNumber(forecast.weekNeed)} / ${formatNumber(forecast.monthNeed)} ${escapeHtml(category.unit)} (includes safety stock)</dd></div><div><dt>Data confidence</dt><dd>${forecast.confidence}</dd></div></dl><button class="secondary" data-edit="${escapeHtml(category.id)}">Check actual stock</button>`
           : "<p>Add an essential in My inventory to start forecasting.</p>"}
       </section>
       <section class="panel">

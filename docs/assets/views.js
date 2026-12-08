@@ -1,325 +1,32 @@
-import { availableBudget, catalogue, currentPlan } from "./household.js?v=0.2.0";
-import {
-  escapeHtml,
-  formatNumber,
-  categoryImage,
-  pageHeading,
-  metricCard,
-} from "./ui.js?v=0.2.0";
-import { renderInventory } from "./inventory-view.js?v=0.2.0";
-import { renderPreferences } from "./preferences-view.js?v=0.2.0";
-import { renderShopping } from "./shopping-view.js?v=0.2.0";
-import { renderLookup } from "./lookup-view.js?v=0.2.0";
-import { renderConsumptionCalendar } from "./calendar-view.js?v=0.2.0";
-export { renderLookupResult } from "./lookup-view.js?v=0.2.0";
+import { catalogue } from "./household.js?v=0.3.0";
+import { escapeHtml, formatNumber, pageHeading } from "./ui.js?v=0.3.0";
+import { renderInventory } from "./inventory-view.js?v=0.3.0";
+import { renderPreferences } from "./preferences-view.js?v=0.3.0";
+import { renderShopping, taskDialog } from "./shopping-view.js?v=0.3.0";
+import { renderLookup } from "./lookup-view.js?v=0.3.0";
+import { renderConsumptionCalendar } from "./calendar-view.js?v=0.3.0";
+export { renderLookupResult } from "./lookup-view.js?v=0.3.0";
 import {
   money,
   optimise,
   predict,
   promotionBaseline,
   totals,
-} from "./engine.js?v=0.2.0";
-import { buyByLabel } from "./format.js?v=0.2.0";
-// All page HTML lives here. app.ts handles the buttons and saved data.
+} from "./engine.js?v=0.3.0";
+import { renderWeeklyOverview } from "./weekly-view.js?v=0.3.0";
+import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.3.0";
+import { renderPageHelp } from "./help-view.js?v=0.3.0";
+// Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
-  dashboard: "Overview",
+  dashboard: "Your week",
   inventory: "My inventory",
   shopping: "Shopping plan",
   calendar: "Consumption calendar",
-  lookup: "Product lookup",
+  lookup: "Product & receipt",
   lab: "Algorithm lab",
   settings: "Preferences",
   about: "About & methodology",
 };
-function stockProgress(forecast, horizon) {
-  const percentage = Number.isFinite(forecast.days)
-    ? Math.max(0, Math.min(100, (forecast.days / horizon) * 100))
-    : 100;
-  const low = forecast.buyIn <= 7 && forecast.need > 0;
-  return /* HTML */ `
-    <div
-      class="track"
-      role="progressbar"
-      aria-label="Estimated supply for ${escapeHtml(forecast.category.name)}"
-      aria-valuenow="${Math.round(percentage)}"
-      aria-valuemin="0"
-      aria-valuemax="100"
-    >
-      <div class="fill ${low ? "low" : ""}" style="width:${percentage}%"></div>
-    </div>
-  `;
-}
-function stockCard(category, state) {
-  const forecast = predict(category, state.prefs);
-  const needsAttention = forecast.need > 0 && forecast.buyIn <= 7;
-  const supply = Number.isFinite(forecast.days)
-    ? `${formatNumber(forecast.days)} days left`
-    : "No usage recorded";
-  return /* HTML */ `
-    <article class="stock-card">
-      <div class="stock-card-top">
-        <div class="product-art ${escapeHtml(category.id)}">
-          ${categoryImage(category)}
-        </div>
-        <span class="pill ${needsAttention ? "warn" : ""}">
-          ${forecast.status}
-        </span>
-      </div>
-      <h3>${escapeHtml(category.name)}</h3>
-      <p class="stock-amount">
-        ${formatNumber(forecast.estimatedStock)}
-        <span>${escapeHtml(category.unit)}</span>
-      </p>
-      ${stockProgress(forecast, state.prefs.horizon)}
-      <div class="stock-card-bottom">
-        <span class="muted">${supply}</span>
-        <button
-          class="text-button"
-          data-edit="${escapeHtml(category.id)}"
-          aria-label="Update ${escapeHtml(category.name)}"
-        >
-          Update
-          <span aria-hidden="true">↗</span>
-        </button>
-      </div>
-    </article>
-  `;
-}
-function planningSteps(activePage) {
-  const steps = [
-    { page: "inventory", label: "Check your stock" },
-    { page: "settings", label: "Set your budget" },
-    { page: "shopping", label: "Review your plan" },
-  ];
-  return /* HTML */ `
-    <ol class="workflow-steps" aria-label="Your household planning steps">
-      ${steps
-        .map(
-          (step, index) => /* HTML */ `
-            <li>
-              <button
-                class="${step.page === activePage ? "current" : ""}"
-                data-go="${step.page}"
-                ${step.page === activePage ? 'aria-current="step"' : ""}
-              >
-                <span class="step-index">${index + 1}</span>
-                <span>${step.label}</span>
-                <span class="step-arrow" aria-hidden="true">→</span>
-              </button>
-            </li>
-          `,
-        )
-        .join("")}
-    </ol>
-  `;
-}
-function renderOverview(state) {
-  const shoppingPlan = currentPlan(state);
-  const summary = totals(shoppingPlan);
-  const urgent = shoppingPlan.filter(
-    (item) => item.forecast.need > 0 && item.forecast.buyIn <= 7,
-  );
-  const nextPurchases = shoppingPlan
-    .filter((item) => item.choice.count > 0)
-    .sort((first, second) => first.forecast.buyIn - second.forecast.buyIn)
-    .slice(0, 3);
-  const budgetPercent =
-    availableBudget(state) > 0
-      ? Math.min(100, Math.round((summary.cost / availableBudget(state)) * 100))
-      : 0;
-  return /* HTML */ `
-    <section class="welcome-banner">
-      <div class="welcome-copy">
-        <div class="eyebrow">A LITTLE PLANNING. A LIGHTER BASKET.</div>
-        <h1>
-          Good for your home.
-          <br />
-          Better for your budget.
-        </h1>
-        <p>
-          See what is running low, plan your next shop, and leave the extras on
-          the shelf.
-        </p>
-        <div class="actions">
-          <button class="primary" data-go="shopping">
-            Review shopping plan
-            <span aria-hidden="true">→</span>
-          </button>
-          <button class="secondary" data-go="calendar">
-            Open consumption calendar
-          </button>
-        </div>
-        <span class="banner-note">
-          Your ${state.prefs.horizon}-day household plan · Local records
-        </span>
-      </div>
-      <div class="welcome-art">
-        <img
-          src="./images/household-hero.png"
-          alt="An illustrated shopping basket with everyday household essentials"
-          width="640"
-          height="440"
-          fetchpriority="high"
-        />
-      </div>
-    </section>
-
-    <div class="cards">
-      ${metricCard(
-        "Planning budget",
-        money(availableBudget(state)),
-        `For the next ${state.prefs.horizon} days`,
-      )}
-      ${metricCard(
-        "Planned spend",
-        money(summary.cost),
-        `${Math.round(summary.coverage * 100)}% of forecast demand covered`,
-      )}
-      ${metricCard(
-        "Due in 7 days",
-        String(urgent.length),
-        "Categories to check before your next shop",
-      )}
-    </div>
-
-    <p class="notice">
-      Monthly limit ${money(state.prefs.monthlyBudget ?? 3500)} · Actual
-      recorded spending this month
-      ${money(
-        state.ledger
-          .filter(
-            (event) =>
-              event.kind === "purchase" &&
-              event.date.startsWith(
-                new Date().getFullYear() +
-                  "-" +
-                  String(new Date().getMonth() + 1).padStart(2, "0"),
-              ),
-          )
-          .reduce((sum, event) => sum + (event.cost || 0), 0),
-      )}.
-      Planned spend is reserved separately until purchased.
-    </p>
-    <section class="essentials-section">
-      <div class="section-heading">
-        <div>
-          <div class="eyebrow">A QUICK STOCK CHECK</div>
-          <h2>Your everyday essentials</h2>
-        </div>
-        <button class="text-button" data-go="inventory">
-          See all inventory
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
-      <div class="stock-grid">
-        ${state.categories
-          .map((category) => stockCard(category, state))
-          .join("")}
-      </div>
-    </section>
-
-    <div class="grid2">
-      <section class="panel">
-        <div class="section-heading compact">
-          <h2>Next on your list</h2>
-          <span class="small-label">BUY-BY DATE</span>
-        </div>
-        ${nextPurchases.length
-          ? nextPurchases
-              .map(
-                (item) => /* HTML */ `
-                  <div class="recommendation-row">
-                    <div class="product-art mini">
-                      ${categoryImage(item.forecast.category)}
-                    </div>
-                    <div class="recommendation-copy">
-                      <strong>
-                        ${escapeHtml(item.forecast.category.name)}
-                      </strong>
-                      <span class="muted">
-                        ${item.choice.count} ×
-                        ${escapeHtml(item.choice.product?.name)}
-                      </span>
-                    </div>
-                    <div class="recommendation-price">
-                      <strong>${money(item.choice.cost)}</strong>
-                      <span class="muted">
-                        ${buyByLabel(item.forecast.buyIn)}
-                      </span>
-                    </div>
-                  </div>
-                `,
-              )
-              .join("")
-          : '<div class="empty-state small"><span class="empty-check" aria-hidden="true">✓</span><h3>Your list is clear</h3><p class="muted">No purchases are selected for the current stock and budget.</p></div>'}
-        <button class="secondary full-width" data-go="shopping">
-          Open shopping plan
-          <span aria-hidden="true">→</span>
-        </button>
-      </section>
-      <section class="panel budget-panel">
-        <h2>A little room to spare</h2>
-        <div class="budget-chart-row">
-          <div
-            class="budget-ring"
-            style="--spent:${budgetPercent}%"
-            role="img"
-            aria-label="${budgetPercent}% of the planning budget is allocated"
-          >
-            <div>
-              <strong>${budgetPercent}%</strong>
-              <span>allocated</span>
-            </div>
-          </div>
-          <div class="budget-legend">
-            <div>
-              <span class="legend-dot"></span>
-              <span>
-                Planned spend
-                <strong>${money(summary.cost)}</strong>
-              </span>
-            </div>
-            <div>
-              <span class="legend-dot pale"></span>
-              <span>
-                Still available
-                <strong>${money(availableBudget(state) - summary.cost)}</strong>
-              </span>
-            </div>
-          </div>
-        </div>
-        <button class="secondary full-width" data-go="settings">
-          Adjust your budget
-          <span aria-hidden="true">→</span>
-        </button>
-      </section>
-    </div>
-
-    <details class="panel activity-panel">
-      <summary>
-        Recent activity
-        <span class="muted">
-          ${state.events.length
-            ? `${state.events.length} recorded updates`
-            : "Your updates will appear here"}
-        </span>
-      </summary>
-      ${state.events.length
-        ? state.events
-            .slice(0, 5)
-            .map(
-              (event) => /* HTML */ `
-                <div class="line">
-                  <span>${escapeHtml(event.message)}</span>
-                  <span class="muted">${escapeHtml(event.date)}</span>
-                </div>
-              `,
-            )
-            .join("")
-        : '<p class="muted">No activity yet. The starting household is fictional; update the stock to make it your own.</p>'}
-    </details>
-  `;
-}
 function comparisonBar(label, value, maximum, displayed, baseline = false) {
   return /* HTML */ `
     <div class="statbar">
@@ -504,8 +211,11 @@ function renderAbout() {
       <p>
         The starting catalogue and stock are synthetic; user-entered products
         are labelled separately. Camera and image barcode decoding run locally.
-        No live product database, AI language model, cloud account, automatic
-        ordering or closed-page background notifications are implemented.
+        Receipt images use a real, locally running OCR model; you review each
+        line before saving. One-sentence routine shortcuts use explicit local
+        rules and create editable drafts. No live product database, AI language
+        model, cloud account, automatic ordering or closed-page background
+        notifications are implemented.
       </p>
       <p>
         Personal records stay in this browser. Clearing site data removes them.
@@ -529,29 +239,45 @@ function renderAbout() {
       </p>
     </details>
     <p class="version-note">
-      Version 0.2.0 · Plain JavaScript implementation · AI-assisted draft.
+      Version 0.3.0 · Plain JavaScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>
   `;
 }
 export function renderPage(page, state, lookupId, calendarOptions) {
+  let content;
   switch (page) {
     case "inventory":
-      return renderInventory(state);
+      content = renderInventory(state);
+      break;
     case "shopping":
-      return renderShopping(state);
+      content = renderShopping(state);
+      break;
     case "calendar":
-      return renderConsumptionCalendar(state, calendarOptions);
+      content = renderConsumptionCalendar(state, calendarOptions);
+      break;
     case "lookup":
-      return renderLookup(state, lookupId);
+      content = renderLookup(state, lookupId);
+      break;
     case "lab":
-      return renderLab(state);
+      content = renderLab(state);
+      break;
     case "settings":
-      return renderPreferences(state);
+      content = renderPreferences(state);
+      break;
     case "about":
-      return renderAbout();
+      content = renderAbout();
+      break;
     default:
-      return renderOverview(state);
+      content = renderWeeklyOverview(state);
   }
+  return (
+    content +
+    renderPageHelp(page) +
+    (page === "inventory"
+      ? ""
+      : renderSetupDialog(state) + renderQuickStockDialog(state)) +
+    (["shopping", "calendar"].includes(page) ? "" : taskDialog())
+  );
 }

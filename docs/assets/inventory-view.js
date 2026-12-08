@@ -1,25 +1,82 @@
-import { predict, todayISO, money } from "./engine.js?v=0.2.0";
+import { predict, todayISO, money } from "./engine.js?v=0.3.0";
+import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js?v=0.3.0";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   pageHeading,
   field,
-} from "./ui.js?v=0.2.0";
+} from "./ui.js?v=0.3.0";
 export function renderInventory(state) {
   return /* HTML */ `${pageHeading(
       "MY INVENTORY",
-      "Small records. A clearer picture.",
-      "Record what you have and what you use. Actual records and future estimates stay separate.",
+      "A quick check is enough.",
+      "Bought something, running low, or checked what is left? Keep your weekly plan useful with a small update.",
     )}
     <div class="toolbar">
       <p class="muted">${state.categories.length} household essentials</p>
       <div class="actions">
-        <button class="secondary" data-go="lookup">Scan or add a product</button
+        <button class="secondary" data-setup-household>
+          Set up my cupboard</button
+        ><button class="secondary" data-go="lookup">
+          Scan or add a product</button
         ><button class="primary" data-add-item>Add an essential</button>
       </div>
     </div>
-    <section class="panel inventory-panel">
+    <div class="quick-stock-grid">
+      ${state.categories
+        .map((category) => {
+          const forecast = predict(category, state.prefs);
+          const approximate = category.stockMethod === "estimated";
+          return /* HTML */ `<article class="quick-stock-card">
+            <div class="stock-card-top">
+              <div class="product-art">${categoryImage(category)}</div>
+              <span class="pill ${forecast.status === "In stock" ? "" : "warn"}"
+                >${forecast.status}</span
+              >
+            </div>
+            <h2>${escapeHtml(category.name)}</h2>
+            <div class="quick-stock-amount">
+              ${formatNumber(forecast.estimatedStock)}
+              <span>${escapeHtml(category.unit)}</span>
+            </div>
+            <p class="muted">
+              ${Number.isFinite(forecast.days)
+                ? `Estimated to last about ${Math.max(0, Math.floor(forecast.days))} days`
+                : "No depletion predicted"}
+            </p>
+            <p class="field-hint">
+              ${approximate ? "Approximate snapshot" : "Recorded snapshot"}:
+              ${formatNumber(category.stock)} ${escapeHtml(category.unit)} ·
+              ${category.stockDate || todayISO()}
+            </p>
+            <div class="actions">
+              <button
+                class="primary"
+                data-quick-stock="${escapeHtml(category.id)}"
+                data-quick-kind="purchase"
+              >
+                I bought some</button
+              ><button
+                class="secondary"
+                data-quick-stock="${escapeHtml(category.id)}"
+                data-quick-kind="low"
+              >
+                Running low</button
+              ><button
+                class="text-button"
+                data-quick-stock="${escapeHtml(category.id)}"
+                data-quick-kind="recount"
+              >
+                Check what is left
+              </button>
+            </div>
+          </article>`;
+        })
+        .join("")}
+    </div>
+    <details class="panel inventory-panel">
+      <summary>Detailed records & precise editing</summary>
       <div class="tablewrap">
         <table>
           <thead>
@@ -55,7 +112,11 @@ export function renderInventory(state) {
                   <td>
                     ${formatNumber(category.stock)}
                     ${escapeHtml(category.unit)}<small class="muted"
-                      >${escapeHtml(category.stockDate || todayISO())}</small
+                      >${category.stockMethod === "estimated"
+                        ? "Approximate · "
+                        : ""}${escapeHtml(
+                        category.stockDate || todayISO(),
+                      )}</small
                     >
                   </td>
                   <td>
@@ -105,10 +166,11 @@ export function renderInventory(state) {
       ${!state.categories.length
         ? '<div class="empty-state"><h2>Your cupboard is ready.</h2><p>Add your first essential to start a plan.</p></div>'
         : ""}
-    </section>
+    </details>
     <p class="notice">
-      Last recorded is a factual snapshot. Estimated today subtracts predicted
-      usage since that date. Record a correction after checking the real amount.
+      Recorded stock can be a measurement or an approximate proportion, as
+      labelled. Estimated today subtracts predicted usage since that date.
+      Checking the actual amount improves the plan.
     </p>
     <details class="panel">
       <summary>Stock history · ${state.ledger.length} records</summary>
@@ -266,5 +328,6 @@ export function renderInventory(state) {
           ><button class="secondary" type="button" data-close>Cancel</button>
         </div>
       </form>
-    </dialog>`;
+    </dialog>
+    ${renderQuickStockDialog(state)}${renderSetupDialog(state)}`;
 }

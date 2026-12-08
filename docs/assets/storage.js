@@ -1,5 +1,5 @@
-import { defaultPrefs, todayISO } from "./engine.js?v=0.2.0";
-import { seedCategories } from "./data.js?v=0.2.0";
+import { defaultPrefs, todayISO } from "./engine.js?v=0.3.0";
+import { seedCategories } from "./data.js?v=0.3.0";
 export const initialState = () => ({
   categories: structuredClone(seedCategories).map((category) => ({
     ...category,
@@ -12,10 +12,11 @@ export const initialState = () => ({
   customProducts: [],
   ledger: [],
   tasks: [],
+  setupCompleted: false,
   revision: 0,
 });
 const DATABASE = "needwise-v01";
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const STORE = "state";
 const KEY = "household";
 export class StorageConflictError extends Error {
@@ -49,6 +50,11 @@ function assertState(value) {
   if (
     value.revision !== undefined &&
     (!Number.isSafeInteger(value.revision) || Number(value.revision) < 0)
+  )
+    return invalid();
+  if (
+    value.setupCompleted !== undefined &&
+    typeof value.setupCompleted !== "boolean"
   )
     return invalid();
   const ids = new Set();
@@ -105,6 +111,10 @@ function assertState(value) {
     Array.isArray(items) && items.every((item) => typeof item === "string");
   for (const category of value.categories) {
     if (
+      (category.packSize !== undefined &&
+        (!nonNegativeNumber(category.packSize) || category.packSize === 0)) ||
+      (category.stockMethod !== undefined &&
+        !["estimated", "measured"].includes(category.stockMethod)) ||
       (category.safetyStock !== undefined &&
         !nonNegativeNumber(category.safetyStock)) ||
       (category.stockDate !== undefined && !validDate(category.stockDate)) ||
@@ -124,6 +134,11 @@ function assertState(value) {
     )
       return invalid();
   }
+  if (
+    prefs.nextShoppingDate !== undefined &&
+    !validDate(prefs.nextShoppingDate)
+  )
+    return invalid();
   if (
     prefs.monthlyBudget !== undefined &&
     (!Number.isSafeInteger(prefs.monthlyBudget) ||
@@ -247,7 +262,10 @@ function assertState(value) {
         typeof event.note !== "string" ||
         (event.cost !== undefined &&
           (!nonNegativeNumber(event.cost) || !Number.isInteger(event.cost))) ||
-        (event.productId !== undefined && typeof event.productId !== "string")
+        (event.productId !== undefined &&
+          typeof event.productId !== "string") ||
+        (event.stockMethod !== undefined &&
+          !["estimated", "measured"].includes(event.stockMethod))
       )
         return invalid();
       eventIds.add(event.id);
@@ -285,6 +303,9 @@ function migrateState(value) {
   next.customProducts ??= [];
   next.ledger ??= [];
   next.tasks ??= [];
+  next.setupCompleted ??= Boolean(
+    next.revision > 0 || next.events.length || next.ledger.length,
+  );
   next.prefs = { ...structuredClone(defaultPrefs), ...next.prefs };
   next.categories = next.categories.map((category) => ({
     ...category,
