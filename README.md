@@ -1,4 +1,4 @@
-# NeedWise · COMM2754 prototype v0.3.1
+# NeedWise · COMM2754 prototype v0.3.2
 
 NeedWise turns a household stock check into a small, explainable shopping decision: **what needs a refill this time, what can wait, and what is already enough**. It is written in ordinary JavaScript, HTML and CSS and runs in the browser. No household account, backend or paid AI key is needed.
 
@@ -6,7 +6,10 @@ NeedWise turns a household stock check into a small, explainable shopping decisi
 
 The six starting essentials and 18 catalogue products, prices and discounts are synthetic. Your own stock, purchases and reviewed receipt products are stored separately in the current browser. The site does not fetch live retailer prices.
 
-## What changed in v0.3.1
+## Current version: v0.3.2
+
+The Algorithm lab retains its original two-rule comparison. The temporary three-strategy interactive experiment has been removed. The shopping-page spacing, assistant frontend and existing household-planning functions remain.
+
 
 - **A clearer shopping page:** separate the three summary cards from the purchase cards below, align the toolbar and keep status labels at their natural height. The warm palette and existing plan controls remain.
 - **An AI assistant interface you can try:** use suggested questions or type in Chinese or English about this week's refills, a lower GBP budget, a purchase reason, or a supported travel/visitor scenario. The current **Local preview** uses the household's saved data and explicit planning rules; **Chat model not connected** makes its present scope visible.
@@ -32,13 +35,9 @@ The warm yellow, green, pink and blue layout uses illustrations, cards and group
 | Consumption calendar | Select a day, week or month; compare recorded facts with forecasts and optional planned refills; inspect predicted shortage risk and tasks |
 | Product & receipt | Scan a code or photo; enter an unknown product manually; read a receipt photo or paste text, review rows, and record selected purchases |
 | AI assistant | Ask a supported planning question; inspect local evidence; review a budget or routine draft before applying it |
-| Algorithm lab | Change allowance, planning days and consumption; compare three real calculations and inspect each basket allocation |
+| Algorithm lab | Compare NeedWise and promotion-first rules on the same saved inputs using spending, coverage, unnecessary purchases and excess stock |
 | Preferences | Set household rhythm, budgets, hard exclusions, soft preferences and weights; save routine changes; export or delete local data |
 | About & methodology | Read the purpose, calculation method, data sources and limitations |
-
-## An experiment you can explain
-
-In Algorithm lab, change an input and follow how arrays, conditions, loops and sorting produce a different result. `src/lab.js` clones the household, applies the scenario and monthly limit, then calls all three rules. `unitPriceBaseline` explicitly filters and sorts affordable candidates in a loop. The NeedWise trace describes the final basket allocation after combination search; it does not pretend to show the optimiser’s internal search steps. The experiment does not change saved stock, budgets or purchases, and saved task overrides are excluded from these fresh comparison baskets.
 
 ## Records, predictions and budgets
 
@@ -86,6 +85,8 @@ npm ci
 npm test
 ```
 
+The product’s JavaScript handles forecasts, candidate filtering, budget decisions, stock events, forms and version-checked saves. Functions use descriptive names, validated inputs and explicit state changes so the actual product behaviour can be explained and checked. HTML and CSS provide the structure and presentation.
+
 `npm run build` checks plain JavaScript syntax and copies source modules into `docs/assets/`, with a shared release version on module and stylesheet references. There is no TypeScript compiler or runtime framework. `npm test` runs the build and Node regression suite; JSDOM and fake-indexeddb are development-only tools. Tests of browser-like behaviour do not establish physical camera compatibility or phone OCR speed.
 
 | Source | Responsibility |
@@ -104,11 +105,11 @@ Commit source changes together with regenerated `docs/assets/`. Keep the barcode
 
 ## Publication and scope
 
-GitHub Pages serves `main` → `/docs`. After publishing, check GitHub's deployment result and **Version 0.3.1** in **About & methodology**. A local build or uploaded file is not evidence that the public deployment has completed. Relative asset paths support the `/COMM2754-NeedWise/` project subpath.
+GitHub Pages serves `main` → `/docs`. After publishing, check GitHub's deployment result and **Version 0.3.2** in **About & methodology**. A local build or uploaded file is not evidence that the public deployment has completed. Relative asset paths support the `/COMM2754-NeedWise/` project subpath.
 
 Due tasks are checked when opening or returning to the app and periodically while it stays visible. Closing the page stops those checks. `.ics` export downloads current purchase tasks for manual import into an existing calendar; that calendar controls reminders and repeat imports.
 
-This is a coursework planning prototype. It does not order products, run closed-page push notifications, fetch external product/ingredient databases, provide PWA offline installation or use an LLM agent. The optimiser considers at most one product per essential and 100 packs per product. The Algorithm lab compares **three** rules: demand-first combination optimisation, promotion-first and unit-price-first greedy selection. Its read-only controls change the allowance, planning days and temporary consumption multiplier. Each strategy shows costs, coverage and a per-essential allocation trace; the two greedy rules are affected by inventory order and buy one pack per essential. This illustrates program behaviour rather than proving superiority or real savings. Forecast confidence labels describe available observations rather than calibrated probability intervals.
+This is a coursework planning prototype. It does not order products, run closed-page push notifications, fetch external product/ingredient databases, provide PWA offline installation or use an LLM agent. The optimiser considers at most one product per essential and 100 packs per product. The Algorithm lab compares **two** rules: NeedWise and a promotion-first baseline, using the same household, catalogue and preferences. The baseline buys one affordable pack per category in inventory order; NeedWise considers stock and demand when comparing combinations. This is a controlled illustrative comparison, not evidence of retailer behaviour or real savings. Forecast confidence labels describe available observations rather than calibrated probability intervals.
 
 [TEST-REPORT.md](TEST-REPORT.md) separates automated, interactive and unperformed checks. No user study, measured household saving or held-out forecast-error result is claimed. [PRD-V1.1.md](PRD-V1.1.md) retains the v0.3.0 requirements revision and unfinished P1/P2 work. The current assistant interface and spacing changes are described in this README and the usage guide. Add the course readings, personal reflection and required AI-assistance disclosure for your submission.
 
