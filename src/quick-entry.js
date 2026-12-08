@@ -1,5 +1,5 @@
 import { seedCategories, products as seedProducts } from "./data.js";
-import { addDays, isISODate, todayISO } from "./engine.js";
+import { addDays, isISODate, predict, todayISO } from "./engine.js";
 import { recordStock } from "./household.js";
 import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js";
 
@@ -373,14 +373,32 @@ export function renderSetupDialog(state) {
   </dialog>`;
 }
 
+export function renderQuickStockSummary(category, prefs) {
+  const forecast = predict(category, prefs);
+  return /* HTML */ `<div class="quick-stock-illustration">${categoryImage(category)}</div>
+    <div class="quick-stock-summary-copy">
+      <h3>${escapeHtml(category.name)}</h3>
+      <span class="small-label">Estimated today</span>
+      <div class="quick-stock-amount">${formatNumber(forecast.estimatedStock)} <span>${escapeHtml(category.unit)}</span></div>
+      <p>${Number.isFinite(forecast.days) ? `About ${Math.max(0, Math.floor(forecast.days))} days left` : "No depletion predicted"}</p>
+      <span class="pill ${forecast.status === "In stock" ? "" : "warn"}">${forecast.status}</span>
+    </div>`;
+}
+
 export function renderQuickStockDialog(state) {
   return /* HTML */ `<dialog
     id="quickStockDialog"
+    class="quick-stock-dialog"
     aria-labelledby="quickStockTitle"
   >
     <form id="quickStockForm">
-      <h2 id="quickStockTitle">A quick cupboard update</h2>
-      <p id="quickStockUnits" class="muted"></p>
+      <div class="dialog-header">
+        <h2 id="quickStockTitle">Update stock</h2>
+        <button class="dialog-close" type="button" data-close aria-label="Close stock update">×</button>
+      </div>
+      <div class="quick-stock-dialog-body">
+      <div id="quickStockSummary" class="quick-stock-summary"></div>
+      <p id="quickStockUnits" class="field-hint"></p>
       <input type="hidden" name="categoryId" />
       <label
         >What changed?<select name="action">
@@ -450,6 +468,15 @@ export function renderQuickStockDialog(state) {
       <div class="actions">
         <button class="primary" type="submit">Save cupboard update</button
         ><button class="secondary" type="button" data-close>Cancel</button>
+      </div>
+      <details class="quick-stock-advanced">
+        <summary>More options</summary>
+        <div class="actions">
+          <button class="text-button" type="button" data-quick-edit data-edit="">Edit essential settings</button>
+          <button class="text-button" type="button" data-quick-record data-record="">Record use / disposal</button>
+          <button class="text-button danger-text" type="button" data-quick-delete data-delete-item="">Delete essential</button>
+        </div>
+      </details>
       </div>
     </form>
   </dialog>`;
