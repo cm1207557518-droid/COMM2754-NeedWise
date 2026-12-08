@@ -120,7 +120,7 @@ function showStatus() {
   });
   getElement("content").setAttribute("aria-busy", String(savePending));
   const dataForms =
-    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm, #missionForm, #weeklyPlanForm";
+    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm, #assistantSetupForm, #missionForm, #weeklyPlanForm";
   document.querySelectorAll("button").forEach((button) => {
     const changesData =
       Boolean(button.closest(dataForms)) ||
@@ -203,11 +203,11 @@ function render(animatePage = false) {
   experience?.stop();
   content.innerHTML = renderPage(page, state, lookupId, calendarOptions);
   assistant?.render();
-  mission?.render();
   lastRenderedDate = todayISO();
   formDirty = false;
   document.querySelectorAll("button[data-page]").forEach((button) => {
-    const active = button.dataset.page === page;
+    const active =
+      button.dataset.page === (page === "shop-setup" ? "shopping" : page);
     button.classList.toggle("active", active);
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");

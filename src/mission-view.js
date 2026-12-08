@@ -459,14 +459,15 @@ function householdSnapshot(state) {
   </section>`;
 }
 
-function householdContext(state, summary) {
+function householdContext(state, summary, showPlanningFields = true) {
   return /* HTML */ `<details class="workspace-context">
     <summary>Household details &amp; setup</summary>
     ${!state.setupCompleted
       ? `<p class="field-hint">You are using example stock. Try it first, or enter three essentials from your own home.</p><button class="secondary" type="button" data-setup-household>Set up my cupboard</button>`
       : ""}
     ${householdSnapshot(state)}
-    ${summary.stage === "checking" || summary.stage === "ready"
+    ${showPlanningFields &&
+    (summary.stage === "checking" || summary.stage === "ready")
       ? planningFields(state)
       : ""}
     ${summary.mission?.note
@@ -487,22 +488,97 @@ function currentTask(state, summary) {
   return completedPanel(summary) + startForm(state, true);
 }
 
+function homeMissionStatus(summary) {
+  if (summary.stage === "idle") {
+    return "No shop started yet. Choose a shopping date and budget to begin.";
+  }
+  if (summary.stage === "checking" || summary.checks.length) {
+    return summary.checks.length
+      ? `${summary.checks.length} stock ${summary.checks.length === 1 ? "amount needs" : "amounts need"} checking before you save this shop’s list.`
+      : "Your stock check is ready. Prepare the list for this shopping visit.";
+  }
+  if (summary.stage === "ready") {
+    return summary.planChanged
+      ? "Your plan changed. Review and confirm the updated list before shopping."
+      : "Your list is ready. Review the products before recording any purchases.";
+  }
+  if (summary.stage === "shopping") {
+    return `${summary.purchasedCount} purchases recorded; ${summary.pendingCount} items still need a result.`;
+  }
+  return `Your last shop is complete, with ${money(summary.actualCost)} recorded.`;
+}
+
+function homeNextRoute(summary) {
+  if (summary.stage === "ready" && !summary.checks.length) return "shopping";
+  if (summary.stage === "shopping" || summary.stage === "completed") {
+    return "shopping";
+  }
+  return "shop-setup";
+}
+
+function manualPath(summary) {
+  const steps = [
+    [
+      "settings",
+      "Household preferences",
+      "Set your budget and household preferences.",
+    ],
+    [
+      "inventory",
+      "Check your stock",
+      "Update what is left at home before you buy.",
+    ],
+    [
+      "shop-setup",
+      "Plan this shop",
+      "Choose a date, check estimates and prepare a list.",
+    ],
+    [
+      "shopping",
+      "Review & shop",
+      "Compare products, then record what you buy.",
+    ],
+  ];
+  const nextRoute = homeNextRoute(summary);
+  return /* HTML */ `<ol
+    class="shopping-path"
+    aria-label="Manual shopping steps"
+  >
+    ${steps
+      .map(([route, title, description], index) => {
+        const next = route === nextRoute;
+        return /* HTML */ `<li
+          class="shopping-path-step ${next ? "current" : ""}"
+        >
+          <button
+            type="button"
+            data-go="${route}"
+            ${next ? 'aria-current="step"' : ""}
+          >
+            <span class="shopping-path-number" aria-hidden="true"
+              >${index + 1}</span
+            >
+            <span class="shopping-path-copy"
+              ><strong>${title}</strong><span>${description}</span></span
+            >
+            ${next ? '<span class="shopping-path-next">Next step</span>' : ""}
+          </button>
+        </li>`;
+      })
+      .join("")}
+  </ol>`;
+}
+
 export function renderMissionHome(state, assistantSupport = "") {
   const summary = missionSummary(state);
-  const active = summary.stage !== "idle" && summary.stage !== "completed";
+  const nextRoute = homeNextRoute(summary);
   return /* HTML */ `<section class="workspace-intro">
       <div>
-        <div class="eyebrow">YOUR HOUSEHOLD SHOPPING ASSISTANT</div>
         <h1>Let’s plan this shop together.</h1>
-        <p class="workspace-desktop-instruction">
-          Ask on the left. Review and act on the right.
-        </p>
-        <p class="workspace-mobile-instruction">
-          Ask the assistant, then open “This shop” for your next step.
-        </p>
-        <p class="workspace-explainer">
-          先说需求，再核对清单；每一步只做一件事。
-        </p>
+        <p>Ask the assistant, or follow the four steps below.</p>
+        <button class="text-button" type="button" data-manual-start>
+          Set it up myself ↓
+        </button>
       </div>
       <img
         src="./images/household-hero.png"
@@ -511,62 +587,74 @@ export function renderMissionHome(state, assistantSupport = "") {
         height="440"
       />
     </section>
-    <div class="workspace-tabs" role="tablist" aria-label="Shopping workspace">
-      <button
-        id="workspaceAssistantTab"
-        type="button"
-        role="tab"
-        aria-selected="true"
-        aria-controls="workspaceAssistant"
-        data-workspace-tab="assistant"
-      >
-        Ask assistant
-      </button>
-      <button
-        id="workspaceTaskTab"
-        type="button"
-        role="tab"
-        aria-selected="false"
-        aria-controls="workspaceTask"
-        data-workspace-tab="task"
-      >
-        This shop
-      </button>
+    <section
+      id="workspaceAssistant"
+      class="workspace-assistant-panel"
+      role="region"
+      tabindex="-1"
+      aria-label="Shopping assistant"
+    >
+      ${assistantSupport}
+    </section>
+    <section
+      id="workspaceTask"
+      class="manual-shopping-panel"
+      role="region"
+      tabindex="-1"
+      aria-labelledby="manualShoppingTitle"
+    >
+      <div class="manual-shopping-heading">
+        <div class="eyebrow">PATH 2 · MANUAL SETUP</div>
+        <h2 id="manualShoppingTitle">Prefer to set it up yourself?</h2>
+        <p>Follow these steps. The highlighted step is where to go next.</p>
+      </div>
+      ${manualPath(summary)}
+      <div class="manual-shop-status">
+        <p><strong>This shop:</strong> ${homeMissionStatus(summary)}</p>
+        <button class="primary" type="button" data-go="${nextRoute}">
+          ${summary.stage === "idle"
+            ? "Plan this shop"
+            : summary.stage === "completed"
+              ? "Review last shop"
+              : "Continue this shop"}
+        </button>
+      </div>
+      ${householdContext(state, summary, false)}
+    </section>`;
+}
+
+export function renderMissionSetup(state) {
+  const summary = missionSummary(state);
+  const active = summary.stage !== "idle" && summary.stage !== "completed";
+  return /* HTML */ `<section
+    class="mission-setup-page"
+    aria-labelledby="missionSetupTitle"
+  >
+    <div class="mission-setup-heading">
+      <div class="eyebrow">PLAN THIS SHOP</div>
+      <h1 id="missionSetupTitle" tabindex="-1">
+        One shopping visit, step by step.
+      </h1>
+      <p class="muted">
+        Set the details, check the important amounts and save your list.
+      </p>
     </div>
-    <div class="shopping-workspace">
-      <section
-        id="workspaceAssistant"
-        class="workspace-panel workspace-assistant-panel"
-        role="tabpanel"
-        tabindex="-1"
-        aria-labelledby="workspaceAssistantTab"
-      >
-        ${assistantSupport}
-      </section>
-      <section
-        id="workspaceTask"
-        class="workspace-panel workspace-task-panel"
-        role="tabpanel"
-        tabindex="-1"
-        aria-labelledby="workspaceTaskTab"
-      >
-        <div class="workspace-task-head">
-          <span class="eyebrow">YOUR NEXT STEP</span>
-          <span class="pill ${summary.stage === "completed" ? "" : "neutral"}">
-            ${summary.stage === "idle"
-              ? "Not started"
-              : summary.stage === "completed"
-                ? "Shop completed"
-                : "Progress saved"}
-          </span>
-        </div>
-        ${summary.stage === "idle" ? "" : progress(summary.stage)}
-        ${active
-          ? `<div class="mission-context-line"><span>Shop on <strong>${escapeHtml(summary.stage === "shopping" ? summary.mission.shoppingDate : nextShoppingDate(state))}</strong></span><span><strong>${money(availableBudget(state))}</strong> available</span></div>`
-          : ""}
-        ${currentTask(state, summary)} ${householdContext(state, summary)}
-      </section>
-    </div>`;
+    <div class="panel mission-setup-card">
+      ${summary.stage === "idle" ? "" : progress(summary.stage)}
+      ${active
+        ? `<div class="mission-context-line"><span>Shop on <strong>${escapeHtml(summary.stage === "shopping" ? summary.mission.shoppingDate : nextShoppingDate(state))}</strong></span><span><strong>${money(availableBudget(state))}</strong> available</span></div>`
+        : ""}
+      ${currentTask(state, summary)} ${householdContext(state, summary)}
+      <div class="actions mission-setup-links">
+        <button class="text-button" type="button" data-go="inventory">
+          Household stock
+        </button>
+        <button class="text-button" type="button" data-go="shopping">
+          Shopping list
+        </button>
+      </div>
+    </div>
+  </section>`;
 }
 
 export function renderMissionShopping(state) {
@@ -586,14 +674,14 @@ export function renderMissionShopping(state) {
       </h2>
       <p>
         ${summary.checks.length
-          ? "A stock amount changed. Return to the assistant to finish the checks."
+          ? "A stock amount changed. Open this shop’s setup to finish the checks."
           : summary.planChanged
             ? "Review the products below, then confirm the updated list."
             : "Check the products and quantities below. Start shopping when you are ready to record actual purchases."}
       </p>
       <div class="actions">
         ${summary.checks.length
-          ? '<button class="primary" type="button" data-go="dashboard">Finish stock checks</button>'
+          ? '<button class="primary" type="button" data-go="shop-setup">Finish stock checks</button>'
           : summary.planChanged
             ? '<button class="primary" type="button" data-mission-action="prepare">Confirm the updated list</button>'
             : summary.items.length
@@ -613,10 +701,10 @@ export function renderMissionShopping(state) {
         ? "A few amounts need checking before you save this visit's list."
         : "Start a shop to save your progress and compare the list with what you actually buy."}
     </p>
-    <button class="primary" type="button" data-go="dashboard">
+    <button class="primary" type="button" data-go="shop-setup">
       ${summary.stage === "checking"
         ? "Continue stock check"
-        : "Start with the shopping assistant"}
+        : "Plan this shop"}
     </button>
   </section>`;
 }

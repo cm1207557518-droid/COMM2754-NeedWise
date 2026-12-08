@@ -1,7 +1,7 @@
-import { isISODate, money, todayISO, totals } from "./engine.js?v=0.4.1";
-import { availableBudget, currentPlan } from "./household.js?v=0.4.1";
-import { weeklyDecisions } from "./planning.js?v=0.4.1";
-import { parseRoutineSentence } from "./capture.js?v=0.4.1";
+import { isISODate, money, todayISO, totals } from "./engine.js?v=0.4.2";
+import { availableBudget, currentPlan, nextShoppingDate } from "./household.js?v=0.4.2";
+import { weeklyDecisions } from "./planning.js?v=0.4.2";
+import { parseRoutineSentence } from "./capture.js?v=0.4.2";
 
 const categoryWords = {
   toothpaste: /tooth\s*paste|牙膏/i,
@@ -48,12 +48,60 @@ function help(state, message) {
       "This preview can explain your shopping list, compare a GBP budget, or draft travel and visitor routines. It does not run a language model.",
     [],
     [
+      "Try: 帮我配置一次采买",
       "Try: What should I buy this week?",
       "Try: My budget is £10. Can I spend less?",
       "Try: Why should I buy toothpaste?",
       "Try: 全家下周出门7天",
     ],
     [{ label: "Review household preferences", kind: "go", page: "settings" }],
+  );
+}
+
+function setupReply(state, asOf) {
+  if (state.mission && state.mission.stage !== "completed")
+    return reply(
+      state,
+      "setup",
+      "Continue the shop you already started",
+      "Your current shopping trip is still in progress. Finish its stock checks and purchase records before starting another one.",
+      [],
+      [],
+      [{ label: "Continue this shop", kind: "go", page: "shopping" }],
+    );
+  const shoppingDate = nextShoppingDate(state, asOf);
+  const budget = state.prefs.budget;
+  return reply(
+    state,
+    "setup",
+    "Your shop setup is ready to review",
+    "I used your saved shopping date, allowance and household records. Review the date, budget and note before starting this shop.",
+    [
+      { label: "Suggested shopping date", value: shoppingDate },
+      { label: "Remaining shopping allowance", value: money(budget) },
+      {
+        label: "Available after monthly limit",
+        value: money(availableBudget(state, asOf)),
+      },
+      {
+        label: "Saved essentials to check",
+        value: String(state.categories.length),
+      },
+    ],
+    [
+      "This supported local shortcut uses saved settings; it does not understand arbitrary setup details or call a chat model.",
+      "Current stock includes recorded or approximate amounts. The next step checks the essentials that need attention before preparing a list.",
+      "Saving starts a shopping trip. It does not buy anything, change stock or record a payment.",
+    ],
+    [
+      {
+        label: "Review setup draft",
+        kind: "setup",
+        shoppingDate,
+        budget,
+        note: "",
+      },
+    ],
   );
 }
 
@@ -325,6 +373,12 @@ export function assistantReply(state, question, asOf = todayISO()) {
       "Choose a valid planning date before comparing a draft.",
     );
   const text = question.normalize("NFKC").trim();
+  if (
+    /(?:set\s*up|setup).{0,20}(?:shop|trip)|(?:配置|设置|开始).{0,10}(?:采买|采购|购物)/i.test(
+      text,
+    )
+  )
+    return setupReply(state, asOf);
   if (
     /\b(?:travel|away|holiday|vacation|guests?|visitors?)\b|出差|出门|旅行|旅游|不在家|来客|客人|访客|朋友.*来/i.test(
       text,

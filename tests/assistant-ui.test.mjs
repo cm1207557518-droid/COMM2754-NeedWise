@@ -94,86 +94,132 @@ test("budget proposals are cancelled without writes and save only reviewed prefe
   );
 });
 
-test("asking and clearing keep shopping drafts protected from navigation and another tab", async (t) => {
-  const factory = new IDBFactory();
-  const ui = await assistantUI(t, factory);
-  const form = ui.get("#missionForm");
-  const route = ui.window.location.hash;
-  const date = addDays(todayISO(), 3);
-  const note = "Check the bathroom cupboard before leaving";
-  ui.fill("shoppingDate", date, "#missionForm");
-  ui.fill("note", note, "#missionForm");
-  let leavePrompts = 0;
+test("setup drafts can be reviewed and cancelled without starting a shop", async (t) => {
+  const ui = await assistantUI(t);
+  const before = await rawState(ui.factory);
+  assert.match(
+    ui.get("#assistantChatTitle").textContent,
+    /Let the assistant help you set up/,
+  );
+  ui.get('[data-assistant-prompt="帮我配置一次采买"]').click();
+  action(ui, "Review setup draft").click();
+  assert.equal(ui.get("#assistantSetupDialog").open, true);
+  assert.equal(
+    ui.get('#assistantSetupForm [name="budget"]').value,
+    (before.prefs.budget / 100).toFixed(2),
+  );
+  ui.fill("shoppingDate", addDays(todayISO(), 3), "#assistantSetupForm");
+  ui.fill("budget", "12.50", "#assistantSetupForm");
+  ui.fill("note", "Check before leaving", "#assistantSetupForm");
+  assert.deepEqual(await rawState(ui.factory), before);
+  ui.get("#assistantSetupCancel").click();
+  assert.equal(ui.get("#assistantSetupDialog").open, false);
+  assert.deepEqual(await rawState(ui.factory), before);
+  let confirmations = 0;
   ui.window.confirm = () => {
-    leavePrompts += 1;
+    confirmations++;
     return false;
   };
-
-  ask(ui, "What should I buy this week?");
   ui.nav("inventory");
-  assert.equal(leavePrompts, 1);
-  assert.equal(ui.window.location.hash, route);
-  assert.equal(ui.get("#missionForm"), form);
+  assert.equal(ui.window.location.hash, "#inventory");
+  assert.equal(
+    confirmations,
+    0,
+    "A cancelled setup must not leave a dirty-form warning",
+  );
+});
 
-  ui.get("#assistantClear").click();
-  assert.equal(ui.document.querySelector(".assistant-turn"), null);
-  ui.nav("inventory");
-  assert.equal(leavePrompts, 2);
-  assert.equal(ui.window.location.hash, route);
-  assert.equal(ui.get("#missionForm"), form);
-  assert.equal(form.elements.namedItem("shoppingDate").value, date);
-  assert.equal(form.elements.namedItem("note").value, note);
+test("reviewed assisted setup saves preferences and starts stock checks without purchases", async (t) => {
+  const ui = await assistantUI(t);
+  const before = await rawState(ui.factory);
+  ask(ui, "Help me set up a shop");
+  action(ui, "Review setup draft").click();
+  const date = addDays(todayISO(), 2);
+  const note = "<img src=x> Check the bathroom cupboard";
+  ui.fill("shoppingDate", date, "#assistantSetupForm");
+  ui.fill("budget", "12.50", "#assistantSetupForm");
+  ui.fill("note", note, "#assistantSetupForm");
+  ui.submit("#assistantSetupForm");
+  await ui.settled();
+  const after = await rawState(ui.factory);
+  assert.equal(after.prefs.nextShoppingDate, date);
+  assert.equal(after.prefs.budget, 1250);
+  assert.equal(after.prefs.monthlyBudget, before.prefs.monthlyBudget);
+  assert.equal(after.mission.stage, "checking");
+  assert.equal(after.mission.shoppingDate, date);
+  assert.equal(after.mission.note, note);
+  assert.equal(after.revision, before.revision + 1);
+  assert.deepEqual(after.categories, before.categories);
+  assert.deepEqual(after.ledger, before.ledger);
+  assert.deepEqual(after.tasks, before.tasks);
+  assert.equal(ui.document.activeElement.id, "workspaceTask");
+  assert.equal(ui.get("#assistantSetupDialog").open, false);
+  assert.equal(action(ui, "Review setup draft").disabled, true);
+});
 
+test("assisted setup validates dates, decimal budgets and note length before any write", async (t) => {
+  const ui = await assistantUI(t);
+  const before = await rawState(ui.factory);
+  ask(ui, "帮我配置一次采买");
+  action(ui, "Review setup draft").click();
+  const invalid = [
+    ["shoppingDate", "", /within the next 90 days/],
+    ["shoppingDate", addDays(todayISO(), -1), /within the next 90 days/],
+    ["shoppingDate", addDays(todayISO(), 91), /within the next 90 days/],
+    ["budget", "", /remaining budget/],
+    ["budget", "-1", /remaining budget/],
+    ["budget", "201", /remaining budget/],
+    ["budget", "12.345", /remaining budget/],
+    ["note", "n".repeat(301), /within 300 characters/],
+  ];
+  for (const [name, value, expected] of invalid) {
+    ui.fill("shoppingDate", todayISO(), "#assistantSetupForm");
+    ui.fill("budget", "12.50", "#assistantSetupForm");
+    ui.fill("note", "", "#assistantSetupForm");
+    ui.fill(name, value, "#assistantSetupForm");
+    ui.submit("#assistantSetupForm");
+    await until(
+      () => expected.test(ui.status()),
+      "assisted setup validation feedback",
+    );
+    assert.equal(ui.get("#assistantSetupDialog").open, true);
+    assert.deepEqual(await rawState(ui.factory), before);
+  }
+});
+
+test("another tab cannot overwrite an edited assisted setup draft", async (t) => {
+  const factory = new IDBFactory();
+  const draft = await assistantUI(t, factory);
   const editor = await mount(t, factory, "#inventory");
+  ask(draft, "帮我配置一次采买");
+  action(draft, "Review setup draft").click();
+  draft.fill("budget", "12.50", "#assistantSetupForm");
+  draft.fill("note", "Keep this unsaved note", "#assistantSetupForm");
+  const form = draft.get("#assistantSetupForm");
   editor.get('[data-edit="toothpaste"]').click();
   editor.fill("stock", "40");
   editor.submit();
   await editor.settled();
   const committed = await rawState(factory);
-  ui.focus();
+  draft.focus();
   await until(
-    () => /another (?:NeedWise )?tab/i.test(ui.status()),
-    "shopping draft conflict warning after clearing the conversation",
+    () => /another (?:NeedWise )?tab/i.test(draft.status()),
+    "assisted setup conflict warning",
   );
-  assert.equal(ui.get("#missionForm"), form);
-  assert.equal(form.elements.namedItem("shoppingDate").value, date);
-  assert.equal(form.elements.namedItem("note").value, note);
-  assert.equal(ui.get('#missionForm button[type="submit"]').disabled, true);
+  assert.equal(draft.get("#assistantSetupForm"), form);
+  assert.equal(draft.get('#assistantSetupForm [name="budget"]').value, "12.50");
+  assert.equal(
+    draft.get('#assistantSetupForm [name="note"]').value,
+    "Keep this unsaved note",
+  );
+  assert.equal(
+    draft.get('#assistantSetupForm button[type="submit"]').disabled,
+    true,
+  );
+  form.dispatchEvent(
+    new draft.window.Event("submit", { bubbles: true, cancelable: true }),
+  );
   assert.deepEqual(await rawState(factory), committed);
-});
-
-test("saving one workspace form preserves the other side's unsubmitted fields", async (t) => {
-  const ui = await assistantUI(t);
-  const before = await rawState(ui.factory);
-  const date = addDays(todayISO(), 4);
-  const note = "Compare refill packs in the shop";
-  ui.fill("shoppingDate", date, "#missionForm");
-  ui.fill("budget", "17.50", "#missionForm");
-  ui.fill("note", note, "#missionForm");
-  ask(ui, "预算只有10英镑");
-  action(ui, "Preview budget changes").click();
-  ui.submit("#assistantBudgetForm");
-  await ui.settled();
-
-  const budgetSaved = await rawState(ui.factory);
-  assert.equal(budgetSaved.prefs.budget, 1000);
-  assert.deepEqual(budgetSaved.mission, before.mission);
-  assert.equal(ui.get('#missionForm [name="shoppingDate"]').value, date);
-  assert.equal(ui.get('#missionForm [name="budget"]').value, "17.50");
-  assert.equal(ui.get('#missionForm [name="note"]').value, note);
-
-  const question = "Could you explain the refill choice?";
-  ui.fill("question", question, "#assistantForm");
-  ui.submit("#missionForm");
-  await ui.settled();
-  const missionSaved = await rawState(ui.factory);
-  assert.equal(missionSaved.mission.stage, "checking");
-  assert.equal(missionSaved.mission.note, note);
-  assert.equal(missionSaved.prefs.nextShoppingDate, date);
-  assert.equal(missionSaved.prefs.budget, 1750);
-  assert.equal(ui.document.querySelector("#missionForm"), null);
-  assert.equal(ui.get("#assistantQuestion").value, question);
-  assert.equal(ui.document.querySelectorAll(".assistant-turn").length, 1);
 });
 
 test("routine suggestions prefill the existing form and require Add scenario before saving", async (t) => {

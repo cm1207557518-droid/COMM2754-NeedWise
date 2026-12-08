@@ -10,32 +10,11 @@ import {
 
 // The page prepares a draft. app.persist owns the revision-checked save.
 export function installMission(app) {
-  let selectedPanel = "assistant";
-
-  function syncWorkspace() {
-    const assistant = document.getElementById("workspaceAssistant");
-    if (!assistant) return;
+  function showTask() {
     const task = document.getElementById("workspaceTask");
-    const phone = window.matchMedia("(max-width: 850px)").matches;
-    assistant.hidden = phone && selectedPanel !== "assistant";
-    task.hidden = phone && selectedPanel !== "task";
-    document.querySelectorAll("[data-workspace-tab]").forEach((tab) => {
-      const selected = tab.dataset.workspaceTab === selectedPanel;
-      tab.setAttribute("aria-selected", String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-    });
-  }
-
-  function showPanel(name, focus = false) {
-    selectedPanel = name;
-    syncWorkspace();
-    const panel = document.getElementById(
-      name === "assistant" ? "workspaceAssistant" : "workspaceTask",
-    );
-    if (focus && panel) {
-      panel.tabIndex = -1;
-      panel.focus({ preventScroll: true });
-    }
+    if (!task) return;
+    task.focus({ preventScroll: true });
+    task.scrollIntoView?.({ block: "start", behavior: "auto" });
   }
 
   async function saveAction(action, categoryId) {
@@ -70,9 +49,7 @@ export function installMission(app) {
     } else {
       throw new Error("This shopping action is not available.");
     }
-    const saved = await app.persist(next, message);
-    if (saved) showPanel("task");
-    return saved;
+    return app.persist(next, message);
   }
 
   document.addEventListener("submit", async (event) => {
@@ -114,13 +91,12 @@ export function installMission(app) {
       next.prefs.nextShoppingDate = date;
       next.prefs.budget = Math.round(budget * 100);
       startMission(next, todayISO(), note);
-      const saved = await app.persist(
+      await app.persist(
         next,
         "This shop is saved. Start with the stock checks that need your attention.",
         false,
         "missionForm",
       );
-      if (saved) showPanel("task");
     } catch (cause) {
       app.notify(cause.message, true);
     }
@@ -131,10 +107,10 @@ export function installMission(app) {
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
     const data = button.dataset;
-    if (data.workspaceTab) {
+    if (button.hasAttribute("data-manual-start")) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      showPanel(data.workspaceTab, true);
+      showTask();
       return;
     }
     if (!Object.keys(data).some((key) => key.startsWith("mission"))) return;
@@ -165,27 +141,5 @@ export function installMission(app) {
     }
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (!(event.target instanceof Element)) return;
-    const tab = event.target.closest("[data-workspace-tab]");
-    if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
-      return;
-    event.preventDefault();
-    const name =
-      event.key === "Home"
-        ? "assistant"
-        : event.key === "End"
-          ? "task"
-          : tab.dataset.workspaceTab === "assistant"
-            ? "task"
-            : "assistant";
-    showPanel(name);
-    document.querySelector(`[data-workspace-tab="${name}"]`).focus();
-  });
-  window.addEventListener("resize", syncWorkspace);
-
-  return {
-    render: syncWorkspace,
-    showTask: () => showPanel("task", true),
-  };
+  return { showTask };
 }

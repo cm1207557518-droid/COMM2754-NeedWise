@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { assistantReply } from "../src/assistant.js";
 import { initialState } from "../src/storage.js";
 import { currentPlan } from "../src/household.js";
+import { startMission } from "../src/mission.js";
 import { totals } from "../src/engine.js";
 
 const date = "2026-12-08";
@@ -156,4 +157,43 @@ test("empty households guide setup without fictional recommendations", () => {
   assert.equal(answer.kind, "weekly");
   assert.equal(answer.facts.length, 0);
   assert.equal(answer.actions[0].page, "inventory");
+});
+
+test("assisted setup uses saved defaults and remains a reviewed, nonmutating draft", () => {
+  const state = household();
+  state.prefs.budget = 1850;
+  const original = structuredClone(state);
+  for (const question of ["Help me set up a shop", "帮我配置一次采买"]) {
+    const answer = assistantReply(state, question, date);
+    assert.equal(answer.kind, "setup");
+    assert.equal(answer.source, "Local planning preview");
+    assert.deepEqual(answer.actions, [
+      {
+        label: "Review setup draft",
+        kind: "setup",
+        shoppingDate: date,
+        budget: 1850,
+        note: "",
+      },
+    ]);
+    assert.match(answer.summary, /saved shopping date/);
+    assert.ok(
+      answer.reasons.some((reason) => /does not.*chat model/.test(reason)),
+    );
+    assert.deepEqual(state, original);
+  }
+});
+
+test("assisted setup does not replace an unfinished shopping trip", () => {
+  const state = household();
+  startMission(state, date, "Current trip");
+  const original = structuredClone(state);
+  const answer = assistantReply(state, "帮我配置一次采买", date);
+  assert.equal(answer.kind, "setup");
+  assert.equal(
+    answer.actions.some((action) => action.kind === "setup"),
+    false,
+  );
+  assert.equal(answer.actions[0].label, "Continue this shop");
+  assert.deepEqual(state, original);
 });
