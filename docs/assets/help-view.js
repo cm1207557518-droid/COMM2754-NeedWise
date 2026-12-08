@@ -5,22 +5,22 @@ const guides = {
     "Reply cards show the figures and actions behind a draft. Preview a budget before saving, or review a routine in Preferences before adding it. Asking a question changes no records. Receipt photo OCR is the available AI model and opens from this page.",
   ],
   dashboard: [
-    "Your week",
-    "Choose your next shopping date and remaining budget, then save. The three groups show what belongs in this shop, what can wait and what is already enough.",
-    "Start with Set up my cupboard, or use Bought / Running low / Recount on an essential. Open a recommendation to adjust it before saving.",
+    "Shopping assistant",
+    "Start this shop with your date and allowance. Continue the saved task, check the few amounts that need attention, then prepare your list.",
+    "Check stock, review the list, go shopping and finish with a purchase summary. Optional local questions help explain or preview a change; they do not run a chat model.",
   ],
   inventory: [
-    "My inventory",
+    "My household",
     "Use the visual cards for quick purchase, low-stock and recount records. A pack size plus a remaining fraction is enough to start; approximate amounts stay labelled as estimates.",
     "Expand precise editing for units, daily usage, safety stock and dates. Stock history keeps purchases, use, disposal and corrections. Deleting an essential retains its history.",
   ],
   shopping: [
-    "Shopping plan",
+    "This shop",
     "Choose Lowest cost, Preference first or Minimal waste. Expand candidates to compare prices, weighted scores and exclusions.",
     "Edit, postpone or skip a task to compare the consequences. Save applies the change; Undo reverses the last plan edit while no other save has occurred. Confirm purchased records an actual purchase once.",
   ],
   calendar: [
-    "Consumption calendar",
+    "Refill calendar",
     "Switch day, week or month, choose an essential and select a date. Recorded stock, predicted remaining stock and planned refills have different meanings.",
     "Turn planned refills on or off to compare. Edit a task to see possible shortfalls and changed costs. Export valid tasks as .ics and import the file in your own calendar app.",
   ],
@@ -35,7 +35,7 @@ const guides = {
     "Change stock or preferences and return to see the comparison change. Synthetic comparisons illustrate trade-offs and do not establish real-world savings.",
   ],
   settings: [
-    "Preferences",
+    "Household settings",
     "Set your household, monthly limit, planning allowance and shopping rhythm. Firm exclusions filter products; softer preferences and weights shape the suggestions.",
     "Describe travel or visitors in one sentence to prepare an editable scenario, then review its dates and multiplier before adding it. Export or delete local records in the data section.",
   ],
