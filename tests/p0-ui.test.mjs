@@ -221,9 +221,10 @@ test("household preferences, exclusions, four weights and all optimisation modes
     ui.fill("householdSize", 2, "#settingsForm");
     ui.fill("shoppingDay", 5, "#settingsForm");
     ui.fill("shoppingFrequency", 14, "#settingsForm");
-    ui.fill("preferredBrands", "Simple, Everyday", "#settingsForm");
-    ui.fill("excludedBrands", "Family", "#settingsForm");
-    ui.fill("excludedIngredients", "Fragrance", "#settingsForm");
+    ui.change('[name="preferredBrands"][value="Everyday Home"]', true);
+    ui.change('[name="preferredBrands"][value="Gentle Home"]', true);
+    ui.change('[name="excludedBrands"][value="Family Home"]', true);
+    ui.change('[name="excludedIngredients"][value="Fragrance"]', true);
     ui.fill("ecoPackaging", true, "#settingsForm");
     for (const weight of [
       "priceWeight",
@@ -239,8 +240,8 @@ test("household preferences, exclusions, four weights and all optimisation modes
     assert.equal(saved.prefs.householdSize, 2);
     assert.equal(saved.prefs.shoppingDay, 5);
     assert.equal(saved.prefs.shoppingFrequency, 14);
-    assert.deepEqual(saved.prefs.preferredBrands, ["Simple", "Everyday"]);
-    assert.deepEqual(saved.prefs.excludedBrands, ["Family"]);
+    assert.deepEqual(saved.prefs.preferredBrands, ["Everyday Home", "Gentle Home"]);
+    assert.deepEqual(saved.prefs.excludedBrands, ["Family Home"]);
     assert.deepEqual(saved.prefs.excludedIngredients, ["Fragrance"]);
     assert.equal(saved.prefs.ecoPackaging, true);
   }
@@ -419,19 +420,13 @@ test("camera unavailable leaves manual and image entry available without writing
   assert.equal((await rawState(factory)).ledger.length, 0);
 });
 
-test("delete local data clears inventory, catalogue records and history after confirmation", async (t) => {
+test("preferences show business choices without reset, deletion or JSON controls", async (t) => {
   const factory = new IDBFactory();
-  await rawState(factory, fixture());
+  const before = fixture();
+  await rawState(factory, before);
   const ui = await mount(t, factory, "#settings");
-  ui.window.confirm = () => false;
-  ui.get("#clearData").click();
-  assert.equal((await rawState(factory)).categories.length, 1);
-  ui.window.confirm = () => true;
-  ui.get("#clearData").click();
-  await ui.settled();
-  const cleared = await rawState(factory);
-  assert.deepEqual(cleared.categories, []);
-  assert.deepEqual(cleared.customProducts, []);
-  assert.deepEqual(cleared.ledger, []);
-  assert.deepEqual(cleared.tasks, []);
+  assert.equal(ui.document.querySelector("#clearData"), null);
+  assert.equal(ui.document.querySelector("#resetData"), null);
+  assert.equal(ui.document.querySelector("#exportData"), null);
+  assert.deepEqual(await rawState(factory), before);
 });

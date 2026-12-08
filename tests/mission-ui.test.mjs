@@ -80,7 +80,7 @@ test("sidebar steps match the home path and highlight the page that was opened",
     ),
     pages,
   );
-  for (const page of ["calendar", "lookup", "about"]) {
+  for (const page of ["calendar", "lookup"]) {
     const tool = ui.get(`.nav-tools [data-page="${page}"]`);
     assert.equal(manual.contains(tool), false);
   }
