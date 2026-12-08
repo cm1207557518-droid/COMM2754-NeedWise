@@ -5,10 +5,10 @@ import {
   predict,
   projectedStock,
   todayISO,
-} from "./engine.js?v=0.4.5";
-import { catalogue, taskList } from "./household.js?v=0.4.5";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.5";
-import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.5";
+} from "./engine.js?v=0.4.6";
+import { catalogue, taskList } from "./household.js?v=0.4.6";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.6";
+import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.6";
 // Future purchases remain a scenario until the user confirms they happened.
 function calendarAmount(category, state, date, includePlan, tasks, products) {
   const today = todayISO();
@@ -75,10 +75,7 @@ export function renderConsumptionCalendar(state, options) {
           products,
         )
       : null;
-  return /* HTML */ `<section class="business-heading">
-      <h1>Refill calendar</h1>
-    </section>
-    <section class="panel calendar-panel">
+  return /* HTML */ `<section class="panel calendar-panel">
       <div class="toolbar calendar-toolbar">
         <div class="actions calendar-period">
           <button

@@ -1,20 +1,19 @@
-import { renderMissionShopping } from "./mission-view.js?v=0.4.5";
-import { candidateDetails, money, totals } from "./engine.js?v=0.4.5";
+import { renderMissionShopping } from "./mission-view.js?v=0.4.6";
+import { candidateDetails, money, totals } from "./engine.js?v=0.4.6";
 import {
   availableBudget,
   catalogue,
   currentPlan,
   taskList,
-} from "./household.js?v=0.4.5";
-import { unitPrice } from "./format.js?v=0.4.5";
+} from "./household.js?v=0.4.6";
+import { unitPrice } from "./format.js?v=0.4.6";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
-  pageHeading,
   metricCard,
   modeOptions,
-} from "./ui.js?v=0.4.5";
+} from "./ui.js?v=0.4.6";
 export function taskActions(task) {
   if (task.status === "completed") return '<span class="pill">Purchased</span>';
   if (task.status === "cancelled")
@@ -82,12 +81,7 @@ export function renderShopping(state) {
   const tasks = taskList(state);
   const recording =
     state.mission?.stage === "shopping" || state.mission?.stage === "completed";
-  return /* HTML */ `${pageHeading(
-      "THIS SHOP",
-      "Your list, ready to take along.",
-      "Check what to buy, adjust a choice, and record what you actually brought home.",
-    )}
-    ${renderMissionShopping(state)}
+  return /* HTML */ `${renderMissionShopping(state)}
     ${recording
       ? '<details class="panel mission-other-suggestions"><summary>Other suggestions and detailed comparisons</summary>'
       : ""}

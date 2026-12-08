@@ -1,13 +1,13 @@
-import { addDays, money, todayISO } from "./engine.js?v=0.4.5";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.6";
 import {
   availableBudget,
   catalogue,
   nextShoppingDate,
   taskList,
-} from "./household.js?v=0.4.5";
-import { missionSummary } from "./mission.js?v=0.4.5";
-import { weeklyDecisions } from "./planning.js?v=0.4.5";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.5";
+} from "./household.js?v=0.4.6";
+import { missionSummary } from "./mission.js?v=0.4.6";
+import { weeklyDecisions } from "./planning.js?v=0.4.6";
+import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.6";
 
 const stages = [
   ["checking", "Check what is left"],
@@ -628,17 +628,8 @@ export function renderMissionSetup(state) {
   const active = summary.stage !== "idle" && summary.stage !== "completed";
   return /* HTML */ `<section
     class="mission-setup-page"
-    aria-labelledby="missionSetupTitle"
+    aria-labelledby="crumb"
   >
-    <div class="mission-setup-heading">
-      <div class="eyebrow">PLAN THIS SHOP</div>
-      <h1 id="missionSetupTitle" tabindex="-1">
-        One shopping visit, step by step.
-      </h1>
-      <p class="muted">
-        Set the details, check the important amounts and save your list.
-      </p>
-    </div>
     <div class="panel mission-setup-card">
       ${summary.stage === "idle" ? "" : progress(summary.stage)}
       ${active
