@@ -73,6 +73,7 @@ function startForm(state, completed = false) {
         >Anything to remember?
         <span class="field-hint">Optional note, saved with this shop</span
         ><input
+          type="text"
           name="note"
           maxlength="300"
           placeholder="For example: check the bathroom cupboard first"
