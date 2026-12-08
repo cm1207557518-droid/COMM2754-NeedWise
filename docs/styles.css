@@ -224,41 +224,42 @@ main {
   width: 100%;
   margin: 0 auto;
 }
-header {
-  display: flex;
-  justify-content: space-between;
+.workspace-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 12px;
+  gap: 18px;
+  min-height: 100px;
+  padding: 20px 0;
   border-bottom: 1px solid var(--border);
-  min-height: 83px;
 }
-.breadcrumb {
+.workspace-title {
+  min-width: 0;
+}
+.workspace-label {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 650;
-  letter-spacing: 1.3px;
-}
-.breadcrumb > span:first-child {
-  margin: 0 10px;
-  color: var(--muted);
+  letter-spacing: 1.5px;
 }
 #crumb {
-  color: var(--muted);
-  letter-spacing: 0.2px;
-  font-size: 12px;
-  font-weight: 600;
+  margin: 5px 0 0;
+  color: var(--green-dark);
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.7px;
 }
 .demo {
   color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 1.2px;
+  font-size: 10px;
+  letter-spacing: 1px;
 }
-.demo .dot {
-  width: 5px;
-  height: 5px;
+#pageNavigation:empty {
+  display: none;
 }
 #content {
-  padding-top: 28px;
+  padding-top: 22px;
 }
 #status:empty {
   display: none;
@@ -1696,9 +1697,6 @@ dialog .actions {
   main {
     padding: 0 25px 20px;
   }
-  header {
-    min-height: 68px;
-  }
   #content {
     padding-top: 24px;
   }
@@ -1907,29 +1905,6 @@ dialog .actions {
   }
   main {
     padding: 0 18px 20px;
-  }
-  header {
-    min-height: 58px;
-    gap: 8px;
-  }
-  .breadcrumb {
-    font-size: 8px;
-    letter-spacing: 0.8px;
-  }
-  .breadcrumb > span:first-child {
-    margin: 0 5px;
-  }
-  #crumb {
-    font-size: 10px;
-  }
-  .demo {
-    font-size: 7px;
-    letter-spacing: 0.6px;
-  }
-  .demo .dot {
-    width: 4px;
-    height: 4px;
-    margin-right: 3px;
   }
   #content {
     padding-top: 18px;
@@ -4125,41 +4100,27 @@ dialog.assistant-conversation-dialog[open] {
   background: transparent;
 }
 
-/* Manual detail pages keep their navigation separate from the current form. */
+/* The title and step controls share one header, with one divider. */
 .setup-page-nav {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 18px;
-  margin: 0 0 18px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  gap: 8px 12px;
 }
 .setup-page-nav button {
   width: auto;
-  min-height: 40px;
-  padding: 8px 12px;
-  font-size: 13px;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .setup-page-nav > span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .setup-page-nav > .secondary {
-  margin-left: auto;
   background: var(--yellow);
-}
-.mission-setup-heading {
-  margin: 0 0 20px;
-}
-.mission-setup-heading h1 {
-  margin: 5px 0 10px;
-  color: var(--green-dark);
-  font-size: clamp(27px, 3vw, 36px);
-  line-height: 1.25;
-}
-.mission-setup-heading p {
-  margin: 0;
 }
 .mission-setup-card {
   padding: 26px;
@@ -4306,5 +4267,296 @@ dialog.assistant-conversation-dialog[open] {
     gap: 14px;
     padding: 24px;
     border-radius: 14px;
+  }
+}
+
+/* Capture tools open over the current task instead of replacing the page. */
+.dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  background: var(--paper);
+}
+.dialog-header h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.dialog-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--green-dark);
+  background: var(--paper);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+}
+.dialog-close:hover {
+  background: var(--yellow);
+}
+.capture-launch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.capture-launch-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--paper);
+}
+.capture-launch-card h2 {
+  margin: 18px 0 8px;
+  font-size: 24px;
+}
+.capture-launch-card p {
+  flex: 1;
+  margin-bottom: 20px;
+  color: var(--muted);
+}
+.capture-launch-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--yellow);
+}
+.capture-launch-card:nth-child(2) .capture-launch-icon {
+  background: var(--pink);
+}
+.capture-launch-icon svg {
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: var(--green-dark);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+dialog.capture-dialog {
+  max-width: 1040px;
+  padding: 0;
+  overflow-x: hidden;
+}
+.capture-dialog > .dialog-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.capture-dialog > .dialog-status {
+  margin: 12px 24px 0;
+}
+.capture-dialog-body {
+  padding: 22px 24px 24px;
+}
+.capture-intro {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+.capture-layout {
+  align-items: stretch;
+  gap: 24px;
+}
+.capture-input-panel,
+.capture-layout .lookup-result-panel {
+  min-width: 0;
+}
+.capture-layout .lookup-result-panel {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #f0f5e8;
+}
+.capture-layout .lookup-result-panel > h3 {
+  margin: 0 0 16px;
+  color: var(--green-dark);
+}
+.capture-dialog .scanner {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.scanner-window {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  overflow: hidden;
+  border: 1px solid #bad2df;
+  border-radius: 16px;
+  background: var(--sky);
+}
+.scanner-window video {
+  display: block;
+  width: 100%;
+  max-height: 250px;
+  margin: 0;
+  border-radius: 0;
+}
+.scanner-guide {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px 16px;
+  color: var(--green-dark);
+  font-size: 12px;
+  text-align: center;
+}
+.scanner-guide svg {
+  width: 90px;
+  height: 60px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.scanner-window video:not([hidden]) + .scanner-guide {
+  display: none;
+}
+.capture-dialog .scanner .actions {
+  margin-top: 14px;
+}
+.capture-dialog .file-label {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.capture-dialog .file-label input {
+  margin-top: 0;
+}
+.barcode-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.barcode-entry label {
+  margin: 0;
+}
+.barcode-entry button {
+  min-height: 42px;
+}
+.capture-dialog #manualProduct {
+  margin: 22px 0 0;
+  padding: 16px 18px;
+}
+dialog.capture-receipt-dialog {
+  max-width: 820px;
+}
+.capture-dialog .receipt-panel {
+  margin: 0;
+}
+.receipt-upload {
+  padding: 18px;
+  border: 1px solid #bad2df;
+  border-radius: 16px;
+  background: #e8f1f9;
+}
+.receipt-upload .file-label {
+  margin: 0;
+}
+.receipt-upload .actions {
+  margin-top: 14px;
+}
+.receipt-upload > .field-hint {
+  margin: 12px 0 0;
+}
+.receipt-text-entry {
+  padding-top: 6px;
+}
+.receipt-text-entry label {
+  margin-top: 0;
+}
+.receipt-text-entry > button {
+  margin-top: 12px;
+}
+@media (max-width: 1100px) {
+  .workspace-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    min-height: 0;
+  }
+  .workspace-header .demo {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #pageNavigation {
+    grid-column: 1 / -1;
+  }
+  #pageNavigation .setup-page-nav > .secondary {
+    margin-left: auto;
+  }
+}
+@media (max-width: 700px) {
+  .capture-launch-grid,
+  .capture-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .capture-launch-card {
+    padding: 22px;
+  }
+  .capture-dialog > .dialog-header {
+    padding: 16px;
+  }
+  .capture-dialog-body {
+    padding: 18px 16px;
+  }
+  .capture-dialog .dialog-header h2 {
+    font-size: 20px;
+  }
+  .barcode-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .barcode-entry button {
+    justify-self: start;
+  }
+  .capture-dialog #manualProduct {
+    padding: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .workspace-header {
+    padding: 18px 0;
+  }
+  #crumb {
+    font-size: 23px;
+  }
+  .setup-page-nav {
+    gap: 8px 10px;
+  }
+  .setup-page-nav button {
+    padding: 7px 8px;
+  }
+  .setup-page-nav > span {
+    margin-left: auto;
+  }
+  #pageNavigation .setup-page-nav > .secondary {
+    margin-left: 0;
+  }
+  .workspace-label {
+    font-size: 8px;
+  }
+  .dialog-header h2 {
+    font-size: 20px;
+  }
+  .receipt-upload {
+    padding: 14px;
   }
 }
