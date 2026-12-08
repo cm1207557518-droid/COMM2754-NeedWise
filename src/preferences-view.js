@@ -1,8 +1,30 @@
 import { renderRoutineShortcut } from "./capture-view.js";
 import { normalisedWeights, todayISO } from "./engine.js";
+import { preferenceOptions } from "./preference-options.js";
 import { escapeHtml, pageHeading, field, modeOptions } from "./ui.js";
+
+function choiceDropdown(label, name, values, selected) {
+  return /* HTML */ `<div class="preference-field">
+    <span id="${name}Label">${label}</span>
+    <details class="preference-picker">
+      <summary aria-labelledby="${name}Label ${name}Prompt">
+        <span id="${name}Prompt">${selected.length ? escapeHtml(selected.join(", ")) : "Choose from the list"}</span>
+        <span class="preference-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="preference-options" role="group" aria-labelledby="${name}Label">
+        ${values.map((value) => /* HTML */ `<label class="preference-option">
+          <input type="checkbox" name="${name}" value="${escapeHtml(value)}"
+            ${selected.some((item) => item.trim().toLowerCase() === value.toLowerCase()) ? "checked" : ""} />
+          <span>${escapeHtml(value)}</span>
+        </label>`).join("") || '<p class="muted">No choices available yet.</p>'}
+      </div>
+    </details>
+  </div>`;
+}
+
 export function renderPreferences(state) {
   const prefs = state.prefs;
+  const options = preferenceOptions(state);
   const normal = normalisedWeights(prefs);
   const weights = [
     ["priceWeight", "Unit price", prefs.priceWeight],
@@ -12,8 +34,8 @@ export function renderPreferences(state) {
   ];
   return /* HTML */ `${pageHeading(
       "PREFERENCES",
-      "Make room for what matters.",
-      "Set your household rhythm, firm exclusions and the trade-offs that shape your plan.",
+      "Household preferences",
+      "Set your budget, shopping routine and product preferences.",
     )}
     <section class="panel preferences-panel">
       <form id="settingsForm">
@@ -94,39 +116,36 @@ export function renderPreferences(state) {
               'type="number" min="1" max="30" required',
             )}
             <label
-              >Optimisation mode<select name="mode">
+              >Shopping priority<select name="mode">
                 ${modeOptions(prefs.mode)}
               </select></label
             >
           </div>
           <p class="field-hint">
-            Usage is measured for the whole household. Changing household size
-            scales initial estimates only; measured usage remains based on
-            actual records. Recorded purchases count against the month’s limit
-            as well as the remaining planning budget. Shopping tasks move to a
-            regular shop when that still meets the refill deadline.
+            Your budget and stock cover the whole household. Purchases reduce
+            the remaining budget and count towards the monthly limit.
           </p>
         </fieldset>
         <fieldset>
-          <legend>Firm exclusions and softer preferences</legend>
+          <legend>Brands and ingredients</legend>
           <div class="formgrid">
-            ${field(
-              "Preferred brands (comma separated)",
+            ${choiceDropdown(
+              "Preferred brands",
               "preferredBrands",
-              (prefs.preferredBrands || []).join(", "),
-              'type="text" maxlength="240" placeholder="e.g. Simple, Everyday"',
+              options.preferredBrands,
+              prefs.preferredBrands || [],
             )}
-            ${field(
-              "Excluded brands (comma separated)",
+            ${choiceDropdown(
+              "Excluded brands",
               "excludedBrands",
-              (prefs.excludedBrands || []).join(", "),
-              'type="text" maxlength="240"',
+              options.excludedBrands,
+              prefs.excludedBrands || [],
             )}
-            ${field(
-              "Excluded ingredients (comma separated)",
+            ${choiceDropdown(
+              "Excluded ingredients",
               "excludedIngredients",
-              (prefs.excludedIngredients || []).join(", "),
-              'type="text" maxlength="240" placeholder="e.g. Fragrance"',
+              options.excludedIngredients,
+              prefs.excludedIngredients || [],
             )}
             <label class="checkbox-field"
               ><input
@@ -135,7 +154,7 @@ export function renderPreferences(state) {
                 ${prefs.fragranceFree ? "checked" : ""}
               /><span
                 >Only products marked fragrance-free<small
-                  >Unknown fragrance data cannot pass this filter.</small
+                  >Products without fragrance information are left out.</small
                 ></span
               ></label
             >
@@ -146,24 +165,22 @@ export function renderPreferences(state) {
                 ${prefs.ecoPackaging ? "checked" : ""}
               /><span
                 >Prefer packaging with supporting evidence<small
-                  >A soft preference. Unknown evidence earns no eco
-                  points.</small
+                  >Favour products with packaging information.</small
                 ></span
               ></label
             >
           </div>
           <p class="field-hint">
-            Brand and ingredient exclusions are hard filters. Unknown ingredient
-            lists cannot pass an ingredient exclusion. These comparisons are not
-            a health or allergy assessment.
+            Excluded brands and ingredients are left out of recommendations.
+            Products with missing ingredient lists are also left out when you
+            exclude an ingredient.
           </p>
         </fieldset>
         <fieldset>
-          <legend>Recommendation weights</legend>
+          <legend>What matters most</legend>
           <p class="muted">
-            Coverage and urgency come first. Your mode then controls the
-            trade-off; these weights refine candidate quality. All-zero weights
-            fall back to 45 / 40 / 15 / 0.
+            Adjust the balance between price, pack size and your preferences.
+            Items you need soon still come first.
           </p>
           <div class="weight-grid">
             ${weights
@@ -188,7 +205,7 @@ export function renderPreferences(state) {
               .join("")}
           </div>
           <p class="field-hint">
-            Saved normalised weights: price ${Math.round(normal.price * 100)}% ·
+            Current balance: price ${Math.round(normal.price * 100)}% ·
             pack fit ${Math.round(normal.need * 100)}% · preference
             ${Math.round(normal.preference * 100)}% · packaging
             ${Math.round(normal.eco * 100)}%.
@@ -250,18 +267,6 @@ export function renderPreferences(state) {
               </div>`,
           )
           .join("") || '<p class="muted">No routine changes planned.</p>'}
-      </div>
-    </section>
-    <section class="panel">
-      <h2>Your data, in your hands</h2>
-      <p class="muted">
-        View stock history in My inventory, or export all local records. No
-        household account is required.
-      </p>
-      <div class="actions">
-        <button class="secondary" id="exportData">Export JSON</button
-        ><button class="secondary" id="resetData">Reset demo data</button
-        ><button class="danger" id="clearData">Delete my local data</button>
       </div>
     </section>`;
 }

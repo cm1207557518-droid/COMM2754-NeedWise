@@ -34,7 +34,7 @@ function reply(
     facts,
     reasons,
     actions,
-    source: "Local planning preview",
+    source: "Household planning preview",
     revision: state.revision ?? 0,
   };
 }
@@ -45,14 +45,14 @@ function help(state, message) {
     "unknown",
     "Choose a household planning question",
     message ||
-      "This preview can explain your shopping list, compare a GBP budget, or draft travel and visitor routines. It does not run a language model.",
+      "Ask about your shopping list, compare a GBP budget, or plan around travel and visitors.",
     [],
     [
-      "Try: 帮我配置一次采买",
+      "Try: Help me set up a shop",
       "Try: What should I buy this week?",
       "Try: My budget is £10. Can I spend less?",
       "Try: Why should I buy toothpaste?",
-      "Try: 全家下周出门7天",
+      "Try: We will be away for 7 days next week",
     ],
     [{ label: "Review household preferences", kind: "go", page: "settings" }],
   );
@@ -89,7 +89,7 @@ function setupReply(state, asOf) {
       },
     ],
     [
-      "This supported local shortcut uses saved settings; it does not understand arbitrary setup details or call a chat model.",
+      "This draft uses your saved household settings. Check the date and budget before starting.",
       "Current stock includes recorded or approximate amounts. The next step checks the essentials that need attention before preparing a list.",
       "Saving starts a shopping trip. It does not buy anything, change stock or record a payment.",
     ],
