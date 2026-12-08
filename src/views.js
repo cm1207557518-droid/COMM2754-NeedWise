@@ -1,5 +1,5 @@
 import { catalogue } from "./household.js";
-import { escapeHtml, formatNumber, pageHeading } from "./ui.js";
+import { pageHeading } from "./ui.js";
 import { renderInventory } from "./inventory-view.js";
 import { renderPreferences } from "./preferences-view.js";
 import { renderShopping, taskDialog } from "./shopping-view.js";
@@ -9,13 +9,13 @@ export { renderLookupResult } from "./lookup-view.js";
 import {
   money,
   optimise,
-  predict,
   promotionBaseline,
   totals,
 } from "./engine.js";
 import { renderWeeklyOverview } from "./weekly-view.js";
 import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js";
 import { renderPageHelp } from "./help-view.js";
+import { renderAssistantPage } from "./assistant-ui.js";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
   dashboard: "Your week",
@@ -23,6 +23,7 @@ export const pageLabels = {
   shopping: "Shopping plan",
   calendar: "Consumption calendar",
   lookup: "Product & receipt",
+  assistant: "AI assistant",
   lab: "Algorithm lab",
   settings: "Preferences",
   about: "About & methodology",
@@ -213,9 +214,11 @@ function renderAbout() {
         are labelled separately. Camera and image barcode decoding run locally.
         Receipt images use a real, locally running OCR model; you review each
         line before saving. One-sentence routine shortcuts use explicit local
-        rules and create editable drafts. No live product database, AI language
-        model, cloud account, automatic ordering or closed-page background
-        notifications are implemented.
+        rules and create editable drafts. The AI assistant interface provides
+        local planning previews with reviewable actions; its chat model is not
+        connected. No live product database, AI language model, cloud account,
+        automatic ordering or closed-page background notifications are
+        implemented.
       </p>
       <p>
         Personal records stay in this browser. Clearing site data removes them.
@@ -239,7 +242,7 @@ function renderAbout() {
       </p>
     </details>
     <p class="version-note">
-      Version 0.3.0 · Plain JavaScript implementation · AI-assisted draft.
+      Version 0.3.1 · Plain JavaScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>
@@ -248,6 +251,9 @@ function renderAbout() {
 export function renderPage(page, state, lookupId, calendarOptions) {
   let content;
   switch (page) {
+    case "assistant":
+      content = renderAssistantPage(state);
+      break;
     case "inventory":
       content = renderInventory(state);
       break;

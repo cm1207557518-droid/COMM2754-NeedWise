@@ -1,4 +1,9 @@
 const guides = {
+  assistant: [
+    "AI assistant · local preview",
+    "Choose a suggested question or type in Chinese or English. Explore the weekly list, a GBP budget, an essential's recommendation, or a travel and visitor routine. The preview uses saved data and local rules; its chat model is not connected.",
+    "Reply cards show the figures and actions behind a draft. Preview a budget before saving, or review a routine in Preferences before adding it. Asking a question changes no records. Receipt photo OCR is the available AI model and opens from this page.",
+  ],
   dashboard: [
     "Your week",
     "Choose your next shopping date and remaining budget, then save. The three groups show what belongs in this shop, what can wait and what is already enough.",
