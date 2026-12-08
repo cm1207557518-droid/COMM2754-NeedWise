@@ -1,10 +1,10 @@
-# NeedWise v0.4.1 · 家庭采买 Agent
+# NeedWise v0.4.2 · 家庭采买 Agent
 
 NeedWise 帮家庭完成一次采买：**先核对家里还剩什么，再确认清单，记录实际买到的东西，最后回看计划与结果。** 库存、预算和消耗预测是做决定的依据，用户始终负责核对和确认。
 
 [打开网页](https://cm1207557518-droid.github.io/COMM2754-NeedWise/) · [中文使用说明](START-HERE-ZH.md) · [产品需求](PRD-V1.1.md) · [检查范围](TEST-REPORT.md)
 
-v0.4.1 将首页改成提问与任务同屏的工作区，业务仍使用原来的四阶段任务。全量 `npm test` 为 **178 项通过、0 项失败**；本次已在浏览器核对电脑两栏、手机标签切换与草稿保留。摄像头和拍摄小票 OCR 此次未重测。详见 [TEST-REPORT.md](TEST-REPORT.md)，线上部署状态另行核对。
+v0.4.2 在首页提供上下两条配置路径：上方让助手准备草稿，下方按四步手动配置；任务仍使用原来的四阶段流程。全量 `npm test` 为 **182 项通过、0 项失败**。浏览器、设备和未重测范围见 [TEST-REPORT.md](TEST-REPORT.md)，线上部署状态另行核对。
 
 ## 产品围绕一次采买工作
 
@@ -12,7 +12,7 @@ v0.4.1 将首页改成提问与任务同屏的工作区，业务仍使用原来�
 
 采买任务流程为：**准备核对 → 清单确认 → 实际采买 → 完成复盘**，对应 `checking → ready → shopping → completed`。任务保存在 `state.mission`，包括最多三项优先核对、核对凭据、计划快照、进度、备注和完成日期，离开后可在本机继续。
 
-先点 **Start this shop**，核对提示的用品，再明确接受当前估计。缺少正数日均用量不能跳过。点 **Prepare my list** 准备清单；在 ready 阶段改商品、数量或日期后，必须 **Confirm the updated list**，才能 **Start shopping**。
+可以让助手准备配置草稿并核对保存，或打开 **Plan this shop** 详细页，填日期、预算和备注后点 **Start this shop**。然后核对提示的用品，再明确接受当前估计。缺少正数日均用量不能跳过。点 **Prepare my list** 准备清单；在 ready 阶段改商品、数量或日期后，必须 **Confirm the updated list**，才能 **Start shopping**。
 
 购物时用 **Record purchased** 记实际购买，或选 **Not bought**；全部计划项处理后才能 **Finish this shop**。未买不加库存、不扣预算。**Start the next shop** 替换当前任务快照，保留全部购买／库存事件历史；目前没有历史任务列表。
 
@@ -22,20 +22,31 @@ v0.4.1 将首页改成提问与任务同屏的工作区，业务仍使用原来�
 
 | 主入口 | 主要作用 |
 | --- | --- |
-| Shopping assistant | 合并首页摘要与助手，展示当前任务、需要核对的事项和下一步 |
+| Shopping assistant | 上方助手准备配置草稿，下方四步路径跳转详细页面，显示当前任务去向 |
 | My household | 核对用品余量，记录购买、使用、丢弃或修正，查看历史 |
 | This shop | 确认和调整本次清单，记录实际采买，查看计划、实际及未买结果 |
 | Refill calendar | 查看日期、预计余量、计划补货和可能不足的时间 |
 
 扫码、商品补录和小票识别作为任务内工具保留。算法比较与项目说明放在帮助／方法入口；家庭偏好与详细预算设置放在次级设置。暖黄、绿、粉、蓝配色和用品插画继续使用。
 
-## 首页怎样找到助手和下一步
+## 首页的两条配置路径
 
-桌面首页顶部只保留短标题 **Ask on the left. Review and act on the right.**。左侧助手直接显示输入框和四个示例：**What needs buying? / Keep it under £10 / Why this product? / Plan around travel**；右侧 **YOUR NEXT STEP** 展示当前阶段的操作。
+**PATH 1 · ASSISTED SETUP** 是上方的辅助配置区。点击 **Help me set up a shop**，或输入“帮我配置一次采买”，本地规则使用已保存的日期、预算和库存准备草稿。点 **Review setup draft** 后可以修改采购日期、预算和备注；只有 **Save & check stock** 才保存偏好并开始任务，不记录购买。已有活跃任务时，助手引导继续，不覆盖它。
 
-任务未开始时，右侧填写采购日期、预算和可选备注，再 **Start this shop**。核对按一次一件呈现，缺用量时先 **Set a usage estimate**；其他项目可检查实际量或明确接受估计。家庭资料、示例设置和进一步的日期／预算调整放入 **Household details & setup**，减少首页主任务旁的干扰。
+顶部 **Set it up myself ↓** 会滚动并聚焦下方手动路径，保留问句草稿；它不保存资料，也不切换页面。
 
-手机默认打开首页内 **Ask assistant** 标签，点 **This shop** 切换右侧任务内容；这组标签与主导航是不同层级。切换保留输入草稿，保存一侧也保留另一侧未提交输入；任务保存后继续留在 This shop，回答中的 **View the next step** 可在原页切到任务。
+**PATH 2 · MANUAL SETUP** 位于下方，是单个四步路径图：
+
+| 步骤 | 打开的详细页 |
+| --- | --- |
+| Household preferences | 家庭偏好与预算设置 |
+| Check your stock | 家庭库存与余量记录 |
+| Plan this shop | 本次采买详细配置：日期、预算、备注与任务核对 |
+| Review & shop | 清单比较、实际购买与复盘 |
+
+每一步都能独立打开。详细页顶部有 **Back to setup steps**，前三步还有 **Next:** 通向下一页，最后一步仅返回。高亮表示建议下一步，不是完成勾选，也不要求四个页面都填一次。任务的必要核对和购买确认仍按原规则执行。
+
+电脑与手机都上下显示这两个区域。首页只提供选择路径和查看去向，日期／预算表单及逐项核对在详细配置页展开。
 
 ## 保留的规划与记录能力
 
