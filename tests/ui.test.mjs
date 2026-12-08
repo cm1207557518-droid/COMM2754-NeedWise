@@ -34,7 +34,7 @@ test('inventory submission persists stock and usage after commit and survives a 
 
 test('the home stock entry reaches the matching editor and saves a visible update', async t => {
   const ui = await mount(t);
-  ui.get('.mission-household-snapshot [data-go="inventory"]').click();
+  ui.get('.shopping-path [data-go="inventory"]').click();
   assert.equal(ui.window.location.hash, '#inventory');
   ui.get('[data-edit="laundry"]').click();
   assert.equal(ui.window.location.hash, '#inventory');
@@ -45,7 +45,7 @@ test('the home stock entry reaches the matching editor and saves a visible updat
   await ui.settled();
   assert.equal((await rawState(ui.factory)).categories.find(item => item.id === 'laundry').stock, 180);
   ui.nav('dashboard');
-  ui.get('.mission-household-snapshot [data-go="inventory"]').click();
+  ui.get('.shopping-path [data-go="inventory"]').click();
   const laundry = [...ui.document.querySelectorAll('.quick-stock-card')]
     .find(card => card.querySelector('h2').textContent === 'Laundry detergent');
   assert.ok(laundry);

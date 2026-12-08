@@ -196,6 +196,9 @@ test("cupboard setup can be cancelled, merges selected essentials, and replaces 
 
 test("the assistant snapshot groups needs by the shopping visit and the list explains sufficient stock", async (t) => {
   const ui = await householdUI(t);
+  assert.equal(ui.get(".workspace-context").open, false);
+  ui.get(".workspace-context > summary").click();
+  assert.equal(ui.get(".workspace-context").open, true);
   const counts = () => [...ui.document.querySelectorAll(".mission-snapshot-counts span")]
     .map((item) => item.textContent.replace(/\s+/g, " ").trim());
   assert.deepEqual(counts(), ["1 need attention", "1 can wait", "1 already enough"]);
@@ -211,15 +214,19 @@ test("the assistant snapshot groups needs by the shopping visit and the list exp
     null,
   );
   ui.nav("dashboard");
+  ui.get('.shopping-path [data-go="shop-setup"]').click();
   ui.fill("shoppingDate", addDays(todayISO(), 20), "#missionForm");
   ui.fill("budget", "10.50", "#missionForm");
   ui.submit("#missionForm");
   await ui.settled();
+  ui.nav("dashboard");
+  ui.get(".workspace-context > summary").click();
   assert.deepEqual(counts(), ["2 need attention", "0 can wait", "1 already enough"]);
   const after = await rawState(ui.factory);
   assert.equal(after.prefs.nextShoppingDate, addDays(todayISO(), 20));
   assert.equal(after.prefs.budget, 1050);
   assert.equal(after.mission.stage, "checking");
+  ui.get('.shopping-path [data-go="shop-setup"]').click();
   ui.get('[data-mission-action="prepare"]').click();
   await ui.settled();
   assert.ok((await rawState(ui.factory)).mission.plan.some((item) => item.categoryId === "bags"));
@@ -454,7 +461,7 @@ for (const kind of [
           ? "lookup"
           : kind === "plan preview"
             ? "shopping"
-            : "dashboard";
+            : "shop-setup";
     const draft = await mount(t, factory, "#" + route);
     let form, selector, expected;
     if (kind === "setup") {

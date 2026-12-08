@@ -29,91 +29,83 @@ function preparedShop(state) {
   return state;
 }
 
-test("the desktop workspace keeps conversation and the current task visible without saving", async (t) => {
+test("the home page leads to four manual steps without changing household records", async (t) => {
   const factory = new IDBFactory();
   const before = household();
   await rawState(factory, before);
   const ui = await mount(t, factory);
-  const assistant = ui.get("#workspaceAssistant");
-  const task = ui.get("#workspaceTask");
-  assert.ok(assistant.querySelector("#assistantForm"));
-  assert.ok(task.querySelector("#missionForm"));
-  assert.equal(assistant.hidden, false);
-  assert.equal(task.hidden, false);
-  ui.get('[data-workspace-tab="task"]').click();
-  assert.equal(assistant.hidden, false);
-  assert.equal(task.hidden, false);
-  assert.equal(ui.document.activeElement, task);
-  assert.equal(
-    ui.get('[data-workspace-tab="task"]').getAttribute("aria-selected"),
-    "true",
+  assert.ok(ui.get("#workspaceAssistant #assistantForm"));
+  assert.equal(ui.document.querySelector("#missionForm"), null);
+  assert.equal(ui.document.querySelector("#weeklyPlanForm"), null);
+  const steps = [
+    ["settings", "Household preferences", "#settingsForm"],
+    ["inventory", "Check your stock", ".quick-stock-card"],
+    ["shop-setup", "Plan this shop", "#missionForm"],
+    ["shopping", "Review & shop", ".plan-card"],
+  ];
+  assert.deepEqual(
+    [...ui.document.querySelectorAll(".shopping-path button[data-go]")].map(
+      (button) => [
+        button.dataset.go,
+        button.querySelector("strong").textContent,
+      ],
+    ),
+    steps.map(([page, label]) => [page, label]),
   );
-  assert.deepEqual(await rawState(factory), before);
+  for (const [page, , selector] of steps) {
+    ui.get(`.shopping-path [data-go="${page}"]`).click();
+    assert.equal(ui.window.location.hash, "#" + page);
+    assert.ok(ui.get(selector));
+    assert.deepEqual(await rawState(factory), before);
+    ui.nav("dashboard");
+  }
 });
 
-test("phone workspace tabs preserve both drafts and resize without rebuilding or writing data", async (t) => {
+test("an assistant answer focuses the manual path without hiding content or saving", async (t) => {
   const factory = new IDBFactory();
   const before = household();
   await rawState(factory, before);
-  let phone = true;
   const ui = await mount(t, factory, "#dashboard", (window) => {
     window.matchMedia = (query) => ({
-      matches: query === "(max-width: 850px)" && phone,
+      matches: query === "(max-width: 850px)",
       media: query,
     });
   });
   const assistant = ui.get("#workspaceAssistant");
   const task = ui.get("#workspaceTask");
   const question = ui.get("#assistantQuestion");
-  const missionForm = ui.get("#missionForm");
+  const route = ui.window.location.hash;
   assert.equal(assistant.hidden, false);
-  assert.equal(task.hidden, true);
-  ui.fill("question", "Please explain my budget", "#assistantForm");
-  ui.get('[data-workspace-tab="task"]').click();
-  assert.equal(assistant.hidden, true);
   assert.equal(task.hidden, false);
-  ui.fill("note", "Keep this shopping draft", "#missionForm");
-  ui.get('[data-workspace-tab="assistant"]').click();
+  ui.fill("question", "What should I buy this week?", "#assistantForm");
+  ui.get("[data-manual-start]").click();
+  assert.equal(ui.document.activeElement, task);
+  assert.equal(question.value, "What should I buy this week?");
+  assert.equal(ui.window.location.hash, route);
+  ui.window.dispatchEvent(new ui.window.Event("resize"));
   assert.equal(ui.get("#assistantQuestion"), question);
-  assert.equal(question.value, "Please explain my budget");
-  assert.equal(ui.get("#missionForm"), missionForm);
+  assert.equal(question.value, "What should I buy this week?");
+  ui.submit("#assistantForm");
+  const nextStep = [
+    ...ui.document.querySelectorAll("[data-assistant-action]"),
+  ].find((button) => button.textContent.trim() === "View the next step");
+  assert.ok(nextStep);
+  let scrollOptions;
+  task.scrollIntoView = (options) => {
+    scrollOptions = options;
+  };
+  nextStep.click();
+  assert.equal(ui.document.activeElement, task);
+  assert.equal(scrollOptions.block, "start");
+  assert.equal(scrollOptions.behavior, "auto");
+  assert.equal(ui.window.location.hash, route);
+  assert.equal(assistant.hidden, false);
+  assert.equal(task.hidden, false);
   assert.equal(
-    missionForm.elements.namedItem("note").value,
-    "Keep this shopping draft",
+    task.querySelectorAll(".shopping-path button[data-go]").length,
+    4,
   );
-
-  phone = false;
-  ui.window.dispatchEvent(new ui.window.Event("resize"));
-  assert.equal(assistant.hidden, false);
-  assert.equal(task.hidden, false);
-  assert.equal(ui.get("#assistantQuestion"), question);
-
-  phone = true;
-  ui.window.dispatchEvent(new ui.window.Event("resize"));
-  const tab = ui.get('[data-workspace-tab="assistant"]');
-  tab.dispatchEvent(
-    new ui.window.KeyboardEvent("keydown", {
-      key: "ArrowRight",
-      bubbles: true,
-    }),
-  );
-  assert.equal(task.hidden, false);
-  assert.equal(assistant.hidden, true);
-  assert.equal(ui.document.activeElement.dataset.workspaceTab, "task");
   assert.deepEqual(await rawState(factory), before);
-
-  ui.get('[data-workspace-tab="assistant"]').click();
-  // A successful task save brings its next step into the phone's active pane.
-  ui.get('[data-workspace-tab="task"]').click();
-  ui.submit("#missionForm");
-  await ui.settled();
-  assert.equal(ui.get("#workspaceTask").hidden, false);
-  assert.equal(ui.get("#workspaceAssistant").hidden, true);
-  assert.equal(
-    ui.get('[data-workspace-tab="task"]').getAttribute("aria-selected"),
-    "true",
-  );
-  assert.equal((await rawState(factory)).mission.stage, "checking");
 });
 
 test("a shopping task saves its date, budget and note and resumes after reopening", async (t) => {
@@ -121,12 +113,15 @@ test("a shopping task saves its date, budget and note and resumes after reopenin
   const before = household();
   await rawState(factory, before);
   const ui = await mount(t, factory);
+  ui.get('.shopping-path [data-go="shop-setup"]').click();
+  assert.equal(ui.window.location.hash, "#shop-setup");
   ui.fill("shoppingDate", addDays(todayISO(), 2), "#missionForm");
   ui.fill("budget", "18.50", "#missionForm");
   ui.fill("note", "<img src=x> Check bathroom first", "#missionForm");
   ui.submit("#missionForm");
   await ui.settled();
   const saved = await rawState(factory);
+  assert.equal(ui.window.location.hash, "#shop-setup");
   assert.equal(saved.mission.stage, "checking");
   assert.equal(saved.prefs.nextShoppingDate, addDays(todayISO(), 2));
   assert.equal(saved.prefs.budget, 1850);
@@ -135,7 +130,7 @@ test("a shopping task saves its date, budget and note and resumes after reopenin
   assert.deepEqual(saved.ledger, before.ledger);
   assert.equal(ui.document.querySelector(".workspace-context img"), null);
 
-  const reopened = await mount(t, factory);
+  const reopened = await mount(t, factory, "#shop-setup");
   assert.equal(reopened.document.querySelector("#missionForm"), null);
   assert.match(
     reopened.get(".workspace-context").textContent,
@@ -156,7 +151,7 @@ test("stock checks can be reviewed without a purchase and missing usage cannot b
   startMission(state);
   const factory = new IDBFactory();
   await rawState(factory, state);
-  const ui = await mount(t, factory);
+  const ui = await mount(t, factory, "#shop-setup");
   assert.ok(ui.get('[data-edit="toothpaste"]'));
   assert.equal(
     ui.document.querySelector('[data-mission-confirm="toothpaste"]'),
@@ -173,6 +168,7 @@ test("stock checks can be reviewed without a purchase and missing usage cannot b
     1,
   );
   ui.nav("dashboard");
+  ui.get('.shopping-path [data-go="shop-setup"]').click();
   ui.get('[data-mission-confirm="toothpaste"]').click();
   await ui.settled();
   const before = await rawState(factory);
@@ -253,7 +249,7 @@ test("a shopping list records a real purchase, resolves unbought items and produ
 test("an older tab keeps a new shopping form and cannot overwrite another tab's changes", async (t) => {
   const factory = new IDBFactory();
   await rawState(factory, household());
-  const draft = await mount(t, factory);
+  const draft = await mount(t, factory, "#shop-setup");
   const editor = await mount(t, factory, "#inventory");
   draft.fill("note", "Keep my draft", "#missionForm");
   const original = draft.get("#missionForm");
