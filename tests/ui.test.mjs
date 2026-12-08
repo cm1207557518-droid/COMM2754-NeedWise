@@ -82,7 +82,7 @@ test('inventory cancel and invalid negative values leave persisted state unchang
   assert.equal((await rawState(factory)).categories[0].stock, 35);
 });
 
-test('lookup explanations re-evaluate after inventory, preference and reset changes', async t => {
+test('lookup explanations re-evaluate after inventory and preference changes', async t => {
   const ui = await mount(t);
   ui.nav('lookup');
   ui.fill('barcode', 'DEMO-01', '#lookupForm');
@@ -105,11 +105,6 @@ test('lookup explanations re-evaluate after inventory, preference and reset chan
   assert.equal(saved.prefs.fragranceFree, true);
   ui.nav('lookup');
   assert.match(ui.get('#lookupResult').textContent, /Does not meet your fragrance-free/);
-  ui.nav('settings');
-  ui.get('#resetData').click();
-  await ui.settled();
-  ui.nav('lookup');
-  assert.match(ui.get('#lookupResult').textContent, /Potentially relevant/);
   assert.equal(ui.get('#lookupForm [name="barcode"]').value, 'DEMO-01');
 });
 
@@ -208,7 +203,7 @@ test('an aborted save retains form edits and previous committed data, and a retr
   assert.equal((await rawState(factory)).categories[0].stock, 12);
 });
 
-test('invalid saved data stays untouched until an explicit confirmed reset', async t => {
+test('invalid saved data stays untouched while the business form is disabled', async t => {
   const factory = new IDBFactory();
   const invalid = { corrupt: 'preserve this record' };
   await rawState(factory, invalid);
@@ -217,28 +212,19 @@ test('invalid saved data stays untouched until an explicit confirmed reset', asy
   assert.equal(ui.get('[data-edit="toothpaste"]').disabled, true);
   ui.nav('settings');
   assert.equal(ui.get('#settingsForm button[type="submit"]').disabled, true);
-  ui.window.confirm = () => false;
-  ui.get('#resetData').click();
+  assert.equal(ui.document.querySelector('#resetData'), null);
+  assert.equal(ui.document.querySelector('#clearData'), null);
   assert.deepEqual(await rawState(factory), invalid);
-  ui.window.confirm = () => true;
-  ui.get('#resetData').click();
-  await ui.settled();
-  assert.match(ui.status(), /Demo data reset/);
-  assert.equal(ui.get('#settingsForm button[type="submit"]').disabled, false);
-  assert.deepEqual(await rawState(factory), { ...initialState(), revision: 1 });
 });
 
-test('JSON and populated calendar exports work, while empty plans show feedback without a download', async t => {
+test('populated calendar exports work, while empty plans show feedback without a download', async t => {
   const ui = await mount(t, new IDBFactory(), '#settings');
-  ui.get('#exportData').click();
-  assert.equal(ui.downloads.length, 1);
-  assert.equal(ui.downloads[0].name, 'needwise-data.json');
-  assert.deepEqual(JSON.parse(await ui.downloads[0].blob.text()), initialState());
+  assert.equal(ui.document.querySelector('#exportData'), null);
   ui.nav('shopping');
   ui.get('#calendarExport').click();
-  assert.equal(ui.downloads.length, 2);
-  assert.equal(ui.downloads[1].name, 'needwise-shopping-plan.ics');
-  assert.match(await ui.downloads[1].blob.text(), /BEGIN:VEVENT/);
+  assert.equal(ui.downloads.length, 1);
+  assert.equal(ui.downloads[0].name, 'needwise-shopping-plan.ics');
+  assert.match(await ui.downloads[0].blob.text(), /BEGIN:VEVENT/);
   assert.match(ui.status(), /Import the file into your calendar/);
   ui.nav('settings');
   ui.fill('budget', 0, '#settingsForm');
@@ -247,7 +233,7 @@ test('JSON and populated calendar exports work, while empty plans show feedback 
   ui.nav('shopping');
   assert.equal(ui.document.querySelectorAll('[data-complete-task]').length, 0);
   ui.get('#calendarExport').click();
-  assert.equal(ui.downloads.length, 2);
+  assert.equal(ui.downloads.length, 1);
   assert.match(ui.status(), /no planned purchases to export/);
 });
 

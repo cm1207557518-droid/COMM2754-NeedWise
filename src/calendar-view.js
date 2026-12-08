@@ -7,7 +7,7 @@ import {
   todayISO,
 } from "./engine.js";
 import { catalogue, taskList } from "./household.js";
-import { escapeHtml, formatNumber, pageHeading } from "./ui.js";
+import { escapeHtml, formatNumber } from "./ui.js";
 import { taskActions, taskDialog } from "./shopping-view.js";
 // Future purchases remain a scenario until the user confirms they happened.
 function calendarAmount(category, state, date, includePlan, tasks, products) {
@@ -75,20 +75,19 @@ export function renderConsumptionCalendar(state, options) {
           products,
         )
       : null;
-  return /* HTML */ `${pageHeading(
-      "CONSUMPTION CALENDAR",
-      "See what is ahead.",
-      "A dated picture of your essentials, refill windows and shopping decisions.",
-    )}
+  return /* HTML */ `<section class="business-heading">
+      <h1>Refill calendar</h1>
+    </section>
     <section class="panel calendar-panel">
-      <div class="toolbar">
-        <div class="actions">
+      <div class="toolbar calendar-toolbar">
+        <div class="actions calendar-period">
           <button
-            class="secondary"
+            class="secondary calendar-arrow"
             data-calendar-step="-1"
             aria-label="Previous period"
+            title="Previous period"
           >
-            Previous
+            <span aria-hidden="true">←</span>
           </button>
           <h2>
             ${options.view === "month"
@@ -99,12 +98,14 @@ export function renderConsumptionCalendar(state, options) {
               : selected}
           </h2>
           <button
-            class="secondary"
+            class="secondary calendar-arrow"
             data-calendar-step="1"
             aria-label="Next period"
+            title="Next period"
           >
-            Next</button
-          ><button class="text-button" data-calendar-today>Today</button>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button class="text-button" data-calendar-today>Today</button>
         </div>
         <div class="segmented" aria-label="Calendar view">
           ${["day", "week", "month"]

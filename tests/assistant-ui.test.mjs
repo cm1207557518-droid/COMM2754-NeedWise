@@ -33,18 +33,18 @@ test("assistant is an honest read-only preview and safely retains a conversation
   assert.equal(ui.get("#assistantForm").hidden, false);
   assert.match(
     ui.get(".assistant-mode-note").textContent,
-    /Chat model not connected/,
+    /household settings, stock and budget/,
   );
   assert.match(
     ui.get(".assistant-support").textContent,
-    /Receipt photo OCR still uses a\s+real local model/,
+    /Open receipt reader/,
   );
   const question = "<img src=x onerror=alert(1)> What should I buy this week?";
   ask(ui, question);
   assert.equal(ui.get("#assistantQuestion").value, "");
   assert.match(
     ui.get(".assistant-answer-source").textContent,
-    /Local planning preview/,
+    /Household planning preview/,
   );
   assert.match(ui.get(".assistant-question").textContent, /<img src=x/);
   assert.equal(ui.document.querySelector("#assistantMessages img"), null);

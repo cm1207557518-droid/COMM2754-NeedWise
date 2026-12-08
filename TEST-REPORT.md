@@ -1,47 +1,44 @@
-# NeedWise v0.4.4 verification
+# NeedWise v0.4.5 verification
 
 Date: 8 December 2026
 
-This release tightens the space below reminders, keeps sidebar step labels on one line, and gives both homepage paths matching headings and labels. Assistant examples are in English. The inline conversation has a larger framed area, and Open conversation displays the same history in a native dialog. Closing it retains the unsent question; proposal actions still enter the existing review flow. The large welcome banner, numbered navigation, task workflow, barcode decoder and receipt OCR remain.
+This release removes promotional, implementation and data-management panels from the shopping flow. Brand and ingredient preferences now use catalogue-backed multi-choice dropdowns. The inventory count sits beside the actions, calendar navigation uses arrows, and due reminders can be dismissed without recording a purchase. The large welcome banner, four numbered setup steps, palette, barcode scanning and receipt OCR remain.
 
 ## Automated checks
 
-The production assets were rebuilt, then the final complete Node suite passed **185 tests with 0 failures**. The total includes 12 mission-model checks, 7 mission-interface checks, 10 assistant-model checks and 13 assistant-interface checks, alongside the retained forecasting, planning, capture, storage and barcode regression suite. Two new viewer cases check shared history, open/close/reopen, retained question drafts, budget review/cancel, escaping and conflict safety. Existing setup, navigation, atomic-save and capture checks remain. Test counts describe automated cases, not participants in a user study.
+The final production build and complete Node suite passed **194 tests with 0 failures**. Nine added cases cover catalogue-derived choices, user-added products, retained legacy values, option validation, actual exclusion matching, preference saving, reminder dismissal, changed reminder sets, calendar arrows and business-only page elements. Existing checks were updated for the removed controls and navigation; earlier test counts are not presented as current results.
 
 | Area | Checked behaviour |
 | --- | --- |
-| Shopping mission | Saved stages, reopening progress, up to three priority stock checks, missing usage blocked, changed stock checked again, edited lists explicitly reconfirmed, not-bought outcomes, completed summaries and starting another shop without deleting purchase history |
-| Actual purchases | Existing purchase events linked to the current mission; confirmed receipt purchases recognised; an old list cannot record the same category again through Confirm purchased; separate real purchases still supported |
-| Mission interface | Matching sidebar/homepage steps, exact current-page highlighting, tools separate from steps, four manual-page links without writes, read-only manual-path shortcuts that retain question drafts, date/budget/note saving, stock checks, review before shopping, purchase controls and conflict protection |
-| Planning and budgets | Date forecasts, three priorities, hard product exclusions, integer pack counts, visible unmet demand, preview/cancel/Undo, budget caps and recorded stock updates |
-| Storage | Database version 5 migration, validation, atomic revision checks, stale-tab conflicts, aborted writes, legacy version rejection and retained historical stock records |
-| Local capture | Barcode pixels decoded by the bundled decoder; camera/photo lifecycle cases; reviewed receipt parsing and all-or-nothing purchase saving |
-| Assistant preview | English examples, visible input, shared inline/full history, read-only conversation viewing with retained drafts, safe proposal review/cancel, editable setup, active-trip protection, escaping, no automatic purchase/model request and stale reply protection |
+| Preference choices | Options follow the merged active product catalogue; saved choices survive product removal; case variants do not duplicate; multiple values save; unchecked choices clear; unlisted submissions are rejected; exclusions reach the real recommendation filter |
+| Reminder display | Closing does not write household data or complete a purchase; the same date and task set stays hidden across navigation; a changed due set is shown again; calendar does not link to itself |
+| Calendar and stock | Named previous/next arrows change and restore periods without writes; compact stock count and capture actions remain; promotional, method and data-reset controls are absent |
+| Shopping mission | Four matching navigation steps, persisted stages, stock checks, missing usage protection, list review, actual purchases, unbought outcomes, completed summaries and restarting without deleting purchase history |
+| Planning and storage | Date forecasts, budget and hard exclusions, integer quantities, unmet demand, edit previews/cancel/Undo, database migration, atomic revision checks, stale-tab protection and aborted writes |
+| Assistant and capture | Shared conversation viewer, retained question drafts, review before saving, safe escaping and stale reply protection; real bundled barcode decoding, receipt-image OCR, reviewed receipt parsing and atomic purchase saving |
 
-The suite uses Node, JSDOM and fake-indexeddb. Browser-like DOM tests do not establish physical camera compatibility, photographed-receipt accuracy or real household prediction accuracy.
+The suite uses Node, JSDOM and fake-indexeddb. These cases do not establish physical camera compatibility, photographed-receipt accuracy or household prediction accuracy.
 
-## Native-browser checks completed for v0.4.4
+## Native-browser checks completed for v0.4.5
 
-A separate local origin with example household data was used, leaving the public website's saved household untouched.
+Checks used a separate local example household, leaving the public website's saved household untouched.
 
-- Measured matching path titles: both **24 px**, **30 px line height**, and weight **650**. Both path labels had the same green background, **10 px** text and **24 px** height.
-- Confirmed sidebar step labels on one line, including the active first step, with text remaining inside its button.
-- On the setup page, measured **12 px** between the reminder banner and the following navigation, replacing the accumulated margins and padding.
-- Confirmed the English placeholder and the English budget example in the conversation. The checked inline reply area was approximately **416 px** high.
-- Opened the full Conversation dialog: **1080 × 648 px** within the checked **720 px**-high desktop viewport. The same complete reply and proposal actions were displayed.
-- Entered an unsent question, opened/closed/reopened the dialog, and used **Esc**. The question remained. The viewer's budget action closed the viewer and opened the existing review dialog; cancelling retained the question draft. No Save action was used during this check.
-- At **390 × 844 px**, the dialog measured approximately **358 × 760 px**, and the page width was **375 px within a 390 px viewport**, without page-wide horizontal overflow. Sidebar step labels remained single-line, using a vertical arrangement on this narrow phone width. The temporary viewport override was reset after testing.
-- No browser JavaScript errors were recorded during these checked flows.
+- Desktop viewport: **1280 × 720 px**. Confirmed compact stock heading, count badge and action row; removed sidebar/footer and method entries were absent.
+- Dismissed the due banner, then navigated stock → calendar → preferences. The same reminder stayed hidden, including after saving a preference. Calendar had no redundant link to itself.
+- Opened the preferred-brand dropdown, selected **Everyday Home**, observed its immediate summary, saved preferences and confirmed the same selection after rendering.
+- Used calendar next and previous arrows and confirmed December 2026 → January 2027 → December 2026.
+- Phone viewport: **390 × 844 px**. Checked the stock action grid, preference dropdown and calendar period controls. The preference dropdown measured **301 px** wide inside the content; document width was **375 px**, within the viewport. No page-wide horizontal overflow was observed.
+- Calendar arrows also worked at the phone width. The temporary viewport override was reset after testing.
+- No JavaScript console errors were recorded during these flows.
 
-These checks cover the stated paths, not every combination of settings, device, accessibility tool or input. The v0.4.3 browser pass covered the numbered sidebar, routes, tools and large banner; v0.4.2 covered assisted setup review/cancel/save, manual-page navigation, stock confirmation and list preparation; v0.4.0 covered the complete mission lifecycle, actual purchase outcomes and receipt-reader entry. Earlier evidence remains in Git history and is not relabelled as fresh v0.4.4 verification. Physical-camera permission and photographed-receipt OCR were not repeated for this presentation release.
+This pass covers the stated paths. Physical-camera permissions and photographed-receipt OCR were not repeated for this interface release. Earlier evidence remains in Git history and is not relabelled as new verification.
 
-## Boundaries and remaining work
+## Boundaries
 
-- The conversation is a local rule/static demonstration. No language-model backend, cloud account, live retailer price lookup, cross-device household sharing or automatic order/payment is implemented.
-- Receipt OCR runs a real bundled local model; the resulting text and purchase rows still require review. Current capture records GBP totals. Product prices are synthetic examples or dated user-reviewed snapshots.
-- The mission stores the current or most recent trip. Starting the next trip replaces its task snapshot, while purchase and stock history remain. A historical trip-list interface is not implemented.
-- Recorded spend includes all purchases linked to the mission; the outcome table tracks the confirmed original list. Editing a current selection does not rewrite the original plan used for comparison.
-- In-app due checks run while the site is open. Calendar-app delivery and repeated `.ics` imports have not been verified here.
-- No physical-camera certification, real user study, measured saving, calibrated uncertainty, held-out forecast-error study or full accessibility audit is claimed.
-- Clearing browser site data removes local records. Database upgrades can require older tabs to close before continuing.
-- A passing build and an uploaded branch do not prove that GitHub Pages has finished deploying. The served version and assets are checked after publication.
+- Conversation replies use local rules and saved household facts. No language-model backend, live retailer prices, cloud account, cross-device sharing or automatic orders/payments are implemented.
+- Receipt OCR uses a real bundled local model. Recognition results require review. Product prices remain synthetic examples or dated user-reviewed snapshots.
+- Reminder dismissal is display state for the current app session and the current date/task set. Reloading starts a new session; changed tasks or a new date can produce another reminder. It never confirms a purchase.
+- The removed data panel does not clear records. The current interface does not expose JSON export, reset or full data deletion. Clearing browser site data can still remove local records.
+- The mission retains the current or most recent trip, while purchase and stock history remain. A historical trip-list interface is not implemented.
+- No measured savings, real user study, calibrated uncertainty, physical-camera certification or full accessibility audit is claimed.
+- A passing build does not prove GitHub Pages deployment. Publication is checked against the uploaded source tree and served versioned application assets after merge.

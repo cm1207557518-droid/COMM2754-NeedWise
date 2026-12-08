@@ -15,6 +15,7 @@ import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js";
 import { sameBarcode } from "./lookup-view.js";
 import { initialState, load, save, StorageConflictError } from "./storage.js";
 import { pageLabels, renderPage, renderLookupResult } from "./views.js";
+import { readPreferenceSelections } from "./preference-options.js";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -30,6 +31,7 @@ let experience = null;
 let assistant = null;
 let mission = null;
 let lastRenderedDate = todayISO();
+let dismissedReminderKey = "";
 const calendarOptions = {
   date: todayISO(),
   month: todayISO().slice(0, 7),
@@ -52,6 +54,13 @@ function escapeStatus(value) {
   const element = document.createElement("span");
   element.textContent = value;
   return element.innerHTML;
+}
+// Dismissing a reminder changes this session's display, never a purchase record.
+function reminderKey(reminders) {
+  return JSON.stringify([
+    todayISO(),
+    reminders.map((task) => [task.id, task.date, task.productId, task.count]).sort(),
+  ]);
 }
 // Saving one workspace form must keep unfinished entries in the other panel.
 function workspaceDrafts(submittedForm = "") {
@@ -155,8 +164,6 @@ function showStatus() {
         "openCapture",
       ].some((key) => key in button.dataset) ||
       [
-        "resetData",
-        "clearData",
         "planMode",
         "receiptRead",
         "receiptParse",
@@ -164,7 +171,7 @@ function showStatus() {
     button.disabled =
       button.hasAttribute("data-unavailable") ||
       savePending ||
-      (changesData && !storageReady && button.id !== "resetData") ||
+      (changesData && !storageReady) ||
       (conflictPending && changesData);
   });
   document
@@ -190,15 +197,20 @@ function showStatus() {
         Boolean(input.closest("[data-quick-fields][hidden]"));
     });
   const reminders = dueTasks(state);
-  if (reminders.length && storageReady && page !== "dashboard") {
+  if (
+    reminders.length &&
+    storageReady &&
+    page !== "dashboard" &&
+    reminderKey(reminders) !== dismissedReminderKey
+  ) {
     getElement("status").insertAdjacentHTML(
       "beforeend",
-      `<div class="due-banner"><span>${reminders.length} purchase${reminders.length === 1 ? "" : "s"} due. Check actual stock before buying.</span><button class="secondary" data-go="calendar">Review calendar</button></div>`,
+      `<div class="due-banner"><span>${reminders.length} purchase${reminders.length === 1 ? "" : "s"} due. Check actual stock before buying.</span><div class="due-actions">${page === "calendar" ? "" : '<button class="text-button" type="button" data-go="calendar">View calendar</button>'}<button class="dismiss-reminders" type="button" data-dismiss-reminders aria-label="Dismiss purchase reminders" title="Dismiss purchase reminders">×</button></div></div>`,
     );
   }
 }
 function render(animatePage = false) {
-  if (page === "assistant") page = "dashboard";
+  if (["assistant", "about", "lab"].includes(page)) page = "dashboard";
   if (!Object.hasOwn(pageLabels, page)) page = "dashboard";
   getElement("crumb").textContent = pageLabels[page];
   const content = getElement("content");
@@ -761,9 +773,7 @@ document.addEventListener("submit", (event) => {
       ecoWeight: weights[3],
       fragranceFree: data.has("fragranceFree"),
       ecoPackaging: data.has("ecoPackaging"),
-      preferredBrands: listInput(data, "preferredBrands"),
-      excludedBrands: listInput(data, "excludedBrands"),
-      excludedIngredients: listInput(data, "excludedIngredients"),
+      ...readPreferenceSelections(state, data),
     };
     void persist(next, "Preferences saved. All recommendations recalculated.");
   } catch (cause) {
@@ -780,6 +790,11 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (!button || button.disabled) return;
+  if (button.hasAttribute("data-dismiss-reminders")) {
+    dismissedReminderKey = reminderKey(dueTasks(state));
+    showStatus();
+    return;
+  }
   if (button.hasAttribute("data-reload-latest")) {
     void reloadLatestData();
     return;
@@ -800,14 +815,6 @@ document.addEventListener("click", (event) => {
   }
   if (button.id === "calendarExport") {
     calendar();
-    return;
-  }
-  if (button.id === "exportData") {
-    download(
-      "needwise-data.json",
-      JSON.stringify(state, null, 2),
-      "application/json",
-    );
     return;
   }
   if (button.id === "startScanner") {
@@ -876,11 +883,6 @@ document.addEventListener("click", (event) => {
       calendarOptions.month = calendarOptions.date.slice(0, 7);
     }
     render();
-    return;
-  }
-  if (button.id === "resetData" && !conflictPending) {
-    if (confirm("Reset all local NeedWise data to the demo household?"))
-      void persist(initialState(), "Demo data reset.", true);
     return;
   }
   if (!storageReady || conflictPending) return;
@@ -975,20 +977,6 @@ document.addEventListener("click", (event) => {
       void persist(next, "Routine change removed. Forecasts recalculated.");
       return;
     }
-    if (
-      button.id === "clearData" &&
-      confirm(
-        "Delete all household stock, products, history, preferences and plans from this browser?",
-      )
-    ) {
-      const empty = initialState();
-      empty.categories = [];
-      empty.customProducts = [];
-      empty.ledger = [];
-      empty.events = [];
-      empty.tasks = [];
-      void persist(empty, "Your local household data has been deleted.");
-    }
   } catch (cause) {
     showError(
       cause instanceof Error ? cause.message : "This change could not be made.",
@@ -1023,6 +1011,14 @@ document.addEventListener("change", (event) => {
     )
   )
     return;
+  const picker = event.target.closest(".preference-picker");
+  if (picker) {
+    const selected = [...picker.querySelectorAll("input:checked")].map(
+      (input) => input.value,
+    );
+    picker.querySelector("summary span[id$='Prompt']").textContent =
+      selected.join(", ") || "Choose from the list";
+  }
   if (event.target.id === "calendarCategory") {
     calendarOptions.categoryId = event.target.value;
     render();

@@ -20,7 +20,7 @@ test("weekly preview uses household facts and Chinese intent without mutating st
   const original = structuredClone(state);
   const answer = assistantReply(state, "这周需要买什么？", date);
   assert.equal(answer.kind, "weekly");
-  assert.equal(answer.source, "Local planning preview");
+  assert.equal(answer.source, "Household planning preview");
   assert.equal(answer.revision, 12);
   assert.ok(answer.facts.some((fact) => fact.value === date));
   assert.ok(
@@ -166,7 +166,7 @@ test("assisted setup uses saved defaults and remains a reviewed, nonmutating dra
   for (const question of ["Help me set up a shop", "帮我配置一次采买"]) {
     const answer = assistantReply(state, question, date);
     assert.equal(answer.kind, "setup");
-    assert.equal(answer.source, "Local planning preview");
+    assert.equal(answer.source, "Household planning preview");
     assert.deepEqual(answer.actions, [
       {
         label: "Review setup draft",
@@ -178,7 +178,7 @@ test("assisted setup uses saved defaults and remains a reviewed, nonmutating dra
     ]);
     assert.match(answer.summary, /saved shopping date/);
     assert.ok(
-      answer.reasons.some((reason) => /does not.*chat model/.test(reason)),
+      answer.reasons.some((reason) => /saved household settings/.test(reason)),
     );
     assert.deepEqual(state, original);
   }
