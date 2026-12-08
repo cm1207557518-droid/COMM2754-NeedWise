@@ -1,122 +1,106 @@
-# NeedWise · COMM2754 prototype v0.3.2
+# NeedWise v0.4.0 · 家庭采买 Agent
 
-NeedWise turns a household stock check into a small, explainable shopping decision: **what needs a refill this time, what can wait, and what is already enough**. It is written in ordinary JavaScript, HTML and CSS and runs in the browser. No household account, backend or paid AI key is needed.
+NeedWise 帮家庭完成一次采买：**先核对家里还剩什么，再确认清单，记录实际买到的东西，最后回看计划与结果。** 库存、预算和消耗预测是做决定的依据，用户始终负责核对和确认。
 
-[Open the website](https://cm1207557518-droid.github.io/COMM2754-NeedWise/) · [中文逐页使用说明](START-HERE-ZH.md) · [PRD V1.1](PRD-V1.1.md)
+[打开网页](https://cm1207557518-droid.github.io/COMM2754-NeedWise/) · [中文使用说明](START-HERE-ZH.md) · [产品需求](PRD-V1.1.md) · [检查范围](TEST-REPORT.md)
 
-The six starting essentials and 18 catalogue products, prices and discounts are synthetic. Your own stock, purchases and reviewed receipt products are stored separately in the current browser. The site does not fetch live retailer prices.
+v0.4.0 把首页与助手合并为四个主入口，并保存一次采买的核对、清单、进度和结果。全量 `npm test` 为 **174 项通过、0 项失败**。线上部署状态与实际浏览器／设备检查范围，分别以发布结果和 [TEST-REPORT.md](TEST-REPORT.md) 为准。
 
-## Current version: v0.3.2
+## 产品围绕一次采买工作
 
-The Algorithm lab retains its original two-rule comparison. The temporary three-strategy interactive experiment has been removed. The shopping-page spacing, assistant frontend and existing household-planning functions remain.
+用户不必把库存维护当成每天的任务。先登记三件常用品，用包装量和大约剩余比例建立资料；准备购物时核对旧余量，看看本次要补什么、哪些可以等、哪些已经足够。买完后确认实际购买，再看本次计划与实际有什么差别。
 
+采买任务流程为：**准备核对 → 清单确认 → 实际采买 → 完成复盘**，对应 `checking → ready → shopping → completed`。任务保存在 `state.mission`，包括最多三项优先核对、核对凭据、计划快照、进度、备注和完成日期，离开后可在本机继续。
 
-- **A clearer shopping page:** separate the three summary cards from the purchase cards below, align the toolbar and keep status labels at their natural height. The warm palette and existing plan controls remain.
-- **An AI assistant interface you can try:** use suggested questions or type in Chinese or English about this week's refills, a lower GBP budget, a purchase reason, or a supported travel/visitor scenario. The current **Local preview** uses the household's saved data and explicit planning rules; **Chat model not connected** makes its present scope visible.
-- **Reviewable next steps:** answers show the stock, budget, dates or forecast evidence behind them. Open a budget comparison before saving, prepare an editable routine scenario, or review an existing purchase. Sending a message changes no stock, budget or purchase record.
+先点 **Start this shop**，核对提示的用品，再明确接受当前估计。缺少正数日均用量不能跳过。点 **Prepare my list** 准备清单；在 ready 阶段改商品、数量或日期后，必须 **Confirm the updated list**，才能 **Start shopping**。
 
-The v0.3.0 foundation remains:
+购物时用 **Record purchased** 记实际购买，或选 **Not bought**；全部计划项处理后才能 **Finish this shop**。未买不加库存、不扣预算。**Start the next shop** 替换当前任务快照，保留全部购买／库存事件历史；目前没有历史任务列表。
 
-- **A useful starting point:** set up a few essentials using a pack size and a rough remaining proportion. The weekly home page groups decisions around the next shopping visit, with a quick date and budget check.
-- **Less inventory maintenance:** “I bought some”, “Running low” and “Check what is left” handle common updates. Precise editing, dated consumption records and stock history remain available under expandable details.
-- **Consequences before commitment:** changing a product, pack count, date, postponement or skipped purchase shows the current and proposed cost, demand coverage, extra stock and predicted shortage days. Cancel keeps the saved plan. The latest saved task edit offers Undo until another save invalidates it.
-- **Purchases without retyping every field:** camera/photo barcode decoding and an optional English/Simplified Chinese receipt OCR assistant run locally. Pasted receipt text also works. Review the selected rows, units, dates and GBP line totals before saving them together. Reviewed, evenly priced products can optionally be remembered as local catalogue options.
-- **Routine changes in fewer steps:** supported Chinese and English phrases prefill a dated travel/visitor scenario. This is a local rule shortcut, followed by review and **Add scenario**, rather than a language model conversation.
+这里的 Agent 指把家庭资料、计算和后续操作组织起来的任务助手。聊天目前是静态说明和本地规则演示，没有通用大语言模型、后端服务或自动下单能力。真实运行的 AI 是小票照片的 OCR 文字识别。
 
-The warm yellow, green, pink and blue layout uses illustrations, cards and grouped navigation across nine views. See the Chinese guide for each page's controls and a complete example.
+## 四个主入口
 
-## Nine views and their jobs
-
-| View | Main use |
+| 主入口 | 主要作用 |
 | --- | --- |
-| Your week | Set up the household; check the next shopping date and allowance; review “refill this shop / can wait / already enough” groups |
-| My inventory | Make a quick stock update; add an essential; open precise records and purchase/use/discard/correction history |
-| Shopping plan | Compare Lowest cost, Preference first and Minimal waste; inspect candidates; preview edits, postpone or skip; confirm an already-made purchase |
-| Consumption calendar | Select a day, week or month; compare recorded facts with forecasts and optional planned refills; inspect predicted shortage risk and tasks |
-| Product & receipt | Scan a code or photo; enter an unknown product manually; read a receipt photo or paste text, review rows, and record selected purchases |
-| AI assistant | Ask a supported planning question; inspect local evidence; review a budget or routine draft before applying it |
-| Algorithm lab | Compare NeedWise and promotion-first rules on the same saved inputs using spending, coverage, unnecessary purchases and excess stock |
-| Preferences | Set household rhythm, budgets, hard exclusions, soft preferences and weights; save routine changes; export or delete local data |
-| About & methodology | Read the purpose, calculation method, data sources and limitations |
+| Shopping assistant | 合并首页摘要与助手，展示当前任务、需要核对的事项和下一步 |
+| My household | 核对用品余量，记录购买、使用、丢弃或修正，查看历史 |
+| This shop | 确认和调整本次清单，记录实际采买，查看计划、实际及未买结果 |
+| Refill calendar | 查看日期、预计余量、计划补货和可能不足的时间 |
 
-## Records, predictions and budgets
+扫码、商品补录和小票识别作为任务内工具保留。算法比较与项目说明放在帮助／方法入口；家庭偏好与详细预算设置放在次级设置。暖黄、绿、粉、蓝配色和用品插画继续使用。
 
-A **recorded snapshot** is what was entered through a measurement or stock event. A rough proportion is explicitly labelled approximate. **Estimated today** subtracts predicted use since the snapshot date. Planned purchases affect a scenario until confirmed; they are not recorded stock. Predicted shortage days include partial shortages within the selected planning period and are not observed missed-use events.
+## 保留的规划与记录能力
 
-The **monthly budget limit** counts recorded purchase costs in that calendar month. The **remaining planning budget** is a separate allowance reduced by recorded purchases. Moving into a new month does not refill that allowance automatically. A purchase must fit both applicable limits. Purchases are saved with stock and budget changes together; invalid or conflicting edits do not partially update the household. Dates earlier than an essential's latest stock event are blocked to prevent an old receipt from rewriting a newer stock snapshot.
+- 三件用品快速设置、比例盘点和精确数量并存；比例明确标为近似值。
+- 根据日期、用量、备用量和旅行／访客情境预测需要；有足够库存时可以建议不买。
+- 先执行品牌、成分和无香等硬限制，再按费用、偏好或减少多余库存比较商品与包数。
+- 修改商品、数量、日期、推迟或跳过前，先显示费用、预计需求满足程度、多余库存和可能不足天数的变化；取消不保存。
+- 实际购买与库存、预算和历史一起更新；同一购买不能重复记账。最近一次计划修改的撤销在后续保存前有效，实际购买不属于该撤销。
+- 日历区分记录、预测和未完成计划；`.ics` 可下载后手动导入已有日历。网页关闭后没有后台推送。
 
-Hard brand, fragrance and ingredient exclusions are applied before ranking. Unknown ingredient or fragrance data cannot establish a match. Preference scores and `Match / Conflict / Unknown` labels are not allergy, medical or product-safety advice.
+## AI、扫码和小票
 
-## Where AI is used
-
-| Capability | What runs now | What the user can do |
+| 能力 | 当前基础 | 使用边界 |
 | --- | --- | --- |
-| Receipt image reading | A real local Tesseract OCR model recognises text; rules prepare purchase fields | Upload a receipt, correct the draft and confirm selected purchases |
-| AI assistant conversation | A local planning preview recognises supported questions and runs the existing forecast/optimisation rules; a chat model is not connected | Ask about weekly needs or reasons, compare a proposed GBP budget, or prepare a routine scenario |
-| Inventory forecasts and product ranking | Explicit usage, budget, filter and scoring calculations | Inspect the evidence and change the proposed plan |
-| General language-model dialogue | Not implemented | Unsupported requests receive supported examples rather than an invented answer |
+| 小票照片识别 | Tesseract.js 在本地识别英文／简体中文，再由规则整理购买行 | 文字、价格、日期和规格可能错误，需逐行核对后保存 |
+| 采买助手 | 支持问题和家庭资料驱动的本地规则／静态演示 | 没有连接通用聊天模型，不会自由理解各种问题或自动执行购买 |
+| 条码识别 | 摄像头、照片、手动输入；匹配本地目录 | 不查外部商品库，未知商品需要补录 |
+| 预测与清单计算 | 明确的日期、用量、预算和排序规则 | 不能说模型已经学会个人习惯，也不保证现实中不会缺货 |
 
-The assistant frontend prepares a complete question → evidence → draft → review flow. Its budget action compares the saved plan with the proposed allowance and mode before an explicit save; routine actions prefill Preferences and still require **Add scenario**. Merely asking a question never records a purchase or applies a recommendation. Responses use a saved household snapshot, so review current data again after another tab changes it.
+照片识别可以取消；模型加载失败时可粘贴或编辑文字继续。识别结果是草稿，用户选择要保存的行、补齐用品单位、每包装量、包数、GBP 行总价和日期，勾选核对声明后才保存。所有选中行先一起验证，一行无效就不部分写入。旧于用品最新库存事件的购买日期会被阻止。
 
-A future model service can replace the local reply provider while keeping these review steps. That backend, model connection and API endpoint are future work; no private API key belongs in browser code. The current prototype makes no model request or external price lookup.
+可选记住经过核对且能均分到每包价格的商品，供以后本地比较。价格附来源和日期，不是实时行情。图像在设备上处理，首次需从本站加载模型资源，没有云 OCR 或聊天模型请求。
 
-## Local recognition and privacy
+## 数据和预算
 
-The receipt assistant uses an actual **Tesseract.js OCR model**, with English and Simplified Chinese data hosted alongside the site. It recognises image text; a small parser then prepares candidate purchase lines. It can misread names, prices, dates and quantities. It neither queries an external catalogue nor supplies missing pack sizes as established facts. Unresolved fields need manual review, unrelated lines can be deselected, and a confirmation checkbox is required. All selected rows are validated on a draft and written once; one invalid row prevents the entire receipt save. The optional local-product checkbox remembers eligible reviewed unit prices, not live prices.
+示例包含六类用品、十八个虚构商品及价格。用户输入和审核的小票资料另存于当前浏览器。记录余量、粗略盘点、今日估计和未来预测需要分清：计划采购不会在确认前变成实际库存。
 
-Photo reading can be cancelled and stops when its page is left. If the model cannot load or a photo is unclear, paste or edit the text and continue manually. The language shortcut recognises explicit supported dates/durations and multipliers; ambiguous phrases require clarification in the form. Neither feature automatically saves household data.
+实际购买沿用购买账本：任务进行中、日期不早于任务开始日的购买自动关联当前任务。审核小票已记过的项目，不能再通过旧清单按钮重复确认；另外发生的真实购买仍可用普通购买或小票录入。开始采买时确认的计划保留用于与实际比较。
 
-Images are processed on the device, without a cloud OCR or LLM request. The first recognition loads model assets from this site's host. Barcode matching uses only the bundled and user-entered local catalogue. Camera access requires permission and HTTPS or a trusted localhost origin; image upload and manual entry are alternatives. No new app is needed.
+月度上限统计当月已记录支出；规划余额是另设的可用额度，购买也会减少它。跨月不会自动补充规划余额；实际购买同时受适用的月度上限和余额约束。任务的计划／实际对比不能把未买项一律算成节省。
 
-Records belong to this browser and device. JSON export is available; there is no JSON import interface or cross-device sync. Clearing browser site data removes local records. A stale tab keeps its editing draft and requires an explicit load of the latest data before another save; revision validation and the write happen in one IndexedDB transaction.
+数据库结构升级为 v5，旧资料迁移后 `mission` 可为空，不补造过去的采买任务。旧标签页不能用旧结构覆盖新数据。本地 IndexedDB 的版本核对与写入在同一事务内完成。旧标签页保留草稿，并要求明确加载最新资料，不能覆盖另一页的新记录。任务进度保存也要服从同一规则。
 
-## Run and develop
+提供 JSON 导出备份，没有导入界面或跨设备同步。清除站点数据可能删除家庭记录与任务进度。“已保存”不代表已上传云端。成分和无香资料未知时不能当作符合要求；匹配提示不是医疗、过敏或产品安全保证。
 
-The ready-to-serve site is in `docs/`. To open it locally without development dependencies:
+## 本地运行与开发
+
+项目使用普通 JavaScript、HTML 和 CSS，不需要注册家庭账号或付费 AI 密钥。发布目录为 `docs/`：
 
 ```bash
 python3 -m http.server 8000 --directory docs
 ```
 
-Visit `http://localhost:8000`. Serve over HTTP instead of opening the HTML file directly. For editing and verification, use Node.js 20 or later:
+打开 `http://localhost:8000`，不要直接双击 HTML。开发需要 Node.js 20 或以上：
 
 ```bash
 npm ci
 npm test
 ```
 
-The product’s JavaScript handles forecasts, candidate filtering, budget decisions, stock events, forms and version-checked saves. Functions use descriptive names, validated inputs and explicit state changes so the actual product behaviour can be explained and checked. HTML and CSS provide the structure and presentation.
+`npm run build` 检查普通 JavaScript 语法，并把源文件复制到 `docs/assets/`；没有 TypeScript 编译器或前端框架。`npm test` 运行构建与 Node 回归检查，JSDOM 和 fake-indexeddb 只用于开发。相机权限需要 HTTPS 或可信 localhost；自动检查不代表所有实体手机的摄像头和 OCR 速度均已验证。
 
-`npm run build` checks plain JavaScript syntax and copies source modules into `docs/assets/`, with a shared release version on module and stylesheet references. There is no TypeScript compiler or runtime framework. `npm test` runs the build and Node regression suite; JSDOM and fake-indexeddb are development-only tools. Tests of browser-like behaviour do not establish physical camera compatibility or phone OCR speed.
-
-| Source | Responsibility |
+| 源码 | 职责 |
 | --- | --- |
-| `src/app.js`, `src/experience.js` | Navigation, forms, recognition lifecycle, drafts, safe saves, previews and Undo |
-| `src/assistant.js`, `src/assistant-ui.js` | Supported local reply previews, evidence, conversation UI and reviewed draft actions |
-| `src/engine.js`, `src/planning.js` | Dated forecasts, filters, scores, budget optimisation, weekly grouping and task-impact calculations |
-| `src/household.js`, `src/quick-entry.js` | Stock events, purchase budgets, task lifecycle, setup and quick stock changes |
-| `src/storage.js` | Validation, migration and atomic IndexedDB revision checks |
-| `src/*-view.js`, `src/views.js`, `src/ui.js` | Page templates and shared display helpers |
-| `src/scanner.js`, `src/capture.js`, `src/calendar.js` | Local barcode decoding, receipt OCR/rule parsing and iCalendar export |
-| `src/data.js`, `src/format.js` | Synthetic catalogue and number/price formatting |
-| `build.mjs`, `tests/`, `docs/` | Build, regression checks and published assets |
+| `src/app.js`、`src/experience.js` | 导航、表单、预览、保存与识别任务生命周期 |
+| `src/assistant.js`、`src/assistant-ui.js` | 本地问题回复、证据与需核对的草稿 |
+| `src/engine.js`、`src/planning.js` | 用量预测、过滤、评分、预算组合与日期影响 |
+| `src/household.js`、`src/quick-entry.js` | 库存事件、购买预算、设置与快捷盘点 |
+| `src/storage.js` | 验证、旧数据迁移和原子版本检查 |
+| `src/mission.js`、`src/mission-view.js`、`src/mission-ui.js` | 四阶段任务、核对凭据、清单快照、实际账本汇总与交互保存 |
+| `src/scanner.js`、`src/capture.js`、`src/calendar.js` | 条码、小票 OCR／解析和日历导出 |
+| `build.mjs`、`tests/`、`docs/` | 构建、回归检查与发布文件 |
 
-Commit source changes together with regenerated `docs/assets/`. Keep the barcode and OCR assets with their licenses in `docs/vendor/`. Their runtime does not require a third-party CDN. Existing local records are migrated; a migration does not invent historical consumption observations.
+原 `src/weekly-view.js` 已删除，周决策计算仍在 `src/planning.js`。修改源文件后一起更新 `docs/assets/`，保留 `docs/vendor/` 的识别资源与许可证。旧数据迁移不能补造历史用量或已完成的采买任务。
 
-## Publication and scope
+## 发布、评价和课程写作
 
-GitHub Pages serves `main` → `/docs`. After publishing, check GitHub's deployment result and **Version 0.3.2** in **About & methodology**. A local build or uploaded file is not evidence that the public deployment has completed. Relative asset paths support the `/COMM2754-NeedWise/` project subpath.
+GitHub Pages 使用 `main` 分支的 `/docs`。发布后需要核对部署结果和项目说明中的实际版本；本地构建或上传文件不等于线上已更新。
 
-Due tasks are checked when opening or returning to the app and periodically while it stays visible. Closing the page stops those checks. `.ics` export downloads current purchase tasks for manual import into an existing calendar; that calendar controls reminders and repeat imports.
+原算法比较保留 NeedWise 与促销优先两种规则。促销基线按用品顺序，每类选一包能负担的高折扣商品；NeedWise 考虑库存与需要并比较组合。这只是规则对照，不能证明真实省钱。完整支出分析、外部商品／成分服务、实时价格、通用 LLM、PWA、跨设备同步和关页推送仍未实现。
 
-This is a coursework planning prototype. It does not order products, run closed-page push notifications, fetch external product/ingredient databases, provide PWA offline installation or use an LLM agent. The optimiser considers at most one product per essential and 100 packs per product. The Algorithm lab compares **two** rules: NeedWise and a promotion-first baseline, using the same household, catalogue and preferences. The baseline buys one affordable pack per category in inventory order; NeedWise considers stock and demand when comparing combinations. This is a controlled illustrative comparison, not evidence of retailer behaviour or real savings. Forecast confidence labels describe available observations rather than calibrated probability intervals.
+[TEST-REPORT.md](TEST-REPORT.md) 区分自动、浏览器与未做检查，v0.4.0 的 174 项自动检查不是用户试用数量。没有用户研究、长期节省金额或独立预测误差结果。课程报告需要说明产出、动机、设计、编程和批判性分析，并填写真实贡献与 AI 协助。
 
-[TEST-REPORT.md](TEST-REPORT.md) separates automated, interactive and unperformed checks. No user study, measured household saving or held-out forecast-error result is claimed. [PRD-V1.1.md](PRD-V1.1.md) retains the v0.3.0 requirements revision and unfinished P1/P2 work. The current assistant interface and spacing changes are described in this README and the usage guide. Add the course readings, personal reflection and required AI-assistance disclosure for your submission.
+[中文项目报告](report/REPORT-ZH.md) · [带同学讨论和写作的指南](report/WORKSHOP-ZH.md)
 
-Barcode recognition uses [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) / [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp); receipt recognition uses [Tesseract.js](https://github.com/naptha/tesseract.js). Local versions, provenance and licenses are in [docs/vendor/README.md](docs/vendor/README.md) and [docs/vendor/ocr/README.md](docs/vendor/ocr/README.md). The visual record is in [docs/images/README.md](docs/images/README.md). Source code and some visuals were developed with AI assistance.
-
-Release history remains available in Git. The repository keeps the current source, published site, tests, requirements and usage instructions.
-
-## 中文报告与讨论
-
-[中文项目报告草稿](report/REPORT-ZH.md) explains the product, programming and critical design choices. [带同学讨论和写作的指南](report/WORKSHOP-ZH.md) maps the supplied assessment examples to evidence and discussion tasks. These are editable working drafts; personal contributions, experiences and course-specific requirements need to be completed by the author.
+条码使用 [zxing-wasm](https://github.com/Sec-ant/zxing-wasm)／[ZXing-C++](https://github.com/zxing-cpp/zxing-cpp)，小票使用 [Tesseract.js](https://github.com/naptha/tesseract.js)。版本与许可证见 [vendor 说明](docs/vendor/README.md)、[OCR 说明](docs/vendor/ocr/README.md)，图像来源见 [图像说明](docs/images/README.md)。源码和部分视觉内容使用了 AI 协助。
