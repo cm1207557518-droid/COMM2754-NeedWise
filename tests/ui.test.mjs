@@ -32,8 +32,10 @@ test('inventory submission persists stock and usage after commit and survives a 
   assert.match(reloaded.get('tbody tr').textContent, /1\s+usage observations/);
 });
 
-test('an overview stock card opens the matching editor and saves a real update', async t => {
+test('the home stock entry reaches the matching editor and saves a visible update', async t => {
   const ui = await mount(t);
+  ui.get('.mission-household-snapshot [data-go="inventory"]').click();
+  assert.equal(ui.window.location.hash, '#inventory');
   ui.get('[data-edit="laundry"]').click();
   assert.equal(ui.window.location.hash, '#inventory');
   assert.equal(ui.get('#inventoryDialog').open, true);
@@ -43,7 +45,11 @@ test('an overview stock card opens the matching editor and saves a real update',
   await ui.settled();
   assert.equal((await rawState(ui.factory)).categories.find(item => item.id === 'laundry').stock, 180);
   ui.nav('dashboard');
-  assert.match(ui.get('.stock-card:nth-child(2)').textContent, /180/);
+  ui.get('.mission-household-snapshot [data-go="inventory"]').click();
+  const laundry = [...ui.document.querySelectorAll('.quick-stock-card')]
+    .find(card => card.querySelector('h2').textContent === 'Laundry detergent');
+  assert.ok(laundry);
+  assert.match(laundry.querySelector('.quick-stock-amount').textContent, /180\s+ml/);
 });
 
 test('preference sliders preview their value and only change saved recommendations after submission', async t => {

@@ -129,6 +129,7 @@ async function parseReceipt(ui, text) {
 test("cupboard setup can be cancelled, merges selected essentials, and replaces only after explicit confirmation", async (t) => {
   const ui = await householdUI(t);
   const before = await rawState(ui.factory);
+  ui.nav("inventory");
   ui.get("[data-setup-household]").click();
   assert.equal(ui.document.querySelectorAll("#setupDialog").length, 1);
   assert.equal(ui.get("#setupDialog").open, true);
@@ -193,27 +194,35 @@ test("cupboard setup can be cancelled, merges selected essentials, and replaces 
   );
 });
 
-test("weekly home groups needs by the shopping opportunity and gives an explicit reason to skip sufficient stock", async (t) => {
+test("the assistant snapshot groups needs by the shopping visit and the list explains sufficient stock", async (t) => {
   const ui = await householdUI(t);
-  assert.ok(ui.get('.weekly-group.urgent [data-quick-stock="soap"]'));
-  assert.ok(ui.get('.weekly-group.upcoming [data-quick-stock="bags"]'));
-  assert.match(ui.get(".weekly-group.enough").textContent, /Toilet paper/);
-  assert.match(
-    ui.get(".weekly-group.enough").textContent,
-    /Skip for now|Skip this purchase/,
-  );
+  const counts = () => [...ui.document.querySelectorAll(".mission-snapshot-counts span")]
+    .map((item) => item.textContent.replace(/\s+/g, " ").trim());
+  assert.deepEqual(counts(), ["1 need attention", "1 can wait", "1 already enough"]);
+  ui.nav("shopping");
+  const paper = [...ui.document.querySelectorAll(".plan-card")]
+    .find((card) => card.querySelector("h2").textContent === "Toilet paper");
+  assert.ok(paper);
+  assert.match(paper.textContent, /Enough for now/);
+  assert.match(paper.textContent, /Current stock covers the planning period and safety stock/);
+  assert.match(paper.textContent, /No purchase selected/);
   assert.equal(
-    ui.document.querySelector(".weekly-group.enough [data-edit-task]"),
+    paper.querySelector("[data-complete-task]"),
     null,
   );
-  ui.fill("nextShoppingDate", addDays(todayISO(), 20), "#weeklyPlanForm");
-  ui.fill("budget", "10.50", "#weeklyPlanForm");
-  ui.submit("#weeklyPlanForm");
+  ui.nav("dashboard");
+  ui.fill("shoppingDate", addDays(todayISO(), 20), "#missionForm");
+  ui.fill("budget", "10.50", "#missionForm");
+  ui.submit("#missionForm");
   await ui.settled();
-  assert.ok(ui.get('.weekly-group.urgent [data-quick-stock="bags"]'));
+  assert.deepEqual(counts(), ["2 need attention", "0 can wait", "1 already enough"]);
   const after = await rawState(ui.factory);
   assert.equal(after.prefs.nextShoppingDate, addDays(todayISO(), 20));
   assert.equal(after.prefs.budget, 1050);
+  assert.equal(after.mission.stage, "checking");
+  ui.get('[data-mission-action="prepare"]').click();
+  await ui.settled();
+  assert.ok((await rawState(ui.factory)).mission.plan.some((item) => item.categoryId === "bags"));
 });
 
 test("quick stock actions distinguish approximate stock from a measured recount and record an actual purchase once", async (t) => {
@@ -429,7 +438,7 @@ test("the local sentence shortcut drafts an editable routine and saves only afte
 for (const kind of [
   "setup",
   "quick stock",
-  "weekly plan",
+  "shopping task",
   "receipt",
   "receipt text",
   "plan preview",
@@ -439,7 +448,7 @@ for (const kind of [
     await rawState(factory, household());
     const editor = await mount(t, factory, "#inventory");
     const route =
-      kind === "quick stock"
+      ["setup", "quick stock"].includes(kind)
         ? "inventory"
         : ["receipt", "receipt text"].includes(kind)
           ? "lookup"
@@ -460,8 +469,8 @@ for (const kind of [
       selector = '[name="quantity"]';
       expected = "42";
       draft.fill("quantity", expected, form);
-    } else if (kind === "weekly plan") {
-      form = "#weeklyPlanForm";
+    } else if (kind === "shopping task") {
+      form = "#missionForm";
       selector = '[name="budget"]';
       expected = "12.34";
       draft.fill("budget", expected, form);

@@ -33,8 +33,8 @@ test("assistant is an honest read-only preview and safely retains a conversation
     /Chat model not connected/,
   );
   assert.match(
-    ui.get(".assistant-capabilities").textContent,
-    /AI model available/,
+    ui.get(".assistant-support").textContent,
+    /Receipt photo OCR still uses a\s+real local model/,
   );
   const question = "<img src=x onerror=alert(1)> What should I buy this week?";
   ask(ui, question);
@@ -122,7 +122,8 @@ test("a recommendation explanation opens an existing purchase preview without re
 test("the receipt capability opens the real local receipt reader without altering household records", async (t) => {
   const ui = await assistantUI(t);
   const before = await rawState(ui.factory);
-  ui.get("[data-assistant-receipt]").click();
+  ui.nav("shopping");
+  ui.get('[data-open-capture="receipt"]').click();
   assert.equal(ui.window.location.hash, "#lookup");
   assert.equal(ui.get("#receiptCapture").open, true);
   assert.ok(ui.get("#receiptRead"));

@@ -216,7 +216,16 @@ export async function mount(
       "save transaction completion",
     );
   const status = () => get("#status").textContent;
-  const nav = (page) => get(`nav [data-page="${page}"]`).click();
+  const nav = (page) => {
+    if (page === "assistant") page = "dashboard";
+    if (page === "lookup") {
+      get('[data-page="shopping"]').click();
+      get('[data-open-capture="barcode"]').click();
+    } else if (page === "lab") {
+      get('[data-page="about"]').click();
+      get('[data-go="lab"]').click();
+    } else get(`[data-page="${page}"]`).click();
+  };
   const focus = () => window.dispatchEvent(new window.Event("focus"));
   return {
     window,
