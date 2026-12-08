@@ -118,6 +118,8 @@ function selectSetupItems(ui, ids) {
 }
 
 async function parseReceipt(ui, text) {
+  if (!ui.get("#receiptDialog").open)
+    ui.get('[data-open-capture="receipt"]').click();
   ui.fill("receiptText", text, "#receiptTextForm");
   ui.submit("#receiptTextForm");
   await until(
@@ -482,6 +484,7 @@ for (const kind of [
       expected = "12.34";
       draft.fill("budget", expected, form);
     } else if (kind === "receipt text") {
+      draft.get('[data-open-capture="receipt"]').click();
       form = "#receiptTextForm";
       selector = '[name="receiptText"]';
       expected = "Hand wash 100 ml £1.00";

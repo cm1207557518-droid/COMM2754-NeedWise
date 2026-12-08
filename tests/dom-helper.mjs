@@ -217,9 +217,10 @@ export async function mount(
     );
   const status = () => get("#status").textContent;
   const nav = (page) => {
+    document.querySelector('dialog.capture-dialog[open] [data-close-capture]')?.click();
     if (page === "assistant") page = "dashboard";
     if (page === "lookup") {
-      get('[data-page="shopping"]').click();
+      get('[data-page="lookup"]').click();
       get('[data-open-capture="barcode"]').click();
     } else if (page === "lab") {
       get('[data-page="about"]').click();

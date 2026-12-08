@@ -263,8 +263,8 @@ test("the receipt capability opens the real local receipt reader without alterin
   const before = await rawState(ui.factory);
   ui.nav("shopping");
   ui.get('[data-open-capture="receipt"]').click();
-  assert.equal(ui.window.location.hash, "#lookup");
-  assert.equal(ui.get("#receiptCapture").open, true);
+  assert.equal(ui.window.location.hash, "#shopping");
+  assert.equal(ui.get("#receiptDialog").open, true);
   assert.ok(ui.get("#receiptRead"));
   assert.ok(ui.get("#receiptText"));
   assert.deepEqual(await rawState(ui.factory), before);

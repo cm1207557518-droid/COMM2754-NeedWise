@@ -65,6 +65,7 @@ test("product lookup pre-fills an actual purchase and saves its product, cost an
   const before = fixture();
   await rawState(factory, before);
   const ui = await mount(t, factory, "#lookup");
+  ui.get('[data-open-capture="barcode"]').click();
   ui.fill("barcode", "5901234123457", "#lookupForm");
   ui.submit("#lookupForm");
   ui.get('[data-record-product="local-soap"]').click();
@@ -88,6 +89,7 @@ test("unknown ingredients do not produce a positive lookup recommendation when e
   before.prefs.excludedIngredients = ["fragrance"];
   await rawState(factory, before);
   const ui = await mount(t, factory, "#lookup");
+  ui.get('[data-open-capture="barcode"]').click();
   ui.fill("barcode", "5901234123457", "#lookupForm");
   ui.submit("#lookupForm");
   assert.match(ui.get("#lookupResult").textContent, /Information is missing/);
@@ -108,6 +110,7 @@ test("UPC-A and its EAN-13 representation find the same local product; users can
   before.customProducts[0].barcode = "036000291452";
   await rawState(factory, before);
   const ui = await mount(t, factory, "#lookup");
+  ui.get('[data-open-capture="barcode"]').click();
   ui.fill("barcode", "0036000291452", "#lookupForm");
   ui.submit("#lookupForm");
   assert.match(ui.get("#lookupResult").textContent, /My local soap/);
@@ -365,6 +368,7 @@ test("unknown scanned text can become a reviewed local product without treating 
   const factory = new IDBFactory();
   await rawState(factory, fixture());
   const ui = await mount(t, factory, "#lookup");
+  ui.get('[data-open-capture="barcode"]').click();
   ui.fill("barcode", "4006381333931", "#lookupForm");
   ui.submit("#lookupForm");
   assert.match(
@@ -410,6 +414,7 @@ test("camera unavailable leaves manual and image entry available without writing
   const factory = new IDBFactory();
   await rawState(factory, fixture());
   const ui = await mount(t, factory, "#lookup");
+  ui.get('[data-open-capture="barcode"]').click();
   ui.get("#startScanner").click();
   await until(
     () => /unavailable|manual/i.test(ui.get("#scannerStatus").textContent),
