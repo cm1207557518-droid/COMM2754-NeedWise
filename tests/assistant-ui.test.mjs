@@ -60,7 +60,10 @@ test("assistant is an honest read-only preview and safely retains a conversation
     ui.get(".assistant-question").textContent,
     /What should I buy this week/,
   );
-  assert.equal(ui.document.querySelectorAll(".assistant-turn").length, 1);
+  assert.equal(
+    ui.document.querySelectorAll("#assistantMessages .assistant-turn").length,
+    1,
+  );
   assert.deepEqual(await rawState(ui.factory), before);
 });
 
@@ -101,7 +104,7 @@ test("setup drafts can be reviewed and cancelled without starting a shop", async
     ui.get("#assistantChatTitle").textContent,
     /Let the assistant help you set up/,
   );
-  ui.get('[data-assistant-prompt="帮我配置一次采买"]').click();
+  ui.get('[data-assistant-prompt="Help me set up a shop"]').click();
   action(ui, "Review setup draft").click();
   assert.equal(ui.get("#assistantSetupDialog").open, true);
   assert.equal(
@@ -307,5 +310,108 @@ test("another tab cannot overwrite a question draft or apply its old proposal", 
   action(draft, "Preview budget changes").click();
   draft.submit("#assistantForm");
   assert.equal(draft.get("#assistantBudgetDialog").open, false);
+  assert.deepEqual(await rawState(factory), committed);
+});
+
+test("the expanded conversation is one read-only history and preserves the input draft across reopening", async (t) => {
+  const ui = await assistantUI(t);
+  const before = await rawState(ui.factory);
+  assert.equal(ui.get("#assistantThread").hidden, true);
+  assert.match(ui.get("#assistantQuestion").placeholder, /^For example:/);
+  assert.equal(ui.get("#assistantConversationDialog").open, false);
+  ui.get('[data-assistant-prompt="Help me set up a shop"]').click();
+  assert.match(
+    ui.get("#assistantMessages .assistant-question").textContent,
+    /Help me set up a shop/,
+  );
+  ui.get(
+    '[data-assistant-prompt="I will be away next week for 7 days."]',
+  ).click();
+  assert.ok(action(ui, "Review routine in Preferences"));
+  assert.equal(ui.get("#assistantThread").hidden, false);
+  const originalRoute = ui.window.location.hash;
+  const draft = "Keep this question while I review the full conversation";
+  ui.fill("question", draft, "#assistantForm");
+  const history = ui.get("#assistantMessages").textContent;
+  ui.get("#assistantExpand").click();
+  assert.equal(ui.get("#assistantConversationDialog").open, true);
+  assert.equal(ui.get("#assistantFullMessages").textContent, history);
+  assert.equal(
+    ui.document.querySelector("#assistantConversationDialog textarea"),
+    null,
+  );
+  assert.equal(ui.get("#assistantQuestion").value, draft);
+  assert.deepEqual(await rawState(ui.factory), before);
+  ui.get("#assistantConversationClose").click();
+  assert.equal(ui.get("#assistantConversationDialog").open, false);
+  ui.get("#assistantExpand").click();
+  assert.equal(ui.get("#assistantFullMessages").textContent, history);
+  assert.equal(ui.get("#assistantQuestion").value, draft);
+  ui.get("#assistantConversationClose").click();
+  assert.deepEqual(await rawState(ui.factory), before);
+  ui.window.confirm = () => false;
+  ui.nav("inventory");
+  assert.equal(
+    ui.window.location.hash,
+    originalRoute,
+    "Closing the viewer must not clear the independent question draft",
+  );
+  assert.equal(ui.get("#assistantQuestion").value, draft);
+});
+
+test("expanded proposal actions still require review and stay safe after another saved change", async (t) => {
+  const factory = new IDBFactory();
+  const ui = await assistantUI(t, factory);
+  const before = await rawState(factory);
+  const hostile = "<img src=x onerror=alert(1)> My budget is £10";
+  ask(ui, hostile);
+  assert.equal(ui.document.querySelector("#assistantFullMessages img"), null);
+  assert.match(
+    ui.get("#assistantFullMessages .assistant-question").textContent,
+    /<img src=x/,
+  );
+  ui.get("#assistantExpand").click();
+  const proposal = ui.get("#assistantFullMessages [data-assistant-action]");
+  proposal.click();
+  assert.equal(ui.get("#assistantConversationDialog").open, false);
+  assert.equal(ui.get("#assistantBudgetDialog").open, true);
+  assert.deepEqual(await rawState(factory), before);
+  ui.get("#assistantBudgetCancel").click();
+  assert.equal(ui.get("#assistantBudgetDialog").open, false);
+  assert.deepEqual(await rawState(factory), before);
+
+  const editor = await mount(t, factory, "#inventory");
+  editor.get('[data-edit="toothpaste"]').click();
+  editor.fill("stock", "40");
+  editor.submit();
+  await editor.settled();
+  const committed = await rawState(factory);
+  ui.fill("question", "Retain this unsent question", "#assistantForm");
+  ui.focus();
+  await until(
+    () => /another (?:NeedWise )?tab/i.test(ui.status()),
+    "conversation conflict warning",
+  );
+  const status = ui.status();
+  ui.get("#assistantExpand").click();
+  assert.equal(
+    ui.get("#assistantConversationDialog").open,
+    true,
+    "A read-only conversation remains available during a storage conflict",
+  );
+  assert.equal(ui.status(), status);
+  assert.equal(
+    ui.get("#assistantFullMessages [data-assistant-action]").disabled,
+    true,
+  );
+  ui.get("#assistantFullMessages [data-assistant-action]").click();
+  assert.equal(ui.get("#assistantBudgetDialog").open, false);
+  assert.equal(
+    ui.get("#assistantQuestion").value,
+    "Retain this unsent question",
+  );
+  ui.get("#assistantConversationClose").click();
+  assert.equal(ui.get("#assistantConversationDialog").open, false);
+  assert.equal(ui.status(), status);
   assert.deepEqual(await rawState(factory), committed);
 });
