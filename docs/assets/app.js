@@ -1,5 +1,6 @@
 import { installExperience } from "./experience.js?v=0.3.1";
 import { installAssistant } from "./assistant-ui.js?v=0.3.1";
+import { installLab } from "./lab-view.js?v=0.3.1";
 import { buildTaskCalendar } from "./calendar.js?v=0.3.1";
 import { addDays, todayISO, money, totals } from "./engine.js?v=0.3.1";
 import {
@@ -459,6 +460,10 @@ assistant = installAssistant({
     error = isError;
     showStatus();
   },
+});
+installLab({
+  getState: () => state,
+  canUse: () => storageReady && !savePending && !conflictPending,
 });
 document.addEventListener("submit", (event) => {
   if (!(event.target instanceof HTMLFormElement)) return;
@@ -924,7 +929,8 @@ document.addEventListener("input", (event) => {
     )
   )
     return;
-  if (event.target.closest("form:not(#lookupForm)")) formDirty = true;
+  if (event.target.closest("form:not(#lookupForm):not(#labExperimentForm)"))
+    formDirty = true;
   if (
     event.target instanceof HTMLInputElement &&
     event.target.type === "range"
