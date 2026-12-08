@@ -1,5 +1,5 @@
-import { escapeHtml, field } from "./ui.js?v=0.4.3";
-import { todayISO } from "./engine.js?v=0.4.3";
+import { escapeHtml, field } from "./ui.js?v=0.4.4";
+import { todayISO } from "./engine.js?v=0.4.4";
 
 export function renderReceiptPanel(state) {
   return /* HTML */ `<details class="panel receipt-panel" id="receiptCapture">

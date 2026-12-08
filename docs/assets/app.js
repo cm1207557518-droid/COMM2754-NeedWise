@@ -1,8 +1,8 @@
-import { installExperience } from "./experience.js?v=0.4.3";
-import { installAssistant } from "./assistant-ui.js?v=0.4.3";
-import { installMission } from "./mission-ui.js?v=0.4.3";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.3";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.3";
+import { installExperience } from "./experience.js?v=0.4.4";
+import { installAssistant } from "./assistant-ui.js?v=0.4.4";
+import { installMission } from "./mission-ui.js?v=0.4.4";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.4";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.4";
 import {
   catalogue,
   currentPlan,
@@ -10,11 +10,11 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.4.3";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.3";
-import { sameBarcode } from "./lookup-view.js?v=0.4.3";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.3";
-import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.4.3";
+} from "./household.js?v=0.4.4";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.4";
+import { sameBarcode } from "./lookup-view.js?v=0.4.4";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.4";
+import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.4.4";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -112,7 +112,10 @@ function showStatus() {
       dialogStatus = document.createElement("div");
       dialogStatus.className = "dialog-status";
       dialogStatus.setAttribute("role", "status");
-      dialog.querySelector("h2")?.after(dialogStatus);
+      const heading =
+        dialog.querySelector(".assistant-conversation-head") ||
+        dialog.querySelector("h2");
+      heading?.after(dialogStatus);
     }
     dialogStatus.innerHTML = `<span>${escapeStatus(message)}</span>${reloadButton}`;
     dialogStatus.hidden = !message;
