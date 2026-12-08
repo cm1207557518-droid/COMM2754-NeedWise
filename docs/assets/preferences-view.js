@@ -1,7 +1,7 @@
-import { renderRoutineShortcut } from "./capture-view.js?v=0.4.5";
-import { normalisedWeights, todayISO } from "./engine.js?v=0.4.5";
-import { preferenceOptions } from "./preference-options.js?v=0.4.5";
-import { escapeHtml, pageHeading, field, modeOptions } from "./ui.js?v=0.4.5";
+import { renderRoutineShortcut } from "./capture-view.js?v=0.4.6";
+import { normalisedWeights, todayISO } from "./engine.js?v=0.4.6";
+import { preferenceOptions } from "./preference-options.js?v=0.4.6";
+import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.6";
 
 function choiceDropdown(label, name, values, selected) {
   return /* HTML */ `<div class="preference-field">
@@ -32,12 +32,7 @@ export function renderPreferences(state) {
     ["preferenceWeight", "Your preferences", prefs.preferenceWeight],
     ["ecoWeight", "Packaging evidence", prefs.ecoWeight || 0],
   ];
-  return /* HTML */ `${pageHeading(
-      "PREFERENCES",
-      "Household preferences",
-      "Set your budget, shopping routine and product preferences.",
-    )}
-    <section class="panel preferences-panel">
+  return /* HTML */ `<section class="panel preferences-panel">
       <form id="settingsForm">
         <fieldset>
           <legend>Your household rhythm</legend>

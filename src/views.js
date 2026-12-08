@@ -20,7 +20,7 @@ export const pageLabels = {
   settings: "Household preferences",
   about: "Shopping assistant",
 };
-function manualPageNavigation(page) {
+export function renderPageNavigation(page) {
   const steps = [
     ["settings", "Household preferences"],
     ["inventory", "Check your stock"],
@@ -64,7 +64,6 @@ export function renderPage(page, state, lookupId, calendarOptions) {
       content = renderMissionHome(state, renderAssistantSupport(state));
   }
   return (
-    manualPageNavigation(page) +
     content +
     (page === "inventory"
       ? ""

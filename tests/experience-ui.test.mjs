@@ -118,6 +118,8 @@ function selectSetupItems(ui, ids) {
 }
 
 async function parseReceipt(ui, text) {
+  if (!ui.get("#receiptDialog").open)
+    ui.get('[data-open-capture="receipt"]').click();
   ui.fill("receiptText", text, "#receiptTextForm");
   ui.submit("#receiptTextForm");
   await until(
@@ -234,7 +236,32 @@ test("the assistant snapshot groups needs by the shopping visit and the list exp
 
 test("quick stock actions distinguish approximate stock from a measured recount and record an actual purchase once", async (t) => {
   const ui = await householdUI(t, "inventory");
-  ui.get('[data-quick-stock="soap"][data-quick-kind="low"]').click();
+  const before = await rawState(ui.factory);
+  assert.equal(ui.document.querySelectorAll(".inventory-table").length, 1);
+  assert.equal(ui.document.querySelectorAll(".quick-stock-grid, .quick-stock-card").length, 0);
+  const rows = [...ui.document.querySelectorAll(".inventory-table [data-stock-row]")];
+  assert.equal(rows.length, before.categories.length);
+  for (const row of rows) {
+    const buttons = [...row.querySelectorAll("button")];
+    assert.equal(buttons.length, 1);
+    assert.equal(buttons[0].textContent.trim(), "Update");
+    assert.equal(buttons[0].dataset.quickStock, row.dataset.stockRow);
+    assert.equal(buttons[0].dataset.quickKind, "recount");
+  }
+  ui.get('[data-stock-row="soap"] [data-quick-stock]').click();
+  assert.equal(ui.get("#quickStockDialog").open, true);
+  assert.equal(ui.get('#quickStockForm [name="action"]').value, "recount");
+  assert.deepEqual(
+    [...ui.get('#quickStockForm [name="action"]').options].map((option) => option.value),
+    ["bought", "low", "recount"],
+  );
+  assert.match(ui.get("#quickStockSummary").textContent, /Hand wash/);
+  assert.match(ui.get("#quickStockSummary").textContent, /10\s+ml/);
+  assert.equal(ui.get("#quickStockDialog .quick-stock-advanced").open, false);
+  assert.equal(ui.get('#quickStockDialog [data-quick-edit]').dataset.edit, "soap");
+  ui.get('#quickStockDialog .dialog-close').click();
+  assert.deepEqual(await rawState(ui.factory), before);
+  ui.quick("soap", "low");
   ui.fill("packSize", 100, "#quickStockForm");
   ui.fill("remaining", 0.1, "#quickStockForm");
   ui.submit("#quickStockForm");
@@ -243,14 +270,14 @@ test("quick stock actions distinguish approximate stock from a measured recount 
   assert.equal(after.categories[0].stock, 10);
   assert.equal(after.categories[0].stockMethod, "estimated");
   assert.deepEqual(after.categories[0].observations, []);
-  ui.get('[data-quick-stock="soap"][data-quick-kind="recount"]').click();
+  ui.quick("soap", "recount");
   ui.fill("quantity", 7, "#quickStockForm");
   ui.submit("#quickStockForm");
   await ui.settled();
   after = await rawState(ui.factory);
   assert.equal(after.categories[0].stock, 7);
   assert.equal(after.categories[0].stockMethod, "measured");
-  ui.get('[data-quick-stock="soap"][data-quick-kind="purchase"]').click();
+  ui.quick("soap", "purchase");
   ui.fill("packSize", 100, "#quickStockForm");
   ui.fill("count", 1, "#quickStockForm");
   ui.fill("cost", "1.00", "#quickStockForm");
@@ -471,7 +498,7 @@ for (const kind of [
       expected = "12.34";
       draft.fill("budget", expected, form);
     } else if (kind === "quick stock") {
-      draft.get('[data-quick-stock="soap"][data-quick-kind="recount"]').click();
+      draft.quick("soap", "recount");
       form = "#quickStockForm";
       selector = '[name="quantity"]';
       expected = "42";
@@ -482,6 +509,7 @@ for (const kind of [
       expected = "12.34";
       draft.fill("budget", expected, form);
     } else if (kind === "receipt text") {
+      draft.get('[data-open-capture="receipt"]').click();
       form = "#receiptTextForm";
       selector = '[name="receiptText"]';
       expected = "Hand wash 100 ml £1.00";
@@ -501,7 +529,7 @@ for (const kind of [
       draft.fill("count", expected, form);
     }
     const original = draft.get(form);
-    editor.get('[data-edit="soap"]').click();
+    editor.edit("soap");
     editor.fill("stock", 12);
     editor.submit();
     await editor.settled();

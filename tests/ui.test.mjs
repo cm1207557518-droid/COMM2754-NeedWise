@@ -10,7 +10,7 @@ import { mount, rawState, until } from './dom-helper.mjs';
 test('inventory submission persists stock and usage after commit and survives a fresh page mount', async t => {
   const factory = new IDBFactory();
   const ui = await mount(t, factory, '#inventory');
-  ui.get('[data-edit="toothpaste"]').click();
+  ui.edit("toothpaste");
   assert.ok(ui.get('#inventoryDialog').open);
   assert.equal(ui.get('#inventoryForm [name="categoryId"]').value, 'toothpaste');
   assert.equal(ui.document.querySelector('#inventoryForm [name="id"]'), null);
@@ -36,7 +36,7 @@ test('the home stock entry reaches the matching editor and saves a visible updat
   const ui = await mount(t);
   ui.get('.shopping-path [data-go="inventory"]').click();
   assert.equal(ui.window.location.hash, '#inventory');
-  ui.get('[data-edit="laundry"]').click();
+  ui.edit("laundry");
   assert.equal(ui.window.location.hash, '#inventory');
   assert.equal(ui.get('#inventoryDialog').open, true);
   assert.equal(ui.get('#inventoryForm [name="categoryId"]').value, 'laundry');
@@ -46,10 +46,9 @@ test('the home stock entry reaches the matching editor and saves a visible updat
   assert.equal((await rawState(ui.factory)).categories.find(item => item.id === 'laundry').stock, 180);
   ui.nav('dashboard');
   ui.get('.shopping-path [data-go="inventory"]').click();
-  const laundry = [...ui.document.querySelectorAll('.quick-stock-card')]
-    .find(card => card.querySelector('h2').textContent === 'Laundry detergent');
-  assert.ok(laundry);
-  assert.match(laundry.querySelector('.quick-stock-amount').textContent, /180\s+ml/);
+  const laundry = ui.get('.inventory-table [data-stock-row="laundry"]');
+  assert.match(laundry.textContent, /Laundry detergent/);
+  assert.match(laundry.textContent, /180\s+ml/);
 });
 
 test('preference sliders preview their value and only change saved recommendations after submission', async t => {
@@ -68,12 +67,12 @@ test('inventory cancel and invalid negative values leave persisted state unchang
   const factory = new IDBFactory();
   await rawState(factory, initialState());
   const ui = await mount(t, factory, '#inventory');
-  ui.get('[data-edit="toothpaste"]').click();
+  ui.edit("toothpaste");
   ui.fill('stock', 7);
   ui.get('[data-close]').click();
   assert.equal(ui.get('#inventoryDialog').open, false);
   assert.equal((await rawState(factory)).categories[0].stock, 35);
-  ui.get('[data-edit="toothpaste"]').click();
+  ui.edit("toothpaste");
   ui.fill('stock', -1);
   ui.submit();
   assert.equal(ui.get('#inventoryForm [name="stock"]').validity.rangeUnderflow, true);
@@ -89,7 +88,7 @@ test('lookup explanations re-evaluate after inventory and preference changes', a
   ui.submit('#lookupForm');
   assert.match(ui.get('#lookupResult').textContent, /Potentially relevant/);
   ui.nav('inventory');
-  ui.get('[data-edit="toothpaste"]').click();
+  ui.edit("toothpaste");
   ui.fill('stock', 500);
   ui.submit();
   await ui.settled();
@@ -156,7 +155,7 @@ test('Saving remains visible until the IndexedDB transaction completes, not mere
     return request;
   };
   t.after(() => { holding = false; IDBObjectStore.prototype.put = originalPut; });
-  ui.get('[data-edit="toothpaste"]').click();
+  ui.edit("toothpaste");
   ui.fill('stock', 12);
   ui.submit();
   await until(() => putSucceeded, 'put request success');
@@ -185,7 +184,7 @@ test('an aborted save retains form edits and previous committed data, and a retr
     return request;
   };
   t.after(() => { IDBObjectStore.prototype.put = originalPut; });
-  ui.get('[data-edit="toothpaste"]').click();
+  ui.edit("toothpaste");
   ui.fill('stock', 12);
   ui.submit();
   await ui.settled();
@@ -209,7 +208,7 @@ test('invalid saved data stays untouched while the business form is disabled', a
   await rawState(factory, invalid);
   const ui = await mount(t, factory, '#inventory');
   assert.match(ui.status(), /could not be loaded.*review only/);
-  assert.equal(ui.get('[data-edit="toothpaste"]').disabled, true);
+  assert.equal(ui.get('[data-stock-row="toothpaste"] [data-quick-stock]').disabled, true);
   ui.nav('settings');
   assert.equal(ui.get('#settingsForm button[type="submit"]').disabled, true);
   assert.equal(ui.document.querySelector('#resetData'), null);
@@ -265,7 +264,7 @@ test('hash navigation during a pending save preserves the form and its draft aft
     IDBObjectStore.prototype.put = originalPut;
     try { pendingTransaction?.abort(); } catch { /* Already completed or aborted. */ }
   });
-  ui.get('[data-edit="toothpaste"]').click();
+  ui.edit("toothpaste");
   const originalForm = ui.get('#inventoryForm');
   ui.fill('stock', 99);
   ui.submit();

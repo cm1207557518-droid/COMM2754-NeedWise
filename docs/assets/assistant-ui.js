@@ -1,8 +1,8 @@
-import { assistantReply } from "./assistant.js?v=0.4.5";
-import { availableBudget, currentPlan } from "./household.js?v=0.4.5";
-import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.5";
-import { startMission } from "./mission.js?v=0.4.5";
-import { escapeHtml } from "./ui.js?v=0.4.5";
+import { assistantReply } from "./assistant.js?v=0.4.6";
+import { availableBudget, currentPlan } from "./household.js?v=0.4.6";
+import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.6";
+import { startMission } from "./mission.js?v=0.4.6";
+import { escapeHtml } from "./ui.js?v=0.4.6";
 
 const prompts = [
   ["Help me set up a shop", "Help me set up a shop"],
@@ -451,8 +451,7 @@ export function installAssistant(app) {
           "Conversation cleared from this session.";
         renderMessages();
       } else {
-        app.go("lookup");
-        if (get("receiptCapture")) get("receiptCapture").open = true;
+        app.openReceipt();
       }
     } catch (cause) {
       app.notify(cause.message || "Please ask again with more detail.", true);

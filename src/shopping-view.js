@@ -11,7 +11,6 @@ import {
   escapeHtml,
   formatNumber,
   categoryImage,
-  pageHeading,
   metricCard,
   modeOptions,
 } from "./ui.js";
@@ -82,12 +81,7 @@ export function renderShopping(state) {
   const tasks = taskList(state);
   const recording =
     state.mission?.stage === "shopping" || state.mission?.stage === "completed";
-  return /* HTML */ `${pageHeading(
-      "THIS SHOP",
-      "Your list, ready to take along.",
-      "Check what to buy, adjust a choice, and record what you actually brought home.",
-    )}
-    ${renderMissionShopping(state)}
+  return /* HTML */ `${renderMissionShopping(state)}
     ${recording
       ? '<details class="panel mission-other-suggestions"><summary>Other suggestions and detailed comparisons</summary>'
       : ""}

@@ -9,7 +9,7 @@ import { mount, rawState as savedState, until } from './dom-helper.mjs';
 async function mountPage(t, factory, page) {
   const ui = await mount(t, factory, '#'+page);
   return { ...ui, fill: ui.change, editStock: stock => {
-    ui.get('[data-edit="toothpaste"]').click();
+    ui.edit("toothpaste");
     ui.fill('stock', stock);
   } };
 }
@@ -104,7 +104,7 @@ test('an idle page loads the latest inventory when it regains focus', async t =>
     'the idle page inventory to refresh',
   );
   assert.equal(idlePage.get('#inventoryDialog').open, false);
-  idlePage.get('[data-edit="toothpaste"]').click();
+  idlePage.edit("toothpaste");
   assert.equal(idlePage.get('#inventoryForm [name="stock"]').value, '8');
   assert.equal(idlePage.get('#inventoryForm button[type="submit"]').disabled, false);
 });
@@ -148,7 +148,7 @@ for (const formType of ['stock record', 'shopping task', 'local product', 'routi
     let field;
     let expected;
     if (formType === 'stock record') {
-      draft.get('[data-record="toothpaste"]').click();
+      draft.record("toothpaste");
       form = '#recordForm'; field = 'quantity'; expected = '2';
       draft.fill(field, expected, form);
     } else if (formType === 'shopping task') {
@@ -164,7 +164,7 @@ for (const formType of ['stock record', 'shopping task', 'local product', 'routi
       draft.fill('multiplier', '1.5', form);
     }
     const originalForm = draft.get(form);
-    editor.get('[data-edit="toothpaste"]').click();
+    editor.edit("toothpaste");
     editor.fill('stock', 8);
     editor.submit();
     await editor.settled();

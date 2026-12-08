@@ -4,6 +4,7 @@ import {
   setupChoices,
   setupHousehold,
   quickStockChange,
+  renderQuickStockSummary,
 } from "./quick-entry.js";
 import { previewTaskChange, weeklyDecisions } from "./planning.js";
 import {
@@ -54,11 +55,17 @@ export function installExperience(app) {
     );
   }
 
-  function stop() {
+  function stopReading() {
+    if (readingReceipt && get("receiptStatus"))
+      get("receiptStatus").textContent = "Reading stopped. Your draft is still here; read the photo again to continue.";
     ocrController?.abort();
     ocrController = null;
     readingReceipt = false;
     stopReceiptRecognition();
+  }
+
+  function stop() {
+    stopReading();
     receiptRows = [];
   }
 
@@ -179,7 +186,13 @@ export function installExperience(app) {
     });
     get("quickStockUnits").textContent =
       `Amounts are in ${category.unit}. Last recorded: ${category.stock} ${category.unit} on ${category.stockDate || todayISO()}.`;
-    get("quickStockTitle").textContent = "Quick update · " + category.name;
+    get("quickStockTitle").textContent = "Update stock";
+    get("quickStockSummary").innerHTML = renderQuickStockSummary(category, state.prefs);
+    const dialog = get("quickStockDialog");
+    dialog.querySelector("[data-quick-edit]").dataset.edit = id;
+    dialog.querySelector("[data-quick-record]").dataset.record = id;
+    dialog.querySelector("[data-quick-delete]").dataset.deleteItem = id;
+    dialog.querySelector(".quick-stock-advanced").open = false;
     quickFields();
     app.openDialog("quickStockDialog");
   }
@@ -251,7 +264,7 @@ export function installExperience(app) {
       readingReceipt = false;
       prepareReceipt(value);
     } catch (cause) {
-      if (status.isConnected)
+      if (status.isConnected && !controller.signal.aborted)
         status.textContent = controller.signal.aborted
           ? "Reading cancelled. You can paste or edit the text manually."
           : cause.message || "Photo could not be read. Paste the text instead.";
@@ -621,6 +634,8 @@ export function installExperience(app) {
   return {
     openTask,
     openQuick,
+    stopReading,
+    updateWeeklyPreview,
     stop,
     hasDraft: () => readingReceipt || receiptRows.length > 0,
     saved: () => {

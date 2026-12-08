@@ -199,7 +199,7 @@ test("another tab cannot overwrite an edited assisted setup draft", async (t) =>
   draft.fill("budget", "12.50", "#assistantSetupForm");
   draft.fill("note", "Keep this unsaved note", "#assistantSetupForm");
   const form = draft.get("#assistantSetupForm");
-  editor.get('[data-edit="toothpaste"]').click();
+  editor.edit("toothpaste");
   editor.fill("stock", "40");
   editor.submit();
   await editor.settled();
@@ -263,8 +263,8 @@ test("the receipt capability opens the real local receipt reader without alterin
   const before = await rawState(ui.factory);
   ui.nav("shopping");
   ui.get('[data-open-capture="receipt"]').click();
-  assert.equal(ui.window.location.hash, "#lookup");
-  assert.equal(ui.get("#receiptCapture").open, true);
+  assert.equal(ui.window.location.hash, "#shopping");
+  assert.equal(ui.get("#receiptDialog").open, true);
   assert.ok(ui.get("#receiptRead"));
   assert.ok(ui.get("#receiptText"));
   assert.deepEqual(await rawState(ui.factory), before);
@@ -274,7 +274,7 @@ test("an unrelated saved stock update invalidates retained proposal actions", as
   const ui = await assistantUI(t);
   ask(ui, "Can I spend less?");
   ui.nav("inventory");
-  ui.get('[data-edit="toothpaste"]').click();
+  ui.edit("toothpaste");
   ui.fill("stock", "40");
   ui.submit();
   await ui.settled();
@@ -293,7 +293,7 @@ test("another tab cannot overwrite a question draft or apply its old proposal", 
   ask(draft, "My budget is £10");
   draft.fill("question", "请再解释一下这个预算", "#assistantForm");
   const originalForm = draft.get("#assistantForm");
-  editor.get('[data-edit="toothpaste"]').click();
+  editor.edit("toothpaste");
   editor.fill("stock", "40");
   editor.submit();
   await editor.settled();
@@ -381,7 +381,7 @@ test("expanded proposal actions still require review and stay safe after another
   assert.deepEqual(await rawState(factory), before);
 
   const editor = await mount(t, factory, "#inventory");
-  editor.get('[data-edit="toothpaste"]').click();
+  editor.edit("toothpaste");
   editor.fill("stock", "40");
   editor.submit();
   await editor.settled();

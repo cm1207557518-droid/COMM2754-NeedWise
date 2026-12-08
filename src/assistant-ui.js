@@ -451,8 +451,7 @@ export function installAssistant(app) {
           "Conversation cleared from this session.";
         renderMessages();
       } else {
-        app.go("lookup");
-        if (get("receiptCapture")) get("receiptCapture").open = true;
+        app.openReceipt();
       }
     } catch (cause) {
       app.notify(cause.message || "Please ask again with more detail.", true);

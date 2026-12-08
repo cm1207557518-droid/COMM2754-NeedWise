@@ -1,56 +1,31 @@
-import { escapeHtml, field } from "./ui.js?v=0.4.5";
-import { todayISO } from "./engine.js?v=0.4.5";
+import { escapeHtml, field } from "./ui.js?v=0.4.6";
+import { todayISO } from "./engine.js?v=0.4.6";
 
 export function renderReceiptPanel(state) {
-  return /* HTML */ `<details class="panel receipt-panel" id="receiptCapture">
-    <summary>Receipt assistant · add several purchases together</summary>
-    <p class="muted">
-      Read an English or Simplified Chinese receipt on this device, or paste its
-      text. Review every selected row before recording purchases. Prices are
-      entered in GBP.
-    </p>
-    <div class="formgrid">
-      <label class="file-label"
-        >Receipt photo<input id="receiptImage" type="file" accept="image/*"
-      /></label>
-      <div class="actions">
-        <button type="button" class="secondary" id="receiptRead">
-          Read photo locally</button
-        ><button type="button" class="text-button" id="receiptCancel">
-          Cancel reading
-        </button>
-      </div>
-    </div>
-    <p class="field-hint">
-      The first photo read loads a local OCR model. Clear, upright photos work
-      best. Photo reading can make mistakes; household records change only after
-      confirmation.
-    </p>
-    <p id="receiptStatus" role="status" aria-live="polite">
-      Ready for a photo or pasted text.
-    </p>
-    <form id="receiptTextForm">
-      <label
-        >Receipt text<textarea
-          name="receiptText"
-          id="receiptText"
-          rows="6"
-          maxlength="30000"
-          placeholder="2026-12-07&#10;Hand wash 250 ml £2.50&#10;2 x Toilet paper 4 rolls £4.40&#10;TOTAL £6.90"
-          required
-        ></textarea>
+  return /* HTML */ `<section class="receipt-panel" id="receiptCapture">
+    <p class="capture-intro">Add a clear receipt photo or paste its text. Check each purchase before saving.</p>
+    <div class="receipt-upload">
+      <label class="file-label">Receipt photo
+        <input id="receiptImage" type="file" accept="image/*" />
       </label>
       <div class="actions">
-        <button id="receiptParse" class="primary" type="submit">
-          Prepare rows for review
-        </button>
+        <button type="button" class="primary" id="receiptRead">Read receipt photo</button>
+        <button type="button" class="text-button" id="receiptCancel">Cancel reading</button>
       </div>
+      <p class="field-hint">Clear, upright photos work best. English and Simplified Chinese are supported.</p>
+    </div>
+    <p id="receiptStatus" class="field-hint" role="status" aria-live="polite">Ready for a photo or pasted text.</p>
+    <form id="receiptTextForm" class="receipt-text-entry">
+      <label>Receipt text
+        <textarea name="receiptText" id="receiptText" rows="5" maxlength="30000" placeholder="2026-12-07&#10;Hand wash 250 ml £2.50&#10;2 x Toilet paper 4 rolls £4.40&#10;TOTAL £6.90" required></textarea>
+      </label>
+      <button id="receiptParse" class="secondary" type="submit">Prepare rows for review</button>
     </form>
     <div id="receiptReview" aria-live="polite"></div>
     ${!state.categories.length
-      ? '<p class="notice">Add an essential in My inventory before linking a receipt item to stock.</p>'
+      ? '<p class="notice">Add an essential before linking a receipt item to stock.</p>'
       : ""}
-  </details>`;
+  </section>`;
 }
 
 export function renderReceiptReview(rows, state) {
