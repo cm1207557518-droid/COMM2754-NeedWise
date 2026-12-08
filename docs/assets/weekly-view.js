@@ -1,12 +1,12 @@
-import { money, predict, todayISO, addDays } from "./engine.js?v=0.3.1";
-import { weeklyDecisions } from "./planning.js?v=0.3.1";
+import { money, predict, todayISO, addDays } from "./engine.js?v=0.3.2";
+import { weeklyDecisions } from "./planning.js?v=0.3.2";
 import {
   categoryImage,
   escapeHtml,
   field,
   formatNumber,
   metricCard,
-} from "./ui.js?v=0.3.1";
+} from "./ui.js?v=0.3.2";
 
 function weeklyItem(item) {
   const { category, forecast, choice, task } = item;

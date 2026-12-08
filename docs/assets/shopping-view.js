@@ -1,11 +1,11 @@
-import { candidateDetails, money, totals } from "./engine.js?v=0.3.1";
+import { candidateDetails, money, totals } from "./engine.js?v=0.3.2";
 import {
   availableBudget,
   catalogue,
   currentPlan,
   taskList,
-} from "./household.js?v=0.3.1";
-import { unitPrice } from "./format.js?v=0.3.1";
+} from "./household.js?v=0.3.2";
+import { unitPrice } from "./format.js?v=0.3.2";
 import {
   escapeHtml,
   formatNumber,
@@ -13,7 +13,7 @@ import {
   pageHeading,
   metricCard,
   modeOptions,
-} from "./ui.js?v=0.3.1";
+} from "./ui.js?v=0.3.2";
 export function taskActions(task) {
   if (task.status === "completed") return '<span class="pill">Purchased</span>';
   if (task.status === "cancelled")

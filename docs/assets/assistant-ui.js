@@ -1,7 +1,7 @@
-import { assistantReply } from "./assistant.js?v=0.3.1";
-import { availableBudget, currentPlan } from "./household.js?v=0.3.1";
-import { money, totals } from "./engine.js?v=0.3.1";
-import { escapeHtml, pageHeading } from "./ui.js?v=0.3.1";
+import { assistantReply } from "./assistant.js?v=0.3.2";
+import { availableBudget, currentPlan } from "./household.js?v=0.3.2";
+import { money, totals } from "./engine.js?v=0.3.2";
+import { escapeHtml, pageHeading } from "./ui.js?v=0.3.2";
 
 const prompts = [
   ["Plan my week", "What should I buy this week?"],
