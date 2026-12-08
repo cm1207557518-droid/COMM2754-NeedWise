@@ -9,7 +9,7 @@
       content="Plan a thoughtful household shop from the stock you have, the things you need, and the budget you choose."
     />
     <title>NeedWise — a little planning, a lighter basket</title>
-    <link rel="stylesheet" href="./styles.css?v=0.3.2" />
+    <link rel="stylesheet" href="./styles.css?v=0.4.0" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -39,7 +39,7 @@
         </a>
         <nav aria-label="Main navigation">
           <div class="nav-group">
-            <div class="nav-group-label">PLAN YOUR HOUSEHOLD</div>
+            <div class="nav-group-label">YOUR SHOPPING ROUTINE</div>
             <button data-page="dashboard">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="3" width="7" height="7" rx="2" />
@@ -47,74 +47,47 @@
                 <rect x="3" y="14" width="7" height="7" rx="2" />
                 <rect x="14" y="14" width="7" height="7" rx="2" />
               </svg>
-              <span>Your week</span>
+              <span>Shopping assistant</span>
             </button>
             <button data-page="inventory">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7M12 11v10" />
               </svg>
-              <span>My inventory</span>
+              <span>My household</span>
             </button>
             <button data-page="shopping">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 8h18l-2 12H5L3 8Zm5 0 4-5 4 5M9 12v4m6-4v4" />
               </svg>
-              <span>Shopping plan</span>
+              <span>This shop</span>
             </button>
             <button data-page="calendar">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="16" rx="2" />
                 <path d="M7 3v4m10-4v4M3 11h18M7 15h2m6 0h2M7 18h2" />
               </svg>
-              <span>Consumption calendar</span>
-            </button>
-          </div>
-          <div class="nav-group">
-            <div class="nav-group-label">EXPLORE & UNDERSTAND</div>
-            <button data-page="assistant">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"
-                />
-              </svg>
-              <span>AI assistant</span>
-            </button>
-            <button data-page="lookup">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="10.5" cy="10.5" r="6.5" />
-                <path d="m16 16 5 5" />
-              </svg>
-              <span>Product &amp; receipt</span>
-            </button>
-            <button data-page="lab">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M8 3h8M10 3v6l-6 10a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3M7 15h10"
-                />
-              </svg>
-              <span>Algorithm lab</span>
-            </button>
-          </div>
-          <div class="nav-group">
-            <div class="nav-group-label">MAKE IT YOURS</div>
-            <button data-page="settings">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 6h16M4 12h16M4 18h16" />
-                <circle cx="9" cy="6" r="2" />
-                <circle cx="16" cy="12" r="2" />
-                <circle cx="8" cy="18" r="2" />
-              </svg>
-              <span>Preferences</span>
-            </button>
-            <button data-page="about">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 11v6M12 7h.01" />
-              </svg>
-              <span>About & methodology</span>
+              <span>Refill calendar</span>
             </button>
           </div>
         </nav>
+        <div class="nav-secondary" aria-label="Household settings and help">
+          <button data-page="settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+              <circle cx="9" cy="6" r="2" />
+              <circle cx="16" cy="12" r="2" />
+              <circle cx="8" cy="18" r="2" />
+            </svg>
+            <span>Household settings</span>
+          </button>
+          <button data-page="about">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v6M12 7h.01" />
+            </svg>
+            <span>Help &amp; methods</span>
+          </button>
+        </div>
         <div class="aside-note">
           <span class="leaf-symbol" aria-hidden="true">↗</span>
           <strong>Enough is a good thing.</strong>
@@ -143,11 +116,11 @@
           <p class="loading-message">Preparing your household plan…</p>
         </div>
         <footer class="page-footer">
-          <span>Made for a more thoughtful everyday.</span>
+          <span>A little help with the whole household shop.</span>
           <span>Demo & local products · Your choices come first</span>
         </footer>
       </main>
     </div>
-    <script type="module" src="./assets/app.js?v=0.3.2"></script>
+    <script type="module" src="./assets/app.js?v=0.4.0"></script>
   </body>
 </html>
