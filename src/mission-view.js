@@ -603,8 +603,8 @@ export function renderMissionHome(state, assistantSupport = "") {
       tabindex="-1"
       aria-labelledby="manualShoppingTitle"
     >
-      <div class="manual-shopping-heading">
-        <div class="eyebrow">PATH 2 · MANUAL SETUP</div>
+      <div class="manual-shopping-heading path-heading">
+        <span class="pill path-label">PATH 2 · MANUAL SETUP</span>
         <h2 id="manualShoppingTitle">Prefer to set it up yourself?</h2>
         <p>Follow these steps. The highlighted step is where to go next.</p>
       </div>

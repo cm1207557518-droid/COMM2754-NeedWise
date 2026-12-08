@@ -1,22 +1,22 @@
-import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.3";
-import { catalogue, recordStock, taskList } from "./household.js?v=0.4.3";
+import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.4";
+import { catalogue, recordStock, taskList } from "./household.js?v=0.4.4";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
-} from "./quick-entry.js?v=0.4.3";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.3";
+} from "./quick-entry.js?v=0.4.4";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.4";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.3";
+} from "./decision-view.js?v=0.4.4";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.3";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.3";
+} from "./capture.js?v=0.4.4";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.4";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {

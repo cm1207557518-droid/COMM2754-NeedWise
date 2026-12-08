@@ -1,13 +1,13 @@
-import { addDays, money, todayISO } from "./engine.js?v=0.4.3";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.4";
 import {
   availableBudget,
   catalogue,
   nextShoppingDate,
   taskList,
-} from "./household.js?v=0.4.3";
-import { missionSummary } from "./mission.js?v=0.4.3";
-import { weeklyDecisions } from "./planning.js?v=0.4.3";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.3";
+} from "./household.js?v=0.4.4";
+import { missionSummary } from "./mission.js?v=0.4.4";
+import { weeklyDecisions } from "./planning.js?v=0.4.4";
+import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.4";
 
 const stages = [
   ["checking", "Check what is left"],
@@ -603,8 +603,8 @@ export function renderMissionHome(state, assistantSupport = "") {
       tabindex="-1"
       aria-labelledby="manualShoppingTitle"
     >
-      <div class="manual-shopping-heading">
-        <div class="eyebrow">PATH 2 · MANUAL SETUP</div>
+      <div class="manual-shopping-heading path-heading">
+        <span class="pill path-label">PATH 2 · MANUAL SETUP</span>
         <h2 id="manualShoppingTitle">Prefer to set it up yourself?</h2>
         <p>Follow these steps. The highlighted step is where to go next.</p>
       </div>

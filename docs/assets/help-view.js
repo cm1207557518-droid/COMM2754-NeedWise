@@ -6,7 +6,7 @@ const guides = {
   ],
   dashboard: [
     "Shopping assistant",
-    "Choose one of two routes. At the top, use Help me set up a shop to prepare an editable assistant draft. Review the date and budget before saving; the assistant uses local rules and has no connected chat model.",
+    "Choose one of two routes. Use Help me set up a shop to prepare an editable assistant draft, then review before saving. Open conversation shows the complete history in a larger window; Close or Esc returns without losing your question draft. The assistant uses local rules and has no connected chat model.",
     "Or follow the numbered manual path below: household preferences, stock, this shop, then shopping. The sidebar uses the same four numbered steps. Each opens its detailed page; Back to setup steps returns here and Next opens the following page. The calendar, product and receipt reader, and methods are in Tools & help.",
   ],
   "shop-setup": [

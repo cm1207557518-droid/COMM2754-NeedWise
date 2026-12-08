@@ -5,11 +5,11 @@ import { startMission } from "./mission.js";
 import { escapeHtml } from "./ui.js";
 
 const prompts = [
-  ["Help me set up a shop", "帮我配置一次采买"],
+  ["Help me set up a shop", "Help me set up a shop"],
   ["What needs buying?", "What should I buy this week?"],
   ["Keep it under £10", "I only have £10 for this shop."],
   ["Why this product?", "Why should I buy laundry detergent?"],
-  ["Plan around travel", "下周出差7天"],
+  ["Plan around travel", "I will be away next week for 7 days."],
 ];
 
 function renderConversation() {
@@ -18,9 +18,11 @@ function renderConversation() {
     aria-labelledby="assistantChatTitle"
   >
     <div class="assistant-chat-head">
-      <div>
-        <span class="pill">PATH 1 · ASSISTED SETUP</span>
-        <h2 id="assistantChatTitle">Let the assistant help you set up</h2>
+      <div class="path-heading">
+        <span class="pill path-label">PATH 1 · ASSISTED SETUP</span>
+        <h2 id="assistantChatTitle">
+          Let the assistant help you set up
+        </h2>
       </div>
       <button class="text-button" id="assistantClear" type="button">
         Clear
@@ -41,7 +43,7 @@ function renderConversation() {
         rows="2"
         maxlength="500"
         required
-        placeholder="例如：帮我配置一次采买。也可以问这周需要买什么。"
+        placeholder="For example: Help me set up a shop, or tell me what needs buying this week."
       ></textarea>
       <div class="assistant-composer-foot">
         <span class="field-hint">Review a suggestion before saving.</span
@@ -59,13 +61,32 @@ function renderConversation() {
         .join("")}
     </div>
     <p id="assistantStatus" class="field-hint" role="status"></p>
-    <div
-      id="assistantMessages"
-      class="assistant-messages"
-      role="log"
-      aria-live="polite"
-      aria-relevant="additions"
-    ></div>
+    <section
+      id="assistantThread"
+      class="assistant-thread"
+      aria-labelledby="assistantThreadTitle"
+      hidden
+    >
+      <div class="assistant-thread-head">
+        <h3 id="assistantThreadTitle">Conversation</h3>
+        <button
+          class="text-button"
+          type="button"
+          id="assistantExpand"
+          aria-haspopup="dialog"
+          aria-controls="assistantConversationDialog"
+        >
+          Open conversation
+        </button>
+      </div>
+      <div
+        id="assistantMessages"
+        class="assistant-messages"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+      ></div>
+    </section>
     <p class="assistant-ocr-note field-hint">
       Receipt photo OCR still uses a real local model.
       <button class="text-button" type="button" data-assistant-receipt>
@@ -73,6 +94,22 @@ function renderConversation() {
       </button>
     </p>
   </section>`;
+}
+
+function renderConversationDialog() {
+  return /* HTML */ `<dialog
+    id="assistantConversationDialog"
+    class="assistant-conversation-dialog"
+    aria-labelledby="assistantConversationTitle"
+  >
+    <div class="assistant-conversation-head">
+      <h2 id="assistantConversationTitle">Conversation</h2>
+      <button class="secondary" type="button" id="assistantConversationClose">
+        Close
+      </button>
+    </div>
+    <div id="assistantFullMessages" class="assistant-full-messages"></div>
+  </dialog>`;
 }
 
 function renderBudgetDialog() {
@@ -160,7 +197,7 @@ function renderSetupDialog() {
 
 // Conversation and the current task are shown together in the home workspace.
 export function renderAssistantSupport() {
-  return `<div class="assistant-support assistant-workspace">${renderConversation()}</div>${renderBudgetDialog()}${renderSetupDialog()}`;
+  return `<div class="assistant-support assistant-workspace">${renderConversation()}</div>${renderConversationDialog()}${renderBudgetDialog()}${renderSetupDialog()}`;
 }
 
 // This is a front-end preview, not a language-model client. Only reviewed
@@ -174,7 +211,8 @@ export function installAssistant(app) {
   function renderMessages() {
     const container = get("assistantMessages");
     if (!container) return;
-    container.innerHTML = messages.length
+    get("assistantThread").hidden = messages.length === 0;
+    const history = messages.length
       ? messages
           .map((message, index) => {
             const reply = message.reply;
@@ -188,6 +226,8 @@ export function installAssistant(app) {
           })
           .join("")
       : "";
+    container.innerHTML = history;
+    get("assistantFullMessages").innerHTML = history;
   }
 
   function ask(question) {
@@ -368,11 +408,25 @@ export function installAssistant(app) {
       !("assistantPrompt" in button.dataset) &&
       !("assistantAction" in button.dataset) &&
       !button.hasAttribute("data-assistant-receipt") &&
-      !["assistantClear", "assistantBudgetCancel"].includes(button.id)
+      ![
+        "assistantClear",
+        "assistantBudgetCancel",
+        "assistantExpand",
+        "assistantConversationClose",
+      ].includes(button.id)
     )
       return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (button.id === "assistantExpand") {
+      const viewer = get("assistantConversationDialog");
+      if (!viewer.open) viewer.showModal();
+      return;
+    }
+    if (button.id === "assistantConversationClose") {
+      get("assistantConversationDialog").close();
+      return;
+    }
     if (!app.canSave()) return;
     try {
       if (button.dataset.assistantPrompt) {
@@ -382,8 +436,11 @@ export function installAssistant(app) {
           .split(":")
           .map(Number);
         const reply = messages[index]?.reply;
-        if (reply?.actions[actionIndex])
+        if (reply?.actions[actionIndex]) {
+          if (button.closest("#assistantConversationDialog"))
+            get("assistantConversationDialog").close();
           followAction(reply.actions[actionIndex], reply.revision);
+        }
       } else if (button.id === "assistantBudgetCancel") {
         budgetDraft = null;
         get("assistantBudgetDialog").close();
