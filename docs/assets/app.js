@@ -1,6 +1,7 @@
-import { installExperience } from "./experience.js?v=0.3.0";
-import { buildTaskCalendar } from "./calendar.js?v=0.3.0";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.3.0";
+import { installExperience } from "./experience.js?v=0.3.1";
+import { installAssistant } from "./assistant-ui.js?v=0.3.1";
+import { buildTaskCalendar } from "./calendar.js?v=0.3.1";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.3.1";
 import {
   catalogue,
   currentPlan,
@@ -8,11 +9,11 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.3.0";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.3.0";
-import { sameBarcode } from "./lookup-view.js?v=0.3.0";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.3.0";
-import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.3.0";
+} from "./household.js?v=0.3.1";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.3.1";
+import { sameBarcode } from "./lookup-view.js?v=0.3.1";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.3.1";
+import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.3.1";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -25,6 +26,7 @@ let conflictPending = false;
 let formDirty = false;
 let refreshPending = false;
 let experience = null;
+let assistant = null;
 let lastRenderedDate = todayISO();
 const calendarOptions = {
   date: todayISO(),
@@ -49,14 +51,12 @@ function escapeStatus(value) {
   element.textContent = value;
   return element.innerHTML;
 }
-function plan() {
-  return currentPlan(state);
-}
 function hasOpenEditor() {
   return (
     Boolean(document.querySelector("dialog[open]")) ||
     formDirty ||
-    Boolean(experience?.hasDraft())
+    Boolean(experience?.hasDraft()) ||
+    Boolean(assistant?.hasDraft())
   );
 }
 function markConflict() {
@@ -93,7 +93,7 @@ function showStatus() {
   });
   getElement("content").setAttribute("aria-busy", String(savePending));
   const dataForms =
-    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #weeklyPlanForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm";
+    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #weeklyPlanForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm";
   document.querySelectorAll("button").forEach((button) => {
     const changesData =
       Boolean(button.closest(dataForms)) ||
@@ -113,6 +113,9 @@ function showStatus() {
         "quickStock",
         "setupHousehold",
         "undoPlan",
+        "assistantAction",
+        "assistantPrompt",
+        "assistantReceipt",
       ].some((key) => key in button.dataset) ||
       [
         "resetData",
@@ -164,6 +167,7 @@ function render(animatePage = false) {
   stopScanner();
   experience?.stop();
   content.innerHTML = renderPage(page, state, lookupId, calendarOptions);
+  assistant?.render();
   lastRenderedDate = todayISO();
   formDirty = false;
   document.querySelectorAll("nav button[data-page]").forEach((button) => {
@@ -296,13 +300,6 @@ async function reloadLatestData() {
       "The latest data could not be loaded. Your saved data and form entries have not been changed. Please try again.";
     showStatus();
   }
-}
-function recordEvent(next, text) {
-  next.events.unshift({
-    date: new Date().toLocaleDateString("en-GB"),
-    message: text,
-  });
-  next.events = next.events.slice(0, 200);
 }
 function download(name, content, type) {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -441,6 +438,26 @@ experience = installExperience({
     calendarOptions.date = date;
     calendarOptions.month = date.slice(0, 7);
     go("calendar");
+  },
+});
+assistant = installAssistant({
+  getState: () => state,
+  canSave: () => storageReady && !savePending && !conflictPending,
+  persist,
+  go,
+  openDialog,
+  openTask: (id) => experience.openTask(id),
+  setFormValues,
+  markDirty: () => {
+    formDirty = true;
+  },
+  clearDraft: () => {
+    formDirty = false;
+  },
+  notify: (text, isError = false) => {
+    message = text;
+    error = isError;
+    showStatus();
   },
 });
 document.addEventListener("submit", (event) => {

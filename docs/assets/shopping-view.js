@@ -1,11 +1,11 @@
-import { candidateDetails, money, totals } from "./engine.js?v=0.3.0";
+import { candidateDetails, money, totals } from "./engine.js?v=0.3.1";
 import {
   availableBudget,
   catalogue,
   currentPlan,
   taskList,
-} from "./household.js?v=0.3.0";
-import { unitPrice } from "./format.js?v=0.3.0";
+} from "./household.js?v=0.3.1";
+import { unitPrice } from "./format.js?v=0.3.1";
 import {
   escapeHtml,
   formatNumber,
@@ -13,7 +13,7 @@ import {
   pageHeading,
   metricCard,
   modeOptions,
-} from "./ui.js?v=0.3.0";
+} from "./ui.js?v=0.3.1";
 export function taskActions(task) {
   if (task.status === "completed") return '<span class="pill">Purchased</span>';
   if (task.status === "cancelled")
@@ -84,13 +84,14 @@ export function renderShopping(state) {
       "Buy with a little more confidence.",
       "Compare the trade-offs, change a suggestion and keep the final decision yours.",
     )}
-    <div class="toolbar">
+    <div class="toolbar shopping-toolbar">
       <label class="inline-field"
         >Plan priority<select id="planMode" aria-label="Plan priority">
           ${modeOptions(state.prefs.mode)}
         </select></label
       >
       <div class="actions">
+        <button class="primary" data-go="assistant">Ask about this plan</button>
         <button class="secondary" data-go="calendar">
           Open consumption calendar</button
         ><button class="secondary" id="calendarExport">
@@ -98,7 +99,7 @@ export function renderShopping(state) {
         </button>
       </div>
     </div>
-    <div class="cards">
+    <div class="cards shopping-summary">
       ${metricCard(
         "Basket total",
         money(summary.cost),
@@ -113,7 +114,7 @@ export function renderShopping(state) {
         "No order is placed by this website",
       )}
     </div>
-    <div class="plan-grid">
+    <div class="plan-grid shopping-plan-grid">
       ${plan
         .map((item) => {
           const category = item.forecast.category;
