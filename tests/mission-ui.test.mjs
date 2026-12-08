@@ -61,6 +61,55 @@ test("the home page leads to four manual steps without changing household record
   }
 });
 
+test("sidebar steps match the home path and highlight the page that was opened", async (t) => {
+  const factory = new IDBFactory();
+  const before = household();
+  await rawState(factory, before);
+  const ui = await mount(t, factory);
+  const manual = ui.get(".nav-manual-steps");
+  const pages = ["settings", "inventory", "shop-setup", "shopping"];
+  assert.deepEqual(
+    [...manual.querySelectorAll("button[data-page]")].map(
+      (button) => button.dataset.page,
+    ),
+    pages,
+  );
+  assert.deepEqual(
+    [...ui.document.querySelectorAll(".shopping-path [data-go]")].map(
+      (button) => button.dataset.go,
+    ),
+    pages,
+  );
+  for (const page of ["calendar", "lookup", "about"]) {
+    const tool = ui.get(`.nav-tools [data-page="${page}"]`);
+    assert.equal(manual.contains(tool), false);
+  }
+
+  for (const page of pages) {
+    ui.get(`.nav-manual-steps [data-page="${page}"]`).click();
+    assert.equal(ui.window.location.hash, "#" + page);
+    assert.deepEqual(
+      [
+        ...ui.document.querySelectorAll(
+          'button[data-page][aria-current="page"]',
+        ),
+      ].map((button) => button.dataset.page),
+      [page],
+    );
+  }
+
+  ui.nav("dashboard");
+  ui.get('.shopping-path [data-go="shop-setup"]').click();
+  assert.equal(ui.window.location.hash, "#shop-setup");
+  const current = [
+    ...ui.document.querySelectorAll('button[data-page][aria-current="page"]'),
+  ];
+  assert.equal(current.length, 1);
+  assert.equal(current[0], ui.get('.nav-manual-steps [data-page="shop-setup"]'));
+  assert.match(current[0].textContent, /Plan this shop/);
+  assert.deepEqual(await rawState(factory), before);
+});
+
 test("an assistant answer focuses the manual path without hiding content or saving", async (t) => {
   const factory = new IDBFactory();
   const before = household();

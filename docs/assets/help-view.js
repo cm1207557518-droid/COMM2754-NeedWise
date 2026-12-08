@@ -7,7 +7,7 @@ const guides = {
   dashboard: [
     "Shopping assistant",
     "Choose one of two routes. At the top, use Help me set up a shop to prepare an editable assistant draft. Review the date and budget before saving; the assistant uses local rules and has no connected chat model.",
-    "Or follow the numbered manual path below: household preferences, stock, this shop, then shopping. Each step opens its detailed page. Back to setup steps returns here, and Next takes you to the following page. Both routes use the same saved household.",
+    "Or follow the numbered manual path below: household preferences, stock, this shop, then shopping. The sidebar uses the same four numbered steps. Each opens its detailed page; Back to setup steps returns here and Next opens the following page. The calendar, product and receipt reader, and methods are in Tools & help.",
   ],
   "shop-setup": [
     "Plan this shop · step 3",
@@ -15,12 +15,12 @@ const guides = {
     "Prepare the list and review the products and quantities before starting shopping. The task resumes on this device; checking stock does not record a purchase. Use the links above to return to the route map or open the full shopping list.",
   ],
   inventory: [
-    "My household",
+    "Check your stock · step 2",
     "Use the visual cards for quick purchase, low-stock and recount records. A pack size plus a remaining fraction is enough to start; approximate amounts stay labelled as estimates.",
     "Expand precise editing for units, daily usage, safety stock and dates. Stock history keeps purchases, use, disposal and corrections. Deleting an essential retains its history.",
   ],
   shopping: [
-    "This shop",
+    "Review & shop · step 4",
     "Choose Lowest cost, Preference first or Minimal waste. Expand candidates to compare prices, weighted scores and exclusions.",
     "Edit, postpone or skip a task to compare the consequences. Save applies the change; Undo reverses the last plan edit while no other save has occurred. Confirm purchased records an actual purchase once.",
   ],
@@ -40,7 +40,7 @@ const guides = {
     "Change stock or preferences and return to see the comparison change. Synthetic comparisons illustrate trade-offs and do not establish real-world savings.",
   ],
   settings: [
-    "Household settings",
+    "Household preferences · step 1",
     "Set your household, monthly limit, planning allowance and shopping rhythm. Firm exclusions filter products; softer preferences and weights shape the suggestions.",
     "Describe travel or visitors in one sentence to prepare an editable scenario, then review its dates and multiplier before adding it. Export or delete local records in the data section.",
   ],

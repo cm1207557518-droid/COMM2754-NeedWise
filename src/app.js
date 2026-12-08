@@ -206,8 +206,7 @@ function render(animatePage = false) {
   lastRenderedDate = todayISO();
   formDirty = false;
   document.querySelectorAll("button[data-page]").forEach((button) => {
-    const active =
-      button.dataset.page === (page === "shop-setup" ? "shopping" : page);
+    const active = button.dataset.page === page;
     button.classList.toggle("active", active);
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");

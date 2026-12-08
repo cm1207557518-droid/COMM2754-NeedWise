@@ -9,7 +9,7 @@
       content="Plan a thoughtful household shop from the stock you have, the things you need, and the budget you choose."
     />
     <title>NeedWise — a little planning, a lighter basket</title>
-    <link rel="stylesheet" href="./styles.css?v=0.4.2" />
+    <link rel="stylesheet" href="./styles.css?v=0.4.3" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -37,9 +37,9 @@
             <small>LESS GUESSWORK. MORE CARE.</small>
           </span>
         </a>
-        <nav aria-label="Main navigation">
-          <div class="nav-group">
-            <div class="nav-group-label">YOUR SHOPPING ROUTINE</div>
+        <nav class="sidebar-nav" aria-label="Main navigation">
+          <div class="nav-group nav-start">
+            <div class="nav-group-label">START HERE</div>
             <button data-page="dashboard">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="3" width="7" height="7" rx="2" />
@@ -49,18 +49,28 @@
               </svg>
               <span>Shopping assistant</span>
             </button>
+          </div>
+          <div class="nav-group nav-manual-steps">
+            <div class="nav-group-label">MANUAL SETUP</div>
+            <button data-page="settings">
+              <span class="nav-step-number" aria-hidden="true">1</span>
+              <span>Household preferences</span>
+            </button>
             <button data-page="inventory">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7M12 11v10" />
-              </svg>
-              <span>My household</span>
+              <span class="nav-step-number" aria-hidden="true">2</span>
+              <span>Check your stock</span>
+            </button>
+            <button data-page="shop-setup">
+              <span class="nav-step-number" aria-hidden="true">3</span>
+              <span>Plan this shop</span>
             </button>
             <button data-page="shopping">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 8h18l-2 12H5L3 8Zm5 0 4-5 4 5M9 12v4m6-4v4" />
-              </svg>
-              <span>This shop</span>
+              <span class="nav-step-number" aria-hidden="true">4</span>
+              <span>Review &amp; shop</span>
             </button>
+          </div>
+          <div class="nav-group nav-tools">
+            <div class="nav-group-label">TOOLS &amp; HELP</div>
             <button data-page="calendar">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -68,26 +78,21 @@
               </svg>
               <span>Refill calendar</span>
             </button>
+            <button data-page="lookup">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 4h6M9 11h6M9 15h3" />
+              </svg>
+              <span>Product &amp; receipt</span>
+            </button>
+            <button data-page="about">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v6M12 7h.01" />
+              </svg>
+              <span>Help &amp; methods</span>
+            </button>
           </div>
         </nav>
-        <div class="nav-secondary" aria-label="Household settings and help">
-          <button data-page="settings">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 6h16M4 12h16M4 18h16" />
-              <circle cx="9" cy="6" r="2" />
-              <circle cx="16" cy="12" r="2" />
-              <circle cx="8" cy="18" r="2" />
-            </svg>
-            <span>Household settings</span>
-          </button>
-          <button data-page="about">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 11v6M12 7h.01" />
-            </svg>
-            <span>Help &amp; methods</span>
-          </button>
-        </div>
         <div class="aside-note">
           <span class="leaf-symbol" aria-hidden="true">↗</span>
           <strong>Enough is a good thing.</strong>
@@ -121,6 +126,6 @@
         </footer>
       </main>
     </div>
-    <script type="module" src="./assets/app.js?v=0.4.2"></script>
+    <script type="module" src="./assets/app.js?v=0.4.3"></script>
   </body>
 </html>

@@ -79,6 +79,7 @@ aside {
   top: 0;
   height: 100vh;
   min-width: 0;
+  overflow-y: auto;
 }
 /* Navigation: grouped workspace links and the current page. */
 .brand {
@@ -113,18 +114,18 @@ aside {
   color: var(--muted);
   font-weight: 650;
 }
-nav {
+.sidebar-nav {
   display: grid;
-  gap: 5px;
+  gap: 0;
   min-width: 0;
-  margin-top: 34px;
+  margin-top: 26px;
 }
 .nav-group {
   display: grid;
   gap: 5px;
 }
 .nav-group + .nav-group {
-  margin-top: 15px;
+  margin-top: 18px;
 }
 .nav-group-label {
   color: var(--muted);
@@ -133,12 +134,13 @@ nav {
   letter-spacing: 1.2px;
   padding: 0 12px 5px;
 }
-nav button {
+.sidebar-nav button {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 12px 13px;
+  min-height: 44px;
+  padding: 10px 11px;
   border: 1px solid transparent;
   border-radius: 9px;
   text-align: left;
@@ -146,8 +148,9 @@ nav button {
   background: transparent;
   font-size: 13px;
   font-weight: 550;
+  line-height: 1.35;
 }
-nav button svg {
+.sidebar-nav button svg {
   width: 17px;
   height: 17px;
   stroke: currentColor;
@@ -157,14 +160,42 @@ nav button svg {
   stroke-linejoin: round;
   flex: 0 0 auto;
 }
-nav button:hover {
+.sidebar-nav button:hover {
   background: #fff0bc;
   color: var(--green);
 }
-nav button.active {
+.sidebar-nav button.active {
   color: #fff;
   background: var(--green);
   font-weight: 700;
+}
+.nav-step-number {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  border: 1px solid #bdd2aa;
+  border-radius: 50%;
+  background: #edf3e3;
+  color: var(--green-dark);
+  font-size: 11px;
+  font-weight: 750;
+}
+.sidebar-nav button.active .nav-step-number {
+  border-color: #ffffff80;
+  background: #ffffff20;
+  color: #fff;
+}
+.nav-tools {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.nav-tools button {
+  min-height: 39px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 12px;
 }
 .aside-note {
   margin: auto 9px 23px;
@@ -1542,7 +1573,7 @@ dialog .actions {
     width: 37px;
     height: 37px;
   }
-  nav button {
+  .sidebar-nav button {
     font-size: 12px;
     gap: 10px;
     padding-right: 8px;
@@ -1646,35 +1677,43 @@ dialog .actions {
     width: 39px;
     height: 39px;
   }
-  nav {
-    display: flex;
-    overflow-x: auto;
-    gap: 5px;
+  .sidebar-nav {
+    display: grid;
+    gap: 13px;
     margin-top: 17px;
-    padding-bottom: 2px;
   }
-  .nav-group {
-    display: flex;
-    flex: 0 0 auto;
-    gap: 5px;
+  .sidebar-nav .nav-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
   }
-  .nav-group + .nav-group {
+  .sidebar-nav .nav-group + .nav-group {
     margin-top: 0;
   }
-  .nav-group-label {
-    display: none;
+  .sidebar-nav .nav-group-label {
+    grid-column: 1 / -1;
+    padding: 0 2px;
   }
-  nav button {
-    width: auto;
-    flex: 0 0 auto;
-    font-size: 11px;
+  .sidebar-nav button {
+    width: 100%;
+    font-size: 12px;
     padding: 9px 10px;
-    gap: 6px;
-    white-space: nowrap;
+    gap: 8px;
+    white-space: normal;
   }
-  nav button svg {
+  .sidebar-nav button svg {
     width: 14px;
     height: 14px;
+  }
+  .sidebar-nav .nav-start button {
+    grid-column: 1 / -1;
+  }
+  .sidebar-nav .nav-tools {
+    padding-top: 12px;
+  }
+  .sidebar-nav .nav-tools button {
+    min-height: 40px;
+    font-size: 11px;
   }
   .aside-note,
   .aside-foot {
@@ -3340,38 +3379,6 @@ textarea {
 }
 
 /* A saved shopping task uses the existing household colours and cards. */
-.nav-secondary {
-  display: grid;
-  gap: 4px;
-  padding-top: 18px;
-  margin-top: 18px;
-  border-top: 1px solid var(--border);
-}
-.nav-secondary button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  border: 0;
-  border-radius: 9px;
-  padding: 9px 13px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: left;
-}
-.nav-secondary button svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-}
-.nav-secondary button:hover,
-.nav-secondary button.active {
-  background: var(--leaf);
-  color: var(--green-dark);
-}
 .mission-progress {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3438,32 +3445,6 @@ textarea {
 }
 .tool-back {
   margin: 0 0 24px;
-}
-@media (max-width: 850px) {
-  nav {
-    overflow: visible;
-  }
-  nav .nav-group {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-  nav button {
-    width: 100%;
-    white-space: normal;
-    font-size: 13px;
-    min-height: 44px;
-  }
-  .nav-secondary {
-    display: flex;
-    margin-top: 10px;
-    padding-top: 8px;
-  }
-  .nav-secondary button {
-    width: auto;
-    font-size: 12px;
-    padding: 6px 10px;
-  }
 }
 @media (max-width: 650px) {
   .mission-progress {
@@ -3658,31 +3639,32 @@ textarea {
 
 /* Home: a visible assistant followed by one manual shopping path. */
 .workspace-intro {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 12px 20px;
-  margin: 18px 0;
-  border-radius: 16px;
-  background: var(--yellow);
+  min-height: 260px;
+  gap: 24px;
+  padding: 24px 34px;
+  margin: 24px 0 32px;
+  border-radius: 18px;
+  background: var(--honey);
 }
 .workspace-intro h1 {
-  margin: 0 0 4px;
+  margin: 0 0 12px;
   color: var(--green-dark);
-  font-size: clamp(24px, 2.1vw, 29px);
-  line-height: 1.2;
-  letter-spacing: -0.8px;
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.17;
+  letter-spacing: -1.35px;
 }
 .workspace-intro p {
-  margin: 0;
-  font-size: 13px;
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.6;
 }
 .workspace-intro img {
   display: block;
-  width: 100px;
-  height: 74px;
-  flex: 0 0 auto;
+  width: 100%;
+  height: 245px;
   object-fit: contain;
 }
 .workspace-assistant-panel {
@@ -4068,16 +4050,15 @@ textarea {
 }
 @media (max-width: 650px) {
   .workspace-intro {
-    gap: 12px;
-    padding: 13px 16px;
-    margin: 16px 0;
+    gap: 20px;
+    padding: 22px;
+    margin: 20px 0 28px;
   }
   .workspace-intro h1 {
-    font-size: 23px;
+    font-size: 28px;
   }
   .workspace-intro img {
-    width: 68px;
-    height: 62px;
+    height: 170px;
   }
   .workspace-assistant-panel .assistant-chat,
   .manual-shopping-panel,
@@ -4126,5 +4107,13 @@ textarea {
   }
   .mission-setup-card .mission-check-card .product-art {
     margin-bottom: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .workspace-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 24px;
+    border-radius: 14px;
   }
 }

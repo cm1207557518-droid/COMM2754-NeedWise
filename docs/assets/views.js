@@ -1,27 +1,27 @@
-import { catalogue } from "./household.js?v=0.4.2";
-import { money, optimise, promotionBaseline, totals } from "./engine.js?v=0.4.2";
-import { pageHeading } from "./ui.js?v=0.4.2";
-import { renderInventory } from "./inventory-view.js?v=0.4.2";
-import { renderPreferences } from "./preferences-view.js?v=0.4.2";
-import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.2";
-import { renderLookup } from "./lookup-view.js?v=0.4.2";
-import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.2";
-export { renderLookupResult } from "./lookup-view.js?v=0.4.2";
-import { renderMissionHome, renderMissionSetup } from "./mission-view.js?v=0.4.2";
-import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.2";
-import { renderPageHelp } from "./help-view.js?v=0.4.2";
-import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.2";
+import { catalogue } from "./household.js?v=0.4.3";
+import { money, optimise, promotionBaseline, totals } from "./engine.js?v=0.4.3";
+import { pageHeading } from "./ui.js?v=0.4.3";
+import { renderInventory } from "./inventory-view.js?v=0.4.3";
+import { renderPreferences } from "./preferences-view.js?v=0.4.3";
+import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.3";
+import { renderLookup } from "./lookup-view.js?v=0.4.3";
+import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.3";
+export { renderLookupResult } from "./lookup-view.js?v=0.4.3";
+import { renderMissionHome, renderMissionSetup } from "./mission-view.js?v=0.4.3";
+import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.3";
+import { renderPageHelp } from "./help-view.js?v=0.4.3";
+import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.3";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
   dashboard: "Shopping assistant",
-  inventory: "My household",
-  shopping: "This shop",
+  inventory: "Check your stock",
+  shopping: "Review & shop",
   "shop-setup": "Plan this shop",
   calendar: "Refill calendar",
   lookup: "Product & receipt",
   assistant: "Shopping assistant",
   lab: "Algorithm lab",
-  settings: "Household settings",
+  settings: "Household preferences",
   about: "Help & methods",
 };
 function comparisonBar(label, value, maximum, displayed, baseline = false) {
@@ -248,7 +248,7 @@ function renderAbout() {
       </p>
     </details>
     <p class="version-note">
-      Version 0.4.2 · Plain JavaScript implementation · AI-assisted draft.
+      Version 0.4.3 · Plain JavaScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>

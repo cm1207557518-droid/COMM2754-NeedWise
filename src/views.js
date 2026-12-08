@@ -14,14 +14,14 @@ import { renderAssistantSupport } from "./assistant-ui.js";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
   dashboard: "Shopping assistant",
-  inventory: "My household",
-  shopping: "This shop",
+  inventory: "Check your stock",
+  shopping: "Review & shop",
   "shop-setup": "Plan this shop",
   calendar: "Refill calendar",
   lookup: "Product & receipt",
   assistant: "Shopping assistant",
   lab: "Algorithm lab",
-  settings: "Household settings",
+  settings: "Household preferences",
   about: "Help & methods",
 };
 function comparisonBar(label, value, maximum, displayed, baseline = false) {
@@ -248,7 +248,7 @@ function renderAbout() {
       </p>
     </details>
     <p class="version-note">
-      Version 0.4.2 · Plain JavaScript implementation · AI-assisted draft.
+      Version 0.4.3 · Plain JavaScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>

@@ -1,6 +1,6 @@
-import { renderRoutineShortcut } from "./capture-view.js?v=0.4.2";
-import { normalisedWeights, todayISO } from "./engine.js?v=0.4.2";
-import { escapeHtml, pageHeading, field, modeOptions } from "./ui.js?v=0.4.2";
+import { renderRoutineShortcut } from "./capture-view.js?v=0.4.3";
+import { normalisedWeights, todayISO } from "./engine.js?v=0.4.3";
+import { escapeHtml, pageHeading, field, modeOptions } from "./ui.js?v=0.4.3";
 export function renderPreferences(state) {
   const prefs = state.prefs;
   const normal = normalisedWeights(prefs);
