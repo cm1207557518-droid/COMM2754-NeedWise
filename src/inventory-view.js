@@ -23,62 +23,9 @@ export function renderInventory(state) {
         ><button class="primary" data-add-item>Add an essential</button>
       </div>
     </div>
-    <div class="quick-stock-grid">
-      ${state.categories
-        .map((category) => {
-          const forecast = predict(category, state.prefs);
-          const approximate = category.stockMethod === "estimated";
-          return /* HTML */ `<article class="quick-stock-card">
-            <div class="stock-card-top">
-              <div class="product-art">${categoryImage(category)}</div>
-              <span class="pill ${forecast.status === "In stock" ? "" : "warn"}"
-                >${forecast.status}</span
-              >
-            </div>
-            <h2>${escapeHtml(category.name)}</h2>
-            <div class="quick-stock-amount">
-              ${formatNumber(forecast.estimatedStock)}
-              <span>${escapeHtml(category.unit)}</span>
-            </div>
-            <p class="muted">
-              ${Number.isFinite(forecast.days)
-                ? `Estimated to last about ${Math.max(0, Math.floor(forecast.days))} days`
-                : "No depletion predicted"}
-            </p>
-            <p class="field-hint">
-              ${approximate ? "Approximate snapshot" : "Recorded snapshot"}:
-              ${formatNumber(category.stock)} ${escapeHtml(category.unit)} ·
-              ${category.stockDate || todayISO()}
-            </p>
-            <div class="actions">
-              <button
-                class="primary"
-                data-quick-stock="${escapeHtml(category.id)}"
-                data-quick-kind="purchase"
-              >
-                I bought some</button
-              ><button
-                class="secondary"
-                data-quick-stock="${escapeHtml(category.id)}"
-                data-quick-kind="low"
-              >
-                Running low</button
-              ><button
-                class="text-button"
-                data-quick-stock="${escapeHtml(category.id)}"
-                data-quick-kind="recount"
-              >
-                Check what is left
-              </button>
-            </div>
-          </article>`;
-        })
-        .join("")}
-    </div>
-    <details class="panel inventory-panel">
-      <summary>Detailed records & precise editing</summary>
+    <section class="panel inventory-panel" aria-label="Household stock overview">
       <div class="tablewrap">
-        <table>
+        <table class="inventory-table">
           <thead>
             <tr>
               <th>Essential</th>
@@ -92,7 +39,7 @@ export function renderInventory(state) {
             ${state.categories
               .map((category) => {
                 const forecast = predict(category, state.prefs);
-                return /* HTML */ `<tr>
+                return /* HTML */ `<tr class="inventory-row" data-stock-row="${escapeHtml(category.id)}">
                   <td>
                     <div class="table-product">
                       <div class="product-art mini">
@@ -138,24 +85,12 @@ export function renderInventory(state) {
                     >
                   </td>
                   <td>
-                    <div class="row-actions">
-                      <button
-                        class="secondary"
-                        data-edit="${escapeHtml(category.id)}"
-                      >
-                        Update</button
-                      ><button
-                        class="text-button"
-                        data-record="${escapeHtml(category.id)}"
-                      >
-                        Record use / purchase</button
-                      ><button
-                        class="text-button danger-text"
-                        data-delete-item="${escapeHtml(category.id)}"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    <button
+                      class="secondary"
+                      type="button"
+                      data-quick-stock="${escapeHtml(category.id)}"
+                      data-quick-kind="recount"
+                    >Update</button>
                   </td>
                 </tr>`;
               })
@@ -166,7 +101,7 @@ export function renderInventory(state) {
       ${!state.categories.length
         ? '<div class="empty-state"><h2>Your cupboard is ready.</h2><p>Add your first essential to start a plan.</p></div>'
         : ""}
-    </details>
+    </section>
     <p class="notice">
       Recorded stock can be a measurement or an approximate proportion, as
       labelled. Estimated today subtracts predicted usage since that date.

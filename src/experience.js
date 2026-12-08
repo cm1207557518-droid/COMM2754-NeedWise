@@ -4,6 +4,7 @@ import {
   setupChoices,
   setupHousehold,
   quickStockChange,
+  renderQuickStockSummary,
 } from "./quick-entry.js";
 import { previewTaskChange, weeklyDecisions } from "./planning.js";
 import {
@@ -185,7 +186,13 @@ export function installExperience(app) {
     });
     get("quickStockUnits").textContent =
       `Amounts are in ${category.unit}. Last recorded: ${category.stock} ${category.unit} on ${category.stockDate || todayISO()}.`;
-    get("quickStockTitle").textContent = "Quick update · " + category.name;
+    get("quickStockTitle").textContent = "Update stock";
+    get("quickStockSummary").innerHTML = renderQuickStockSummary(category, state.prefs);
+    const dialog = get("quickStockDialog");
+    dialog.querySelector("[data-quick-edit]").dataset.edit = id;
+    dialog.querySelector("[data-quick-record]").dataset.record = id;
+    dialog.querySelector("[data-quick-delete]").dataset.deleteItem = id;
+    dialog.querySelector(".quick-stock-advanced").open = false;
     quickFields();
     app.openDialog("quickStockDialog");
   }
