@@ -1,9 +1,11 @@
-import { assistantReply } from "./assistant.js?v=0.4.1";
-import { availableBudget, currentPlan } from "./household.js?v=0.4.1";
-import { money, totals } from "./engine.js?v=0.4.1";
-import { escapeHtml } from "./ui.js?v=0.4.1";
+import { assistantReply } from "./assistant.js?v=0.4.2";
+import { availableBudget, currentPlan } from "./household.js?v=0.4.2";
+import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.2";
+import { startMission } from "./mission.js?v=0.4.2";
+import { escapeHtml } from "./ui.js?v=0.4.2";
 
 const prompts = [
+  ["Help me set up a shop", "帮我配置一次采买"],
   ["What needs buying?", "What should I buy this week?"],
   ["Keep it under £10", "I only have £10 for this shop."],
   ["Why this product?", "Why should I buy laundry detergent?"],
@@ -17,16 +19,16 @@ function renderConversation() {
   >
     <div class="assistant-chat-head">
       <div>
-        <span class="pill">Local demo</span>
-        <h2 id="assistantChatTitle">How can I help with this shop?</h2>
+        <span class="pill">PATH 1 · ASSISTED SETUP</span>
+        <h2 id="assistantChatTitle">Let the assistant help you set up</h2>
       </div>
       <button class="text-button" id="assistantClear" type="button">
         Clear
       </button>
     </div>
     <p class="assistant-mode-note">
-      Chat model not connected. This demo uses your saved household and planning
-      rules.
+      Chat model not connected. This local preview uses saved household settings
+      and explicit planning rules. Review every draft before saving.
     </p>
     <form id="assistantForm">
       <label for="assistantQuestion"
@@ -39,7 +41,7 @@ function renderConversation() {
         rows="2"
         maxlength="500"
         required
-        placeholder="例如：这周需要买什么？预算只有10英镑。"
+        placeholder="例如：帮我配置一次采买。也可以问这周需要买什么。"
       ></textarea>
       <div class="assistant-composer-foot">
         <span class="field-hint">Review a suggestion before saving.</span
@@ -66,6 +68,9 @@ function renderConversation() {
     ></div>
     <p class="assistant-ocr-note field-hint">
       Receipt photo OCR still uses a real local model.
+      <button class="text-button" type="button" data-assistant-receipt>
+        Open receipt reader
+      </button>
     </p>
   </section>`;
 }
@@ -96,13 +101,66 @@ function renderBudgetDialog() {
   </dialog>`;
 }
 
-// Conversation and the current task are shown together in the home workspace.
-export function renderAssistantSupport() {
-  return `<div class="assistant-support assistant-workspace">${renderConversation()}</div>${renderBudgetDialog()}`;
+function renderSetupDialog() {
+  return /* HTML */ `<dialog
+    id="assistantSetupDialog"
+    aria-labelledby="assistantSetupTitle"
+  >
+    <form id="assistantSetupForm" novalidate>
+      <h2 id="assistantSetupTitle">Review your shop setup</h2>
+      <p>
+        This local draft starts with your saved settings. Change any field
+        before continuing to stock checks.
+      </p>
+      <div class="formgrid">
+        <label
+          >Shopping date<input
+            name="shoppingDate"
+            type="date"
+            min="${todayISO()}"
+            max="${addDays(todayISO(), 90)}"
+            required
+        /></label>
+        <label
+          >Remaining shopping budget (£)<input
+            name="budget"
+            type="number"
+            min="0"
+            max="200"
+            step="0.01"
+            required
+        /></label>
+      </div>
+      <label
+        >Anything to remember?<textarea
+          name="note"
+          rows="2"
+          maxlength="300"
+          placeholder="Optional note for this shop"
+        ></textarea>
+      </label>
+      <p class="field-hint">
+        The monthly limit and firm product exclusions still apply. Saving starts
+        a trip; no purchase or stock change is recorded.
+      </p>
+      <div class="actions">
+        <button class="primary" type="submit">Save &amp; check stock</button
+        ><button
+          class="secondary"
+          type="button"
+          id="assistantSetupCancel"
+          data-close
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  </dialog>`;
 }
 
-function welcome() {
-  return `<div class="assistant-welcome"><h3>Start with a question, or use the shopping form.</h3><p>I can explain what needs buying, compare a budget, or help with a change in routine.</p></div>`;
+// Conversation and the current task are shown together in the home workspace.
+export function renderAssistantSupport() {
+  return `<div class="assistant-support assistant-workspace">${renderConversation()}</div>${renderBudgetDialog()}${renderSetupDialog()}`;
 }
 
 // This is a front-end preview, not a language-model client. Only reviewed
@@ -110,6 +168,7 @@ function welcome() {
 export function installAssistant(app) {
   let messages = [];
   let budgetDraft = null;
+  let setupDraft = null;
   const get = (id) => document.getElementById(id);
 
   function renderMessages() {
@@ -128,7 +187,7 @@ export function installAssistant(app) {
       </article></section>`;
           })
           .join("")
-      : welcome();
+      : "";
   }
 
   function ask(question) {
@@ -175,12 +234,69 @@ export function installAssistant(app) {
     app.openDialog("assistantBudgetDialog");
   }
 
+  function openSetup(action, revision) {
+    if (
+      typeof action.shoppingDate !== "string" ||
+      !Number.isInteger(action.budget)
+    )
+      throw new Error("Ask again to prepare a new shop setup.");
+    setupDraft = { revision };
+    get("assistantSetupForm").reset();
+    app.setFormValues("assistantSetupForm", {
+      shoppingDate: action.shoppingDate,
+      budget: (action.budget / 100).toFixed(2),
+      note: action.note || "",
+    });
+    app.openDialog("assistantSetupDialog");
+  }
+
+  async function saveSetup(form) {
+    if (!setupDraft || setupDraft.revision !== app.getState().revision)
+      throw new Error(
+        "Your saved plan changed. Close this draft and ask again.",
+      );
+    const data = new FormData(form);
+    const date = String(data.get("shoppingDate") || "");
+    const enteredBudget = String(data.get("budget") || "").trim();
+    const budget = Number(enteredBudget);
+    const note = String(data.get("note") || "");
+    if (!isISODate(date) || date < todayISO() || date > addDays(todayISO(), 90))
+      throw new Error("Choose a shopping date within the next 90 days.");
+    if (
+      !enteredBudget ||
+      !Number.isFinite(budget) ||
+      budget < 0 ||
+      budget > 200 ||
+      Math.round(budget * 100) / 100 !== budget
+    )
+      throw new Error(
+        "Enter a remaining budget from £0 to £200, with at most two decimal places.",
+      );
+    if (note.length > 300)
+      throw new Error("Keep your shopping note within 300 characters.");
+    const next = structuredClone(app.getState());
+    next.prefs.nextShoppingDate = date;
+    next.prefs.budget = Math.round(budget * 100);
+    startMission(next, todayISO(), note);
+    const saved = await app.persist(
+      next,
+      "Your reviewed shop setup is saved. Check the highlighted stock amounts next.",
+      false,
+      "assistantSetupForm",
+    );
+    if (saved) {
+      setupDraft = null;
+      app.showTask();
+    }
+  }
+
   function followAction(action, revision) {
     if (!app.canSave()) return;
     if (revision !== app.getState().revision)
       throw new Error(
         "Your saved plan changed. Ask again before using this draft.",
       );
+    if (action.kind === "setup") return openSetup(action, revision);
     if (action.kind === "budget") return openBudget(action, revision);
     if (action.kind === "task") return app.openTask(action.taskId);
     if (action.kind === "routine") {
@@ -202,12 +318,23 @@ export function installAssistant(app) {
   document.addEventListener("submit", (event) => {
     if (!(event.target instanceof HTMLFormElement)) return;
     const id = event.target.getAttribute("id");
-    if (!["assistantForm", "assistantBudgetForm"].includes(id)) return;
+    if (
+      !["assistantForm", "assistantBudgetForm", "assistantSetupForm"].includes(
+        id,
+      )
+    )
+      return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (!app.canSave()) return;
     if (id === "assistantForm") {
       ask(String(new FormData(event.target).get("question") || ""));
+      return;
+    }
+    if (id === "assistantSetupForm") {
+      void saveSetup(event.target).catch((cause) =>
+        app.notify(cause.message || "Please check the setup draft.", true),
+      );
       return;
     }
     if (!budgetDraft || budgetDraft.revision !== app.getState().revision) {

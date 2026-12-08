@@ -1,8 +1,8 @@
-import { installExperience } from "./experience.js?v=0.4.1";
-import { installAssistant } from "./assistant-ui.js?v=0.4.1";
-import { installMission } from "./mission-ui.js?v=0.4.1";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.1";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.1";
+import { installExperience } from "./experience.js?v=0.4.2";
+import { installAssistant } from "./assistant-ui.js?v=0.4.2";
+import { installMission } from "./mission-ui.js?v=0.4.2";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.2";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.2";
 import {
   catalogue,
   currentPlan,
@@ -10,11 +10,11 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.4.1";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.1";
-import { sameBarcode } from "./lookup-view.js?v=0.4.1";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.1";
-import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.4.1";
+} from "./household.js?v=0.4.2";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.2";
+import { sameBarcode } from "./lookup-view.js?v=0.4.2";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.2";
+import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.4.2";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -120,7 +120,7 @@ function showStatus() {
   });
   getElement("content").setAttribute("aria-busy", String(savePending));
   const dataForms =
-    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm, #missionForm, #weeklyPlanForm";
+    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm, #assistantSetupForm, #missionForm, #weeklyPlanForm";
   document.querySelectorAll("button").forEach((button) => {
     const changesData =
       Boolean(button.closest(dataForms)) ||
@@ -203,11 +203,11 @@ function render(animatePage = false) {
   experience?.stop();
   content.innerHTML = renderPage(page, state, lookupId, calendarOptions);
   assistant?.render();
-  mission?.render();
   lastRenderedDate = todayISO();
   formDirty = false;
   document.querySelectorAll("button[data-page]").forEach((button) => {
-    const active = button.dataset.page === page;
+    const active =
+      button.dataset.page === (page === "shop-setup" ? "shopping" : page);
     button.classList.toggle("active", active);
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");

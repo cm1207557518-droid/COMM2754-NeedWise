@@ -1,21 +1,22 @@
-import { catalogue } from "./household.js?v=0.4.1";
-import { money, optimise, promotionBaseline, totals } from "./engine.js?v=0.4.1";
-import { pageHeading } from "./ui.js?v=0.4.1";
-import { renderInventory } from "./inventory-view.js?v=0.4.1";
-import { renderPreferences } from "./preferences-view.js?v=0.4.1";
-import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.1";
-import { renderLookup } from "./lookup-view.js?v=0.4.1";
-import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.1";
-export { renderLookupResult } from "./lookup-view.js?v=0.4.1";
-import { renderMissionHome } from "./mission-view.js?v=0.4.1";
-import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.1";
-import { renderPageHelp } from "./help-view.js?v=0.4.1";
-import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.1";
+import { catalogue } from "./household.js?v=0.4.2";
+import { money, optimise, promotionBaseline, totals } from "./engine.js?v=0.4.2";
+import { pageHeading } from "./ui.js?v=0.4.2";
+import { renderInventory } from "./inventory-view.js?v=0.4.2";
+import { renderPreferences } from "./preferences-view.js?v=0.4.2";
+import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.2";
+import { renderLookup } from "./lookup-view.js?v=0.4.2";
+import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.2";
+export { renderLookupResult } from "./lookup-view.js?v=0.4.2";
+import { renderMissionHome, renderMissionSetup } from "./mission-view.js?v=0.4.2";
+import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.2";
+import { renderPageHelp } from "./help-view.js?v=0.4.2";
+import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.2";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
   dashboard: "Shopping assistant",
   inventory: "My household",
   shopping: "This shop",
+  "shop-setup": "Plan this shop",
   calendar: "Refill calendar",
   lookup: "Product & receipt",
   assistant: "Shopping assistant",
@@ -247,11 +248,27 @@ function renderAbout() {
       </p>
     </details>
     <p class="version-note">
-      Version 0.4.1 · Plain JavaScript implementation · AI-assisted draft.
+      Version 0.4.2 · Plain JavaScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>
   `;
+}
+function manualPageNavigation(page) {
+  const steps = [
+    ["settings", "Household preferences"],
+    ["inventory", "Check your stock"],
+    ["shop-setup", "Plan this shop"],
+    ["shopping", "Review & shop"],
+  ];
+  const index = steps.findIndex(([route]) => route === page);
+  if (index === -1) return "";
+  const next = steps[index + 1];
+  return `<nav class="setup-page-nav" aria-label="Manual setup navigation">
+    <button class="text-button" type="button" data-go="dashboard">← Back to setup steps</button>
+    <span>Step ${index + 1} of ${steps.length}</span>
+    ${next ? `<button class="secondary" type="button" data-go="${next[0]}">Next: ${next[1]}</button>` : ""}
+  </nav>`;
 }
 export function renderPage(page, state, lookupId, calendarOptions) {
   let content;
@@ -261,6 +278,9 @@ export function renderPage(page, state, lookupId, calendarOptions) {
       break;
     case "inventory":
       content = renderInventory(state);
+      break;
+    case "shop-setup":
+      content = renderMissionSetup(state);
       break;
     case "shopping":
       content = renderShopping(state);
@@ -284,6 +304,7 @@ export function renderPage(page, state, lookupId, calendarOptions) {
       content = renderMissionHome(state, renderAssistantSupport(state));
   }
   return (
+    manualPageNavigation(page) +
     content +
     renderPageHelp(page) +
     (page === "inventory"

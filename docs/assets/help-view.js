@@ -6,8 +6,13 @@ const guides = {
   ],
   dashboard: [
     "Shopping assistant",
-    "Ask a question on the left and follow the next step on the right. Choose a date and budget, check the highlighted amount, then review your list.",
-    "On a phone, use Ask assistant and This shop to switch views. Switching keeps your question draft. The local demo explains supported questions; it does not run a chat model.",
+    "Choose one of two routes. At the top, use Help me set up a shop to prepare an editable assistant draft. Review the date and budget before saving; the assistant uses local rules and has no connected chat model.",
+    "Or follow the numbered manual path below: household preferences, stock, this shop, then shopping. Each step opens its detailed page. Back to setup steps returns here, and Next takes you to the following page. Both routes use the same saved household.",
+  ],
+  "shop-setup": [
+    "Plan this shop · step 3",
+    "Choose a shopping date and budget, then start this shop. Check the highlighted essential one at a time, or update it before accepting the estimate. Missing daily usage must be entered first.",
+    "Prepare the list and review the products and quantities before starting shopping. The task resumes on this device; checking stock does not record a purchase. Use the links above to return to the route map or open the full shopping list.",
   ],
   inventory: [
     "My household",
