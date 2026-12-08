@@ -1,7 +1,7 @@
-import { isISODate, money, todayISO, totals } from "./engine.js?v=0.4.0";
-import { availableBudget, currentPlan } from "./household.js?v=0.4.0";
-import { weeklyDecisions } from "./planning.js?v=0.4.0";
-import { parseRoutineSentence } from "./capture.js?v=0.4.0";
+import { isISODate, money, todayISO, totals } from "./engine.js?v=0.4.1";
+import { availableBudget, currentPlan } from "./household.js?v=0.4.1";
+import { weeklyDecisions } from "./planning.js?v=0.4.1";
+import { parseRoutineSentence } from "./capture.js?v=0.4.1";
 
 const categoryWords = {
   toothpaste: /tooth\s*paste|牙膏/i,
@@ -180,7 +180,7 @@ function weeklyReply(state, asOf) {
       "Stock and refill dates are forecasts. Check actual stock before buying; this reply records no purchase.",
     ],
     [
-      { label: "Review shopping plan", kind: "go", page: "shopping" },
+      { label: "View the next step", kind: "go", page: "shopping" },
       { label: "See refill dates", kind: "go", page: "calendar" },
     ],
   );

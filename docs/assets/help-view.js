@@ -6,8 +6,8 @@ const guides = {
   ],
   dashboard: [
     "Shopping assistant",
-    "Start this shop with your date and allowance. Continue the saved task, check the few amounts that need attention, then prepare your list.",
-    "Check stock, review the list, go shopping and finish with a purchase summary. Optional local questions help explain or preview a change; they do not run a chat model.",
+    "Ask a question on the left and follow the next step on the right. Choose a date and budget, check the highlighted amount, then review your list.",
+    "On a phone, use Ask assistant and This shop to switch views. Switching keeps your question draft. The local demo explains supported questions; it does not run a chat model.",
   ],
   inventory: [
     "My household",

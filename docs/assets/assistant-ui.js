@@ -1,12 +1,12 @@
-import { assistantReply } from "./assistant.js?v=0.4.0";
-import { availableBudget, currentPlan } from "./household.js?v=0.4.0";
-import { money, totals } from "./engine.js?v=0.4.0";
-import { escapeHtml } from "./ui.js?v=0.4.0";
+import { assistantReply } from "./assistant.js?v=0.4.1";
+import { availableBudget, currentPlan } from "./household.js?v=0.4.1";
+import { money, totals } from "./engine.js?v=0.4.1";
+import { escapeHtml } from "./ui.js?v=0.4.1";
 
 const prompts = [
-  ["Plan my week", "What should I buy this week?"],
-  ["Try a £10 budget", "I only have £10 for this shop."],
-  ["Explain a suggestion", "Why should I buy laundry detergent?"],
+  ["What needs buying?", "What should I buy this week?"],
+  ["Keep it under £10", "I only have £10 for this shop."],
+  ["Why this product?", "Why should I buy laundry detergent?"],
   ["Plan around travel", "下周出差7天"],
 ];
 
@@ -17,24 +17,37 @@ function renderConversation() {
   >
     <div class="assistant-chat-head">
       <div>
-        <span class="pill">Local preview</span>
-        <h2 id="assistantChatTitle">Let’s work through your shop.</h2>
+        <span class="pill">Local demo</span>
+        <h2 id="assistantChatTitle">How can I help with this shop?</h2>
       </div>
       <button class="text-button" id="assistantClear" type="button">
-        Clear conversation
+        Clear
       </button>
     </div>
     <p class="assistant-mode-note">
-      Chat model not connected. This preview uses your saved household and
-      planning rules; it does not send your questions to an AI service.
+      Chat model not connected. This demo uses your saved household and planning
+      rules.
     </p>
-    <div
-      id="assistantMessages"
-      class="assistant-messages"
-      role="log"
-      aria-live="polite"
-      aria-relevant="additions"
-    ></div>
+    <form id="assistantForm">
+      <label for="assistantQuestion"
+        >Tell me what you need
+        <span class="field-hint">中文 or English</span></label
+      >
+      <textarea
+        id="assistantQuestion"
+        name="question"
+        rows="2"
+        maxlength="500"
+        required
+        placeholder="例如：这周需要买什么？预算只有10英镑。"
+      ></textarea>
+      <div class="assistant-composer-foot">
+        <span class="field-hint">Review a suggestion before saving.</span
+        ><button class="primary" type="submit" id="assistantSend">
+          Ask assistant
+        </button>
+      </div>
+    </form>
     <div class="assistant-prompts" aria-label="Suggested questions">
       ${prompts
         .map(
@@ -43,27 +56,17 @@ function renderConversation() {
         )
         .join("")}
     </div>
-    <form id="assistantForm">
-      <label for="assistantQuestion"
-        >Your question <span class="field-hint">中文 or English</span></label
-      >
-      <textarea
-        id="assistantQuestion"
-        name="question"
-        rows="3"
-        maxlength="500"
-        required
-        placeholder="例如：预算只有10英镑，这次先买什么？"
-      ></textarea>
-      <div class="assistant-composer-foot">
-        <span class="field-hint"
-          >Suggestions stay as drafts until you review and save.</span
-        ><button class="primary" type="submit" id="assistantSend">
-          Preview an answer
-        </button>
-      </div>
-    </form>
     <p id="assistantStatus" class="field-hint" role="status"></p>
+    <div
+      id="assistantMessages"
+      class="assistant-messages"
+      role="log"
+      aria-live="polite"
+      aria-relevant="additions"
+    ></div>
+    <p class="assistant-ocr-note field-hint">
+      Receipt photo OCR still uses a real local model.
+    </p>
   </section>`;
 }
 
@@ -93,21 +96,13 @@ function renderBudgetDialog() {
   </dialog>`;
 }
 
-// The main shopping task stays above this optional local conversation.
+// Conversation and the current task are shown together in the home workspace.
 export function renderAssistantSupport() {
-  return /* HTML */ `<details class="assistant-support">
-      <summary>Ask a question or try a budget</summary>
-      <p class="field-hint">
-        Local demo. Chat model not connected. Receipt photo OCR still uses a
-        real local model.
-      </p>
-      ${renderConversation()}
-    </details>
-    ${renderBudgetDialog()}`;
+  return `<div class="assistant-support assistant-workspace">${renderConversation()}</div>${renderBudgetDialog()}`;
 }
 
 function welcome() {
-  return `<div class="assistant-welcome"><span class="assistant-symbol" aria-hidden="true">✦</span><h3>Start with one useful question.</h3><p>I can show what belongs in the next shop, explain a recommendation, or prepare a budget or routine draft.</p><p class="field-hint">The preview understands the topics shown below. Unrelated or ambiguous questions need more detail.</p></div>`;
+  return `<div class="assistant-welcome"><h3>Start with a question, or use the shopping form.</h3><p>I can explain what needs buying, compare a budget, or help with a change in routine.</p></div>`;
 }
 
 // This is a front-end preview, not a language-model client. Only reviewed
@@ -127,7 +122,7 @@ export function installAssistant(app) {
             const stale = reply.revision !== app.getState().revision;
             return `<section class="assistant-turn"><p class="assistant-question"><span>You</span>${escapeHtml(message.question)}</p><article class="assistant-answer"><div class="assistant-answer-source">${escapeHtml(reply.source)}</div><h3>${escapeHtml(reply.title)}</h3><p>${escapeHtml(reply.summary)}</p>
         <dl class="assistant-reply-facts">${reply.facts.map((fact) => `<div><dt>${escapeHtml(fact.label)}</dt><dd>${escapeHtml(fact.value)}</dd></div>`).join("")}</dl>
-        ${reply.reasons.length ? `<ul>${reply.reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("")}</ul>` : ""}
+        ${reply.reasons.length ? `<details class="assistant-reasons"><summary>Why this suggestion?</summary><ul>${reply.reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("")}</ul></details>` : ""}
         ${stale ? '<p class="notice">Your saved plan has changed since this reply. Ask again for an up-to-date draft.</p>' : ""}
         <div class="actions">${reply.actions.map((action, actionIndex) => `<button type="button" class="secondary" data-assistant-action="${index}:${actionIndex}" ${stale ? "disabled data-unavailable" : ""}>${escapeHtml(action.label)}</button>`).join("")}</div>
       </article></section>`;
@@ -144,7 +139,6 @@ export function installAssistant(app) {
       const reply = assistantReply(app.getState(), value);
       messages = [...messages, { question: value, reply }].slice(-6);
       get("assistantQuestion").value = "";
-      app.clearDraft();
       renderMessages();
       const log = get("assistantMessages");
       log.scrollTop = log.scrollHeight;
@@ -199,7 +193,10 @@ export function installAssistant(app) {
         "Draft from your assistant preview. Check the dates and multiplier, then choose Add scenario to save.";
       return;
     }
-    if (action.kind === "go") app.go(action.page);
+    if (action.kind === "go") {
+      if (action.page === "shopping" && get("workspaceTask")) app.showTask();
+      else app.go(action.page);
+    }
   }
 
   document.addEventListener("submit", (event) => {
@@ -229,7 +226,10 @@ export function installAssistant(app) {
         "Reviewed budget and priority saved. Ask again to see the updated plan.",
       )
       .then((saved) => {
-        if (saved) budgetDraft = null;
+        if (saved) {
+          budgetDraft = null;
+          app.showTask();
+        }
       });
   });
 
@@ -263,7 +263,6 @@ export function installAssistant(app) {
       } else if (button.id === "assistantClear") {
         messages = [];
         get("assistantQuestion").value = "";
-        app.clearDraft();
         get("assistantStatus").textContent =
           "Conversation cleared from this session.";
         renderMessages();
