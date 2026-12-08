@@ -175,7 +175,7 @@ test("another tab cannot overwrite an open receipt draft or save stale purchases
   ui.fill("cost-receipt-1", "1.75", "#receiptReviewForm");
   ui.change('#receiptReviewForm [name="reviewConfirmed"]', true);
   const draft = ui.get("#receiptReviewForm");
-  editor.get('[data-edit="soap"]').click();
+  editor.edit("soap");
   editor.fill("stock", 42);
   editor.submit();
   await editor.settled();
@@ -214,7 +214,7 @@ test("each business page has one shared title and the essential editor closes fr
   ui.get("[data-add-item]").click();
   ui.fill("itemName", "A draft kept during conflict");
   const editor = await mount(t, ui.factory, "#inventory");
-  editor.get('[data-edit="soap"]').click();
+  editor.edit("soap");
   editor.fill("stock", 42);
   editor.submit();
   await editor.settled();

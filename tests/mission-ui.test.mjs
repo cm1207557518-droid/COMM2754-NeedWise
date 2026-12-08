@@ -39,7 +39,7 @@ test("the home page leads to four manual steps without changing household record
   assert.equal(ui.document.querySelector("#weeklyPlanForm"), null);
   const steps = [
     ["settings", "Household preferences", "#settingsForm"],
-    ["inventory", "Check your stock", ".quick-stock-card"],
+    ["inventory", "Check your stock", ".inventory-table"],
     ["shop-setup", "Plan this shop", "#missionForm"],
     ["shopping", "Review & shop", ".plan-card"],
   ];
@@ -302,7 +302,7 @@ test("an older tab keeps a new shopping form and cannot overwrite another tab's 
   const editor = await mount(t, factory, "#inventory");
   draft.fill("note", "Keep my draft", "#missionForm");
   const original = draft.get("#missionForm");
-  editor.get('[data-edit="toothpaste"]').click();
+  editor.edit("toothpaste");
   editor.fill("stock", "42");
   editor.submit();
   await editor.settled();

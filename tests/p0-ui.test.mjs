@@ -51,7 +51,7 @@ function fixture() {
 }
 
 async function record(ui, kind, quantity, fields = {}) {
-  ui.get('[data-record="soap"]').click();
+  ui.record("soap");
   ui.fill("kind", kind, "#recordForm");
   ui.fill("quantity", quantity, "#recordForm");
   for (const [name, value] of Object.entries(fields))
@@ -146,7 +146,7 @@ test("create, correct and delete a household essential with auditable event hist
     state.ledger.find((event) => event.categoryId === category.id).kind,
     "create",
   );
-  ui.get(`[data-edit="${category.id}"]`).click();
+  ui.edit(category.id);
   ui.fill("stock", 9);
   ui.submit();
   await ui.settled();
@@ -157,7 +157,7 @@ test("create, correct and delete a household essential with auditable event hist
   assert.equal(correction.before, 12);
   assert.equal(correction.after, 9);
   ui.window.confirm = () => false;
-  ui.get(`[data-delete-item="${category.id}"]`).click();
+  ui.deleteItem(category.id);
   assert.equal(
     (await rawState(ui.factory)).categories.some(
       (item) => item.id === category.id,
@@ -165,7 +165,7 @@ test("create, correct and delete a household essential with auditable event hist
     true,
   );
   ui.window.confirm = () => true;
-  ui.get(`[data-delete-item="${category.id}"]`).click();
+  ui.deleteItem(category.id);
   await ui.settled();
   state = await rawState(ui.factory);
   assert.equal(

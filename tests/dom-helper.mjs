@@ -227,6 +227,34 @@ export async function mount(
       get('[data-go="lab"]').click();
     } else get(`[data-page="${page}"]`).click();
   };
+  const quick = (id, action = "recount") => {
+    const dialog = get("#quickStockDialog");
+    const current = get('#quickStockForm [name="categoryId"]').value;
+    if (!dialog.open || current !== id)
+      get(`[data-stock-row="${id}"] [data-quick-stock="${id}"]`).click();
+    assert.equal(dialog.open, true, "The row Update button opens the stock dialog");
+    const mode = action === "purchase" ? "bought" : action;
+    if (get('#quickStockForm [name="action"]').value !== mode)
+      change('#quickStockForm [name="action"]', mode);
+  };
+  const advanced = (id, action) => {
+    quick(id);
+    const more = get("#quickStockDialog .quick-stock-advanced");
+    if (!more.open) get("#quickStockDialog .quick-stock-advanced > summary").click();
+    assert.equal(more.open, true, "More options is expanded before choosing an action");
+    get(`#quickStockDialog [data-${action}="${id}"]`).click();
+  };
+  const edit = (id) => {
+    advanced(id, "edit");
+    assert.equal(get("#quickStockDialog").open, false);
+    assert.equal(get("#inventoryDialog").open, true);
+  };
+  const record = (id) => {
+    advanced(id, "record");
+    assert.equal(get("#quickStockDialog").open, false);
+    assert.equal(get("#recordDialog").open, true);
+  };
+  const deleteItem = (id) => advanced(id, "delete-item");
   const focus = () => window.dispatchEvent(new window.Event("focus"));
   return {
     window,
@@ -239,6 +267,10 @@ export async function mount(
     settled,
     status,
     nav,
+    quick,
+    edit,
+    record,
+    deleteItem,
     focus,
     downloads,
   };

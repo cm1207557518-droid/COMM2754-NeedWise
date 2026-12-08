@@ -20,7 +20,7 @@ test("dismissing due reminders survives navigation without completing a purchase
 
   // A different set of due purchases should still receive a fresh reminder.
   ui.nav("inventory");
-  ui.get('[data-edit="shampoo"]').click();
+  ui.edit("shampoo");
   ui.fill("stock", 0);
   ui.submit();
   await ui.settled();
