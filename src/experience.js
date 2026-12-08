@@ -1,5 +1,5 @@
 import { addDays, money, todayISO, totals } from "./engine.js";
-import { catalogue, currentPlan, recordStock, taskList } from "./household.js";
+import { catalogue, recordStock, taskList } from "./household.js";
 import {
   setupChoices,
   setupHousehold,
@@ -617,6 +617,7 @@ export function installExperience(app) {
   document.addEventListener("change", inputChanged);
 
   return {
+    openTask,
     stop,
     hasDraft: () => readingReceipt || receiptRows.length > 0,
     saved: () => {

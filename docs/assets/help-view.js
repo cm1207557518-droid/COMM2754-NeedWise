@@ -1,4 +1,9 @@
 const guides = {
+  assistant: [
+    "AI assistant · local preview",
+    "Choose a suggested question or type in Chinese or English. Explore the weekly list, a GBP budget, an essential's recommendation, or a travel and visitor routine. The preview uses saved data and local rules; its chat model is not connected.",
+    "Reply cards show the figures and actions behind a draft. Preview a budget before saving, or review a routine in Preferences before adding it. Asking a question changes no records. Receipt photo OCR is the available AI model and opens from this page.",
+  ],
   dashboard: [
     "Your week",
     "Choose your next shopping date and remaining budget, then save. The three groups show what belongs in this shop, what can wait and what is already enough.",
@@ -26,8 +31,8 @@ const guides = {
   ],
   lab: [
     "Algorithm lab",
-    "Compare the same household inputs under the NeedWise and simulated promotion strategies. The figures use the local catalogue and current preferences.",
-    "Change stock or preferences and return to see the comparison change. Synthetic comparisons illustrate trade-offs and do not establish real-world savings.",
+    "Change the experiment allowance, days and consumption multiplier to compare demand-first, promotion-first and unit-price-first rules on the same saved household.",
+    "Expand the allocation traces to follow the choices and budget arithmetic. Experiments never save household changes. Greedy rules use inventory order and one pack per essential; these comparisons illustrate program behaviour, not real-world savings.",
   ],
   settings: [
     "Preferences",

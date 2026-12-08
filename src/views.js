@@ -1,21 +1,15 @@
-import { catalogue } from "./household.js";
-import { escapeHtml, formatNumber, pageHeading } from "./ui.js";
+import { renderLab } from "./lab-view.js";
+import { pageHeading } from "./ui.js";
 import { renderInventory } from "./inventory-view.js";
 import { renderPreferences } from "./preferences-view.js";
 import { renderShopping, taskDialog } from "./shopping-view.js";
 import { renderLookup } from "./lookup-view.js";
 import { renderConsumptionCalendar } from "./calendar-view.js";
 export { renderLookupResult } from "./lookup-view.js";
-import {
-  money,
-  optimise,
-  predict,
-  promotionBaseline,
-  totals,
-} from "./engine.js";
 import { renderWeeklyOverview } from "./weekly-view.js";
 import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js";
 import { renderPageHelp } from "./help-view.js";
+import { renderAssistantPage } from "./assistant-ui.js";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
   dashboard: "Your week",
@@ -23,127 +17,11 @@ export const pageLabels = {
   shopping: "Shopping plan",
   calendar: "Consumption calendar",
   lookup: "Product & receipt",
+  assistant: "AI assistant",
   lab: "Algorithm lab",
   settings: "Preferences",
   about: "About & methodology",
 };
-function comparisonBar(label, value, maximum, displayed, baseline = false) {
-  return /* HTML */ `
-    <div class="statbar">
-      <span>${label}</span>
-      <div class="bar ${baseline ? "orange" : ""}">
-        <span style="width:${Math.min(100, (value / maximum) * 100)}%"></span>
-      </div>
-      <strong>${displayed}</strong>
-    </div>
-  `;
-}
-function renderLab(state) {
-  const needWise = totals(
-    optimise(state.categories, catalogue(state), state.prefs),
-  );
-  const baseline = totals(
-    promotionBaseline(state.categories, catalogue(state), state.prefs),
-  );
-  const maximumCost = Math.max(1, needWise.cost, baseline.cost);
-  return /* HTML */ `
-    ${pageHeading(
-      "ALGORITHM LAB",
-      "Different goals. Different baskets.",
-      "Compare two rules on the same household, catalogue, and budget. Change your preferences to explore the result.",
-    )}
-    <div class="grid2 comparison-grid">
-      <section class="panel comparison-card">
-        <span class="pill">DEMAND FIRST</span>
-        <h2>NeedWise</h2>
-        <p class="muted">Uses stock, forecast demand, and your preferences.</p>
-        <div class="card">
-          <div class="label">Planned spend</div>
-          <div class="value">${money(needWise.cost)}</div>
-        </div>
-        <dl class="comparison-facts">
-          <div>
-            <dt>Demand coverage</dt>
-            <dd>${Math.round(needWise.coverage * 100)}%</dd>
-          </div>
-          <div>
-            <dt>Unnecessary categories</dt>
-            <dd>${needWise.unnecessary}</dd>
-          </div>
-          <div>
-            <dt>Categories with excess stock</dt>
-            <dd>${needWise.extraCategories}</dd>
-          </div>
-        </dl>
-      </section>
-      <section class="panel comparison-card">
-        <span class="pill neutral">DISCOUNT FIRST</span>
-        <h2>Promotion-first baseline</h2>
-        <p class="muted">Chooses one highest-discount item per category.</p>
-        <div class="card">
-          <div class="label">Planned spend</div>
-          <div class="value">${money(baseline.cost)}</div>
-        </div>
-        <dl class="comparison-facts">
-          <div>
-            <dt>Demand coverage</dt>
-            <dd>${Math.round(baseline.coverage * 100)}%</dd>
-          </div>
-          <div>
-            <dt>Unnecessary categories</dt>
-            <dd>${baseline.unnecessary}</dd>
-          </div>
-          <div>
-            <dt>Categories with excess stock</dt>
-            <dd>${baseline.extraCategories}</dd>
-          </div>
-        </dl>
-      </section>
-    </div>
-    <section class="panel">
-      <div class="section-heading compact">
-        <h2>See the difference</h2>
-        <button class="secondary" data-go="settings">
-          Adjust recommendation weights
-        </button>
-      </div>
-      <h3>Planned spending</h3>
-      ${comparisonBar(
-        "NeedWise",
-        needWise.cost,
-        maximumCost,
-        money(needWise.cost),
-      )}${comparisonBar(
-        "Promotion-first",
-        baseline.cost,
-        maximumCost,
-        money(baseline.cost),
-        true,
-      )}
-      <h3 class="chart-subheading">Demand coverage</h3>
-      ${comparisonBar(
-        "NeedWise",
-        needWise.coverage,
-        1,
-        `${Math.round(needWise.coverage * 100)}%`,
-      )}${comparisonBar(
-        "Promotion-first",
-        baseline.coverage,
-        1,
-        `${Math.round(baseline.coverage * 100)}%`,
-        true,
-      )}
-    </section>
-    <details class="panel help-details">
-      <summary>What this comparison can tell you</summary>
-      <p>
-        This is a controlled toy comparison, not evidence about a real retailer
-        or real savings. The baseline uses inventory order, which affects its
-        results. All prices, discounts, and products are fictional.
-      </p>
-    </details>
-  `;
-}
 function renderAbout() {
   return /* HTML */ `
     ${pageHeading(
@@ -213,9 +91,11 @@ function renderAbout() {
         are labelled separately. Camera and image barcode decoding run locally.
         Receipt images use a real, locally running OCR model; you review each
         line before saving. One-sentence routine shortcuts use explicit local
-        rules and create editable drafts. No live product database, AI language
-        model, cloud account, automatic ordering or closed-page background
-        notifications are implemented.
+        rules and create editable drafts. The AI assistant interface provides
+        local planning previews with reviewable actions; its chat model is not
+        connected. No live product database, AI language model, cloud account,
+        automatic ordering or closed-page background notifications are
+        implemented.
       </p>
       <p>
         Personal records stay in this browser. Clearing site data removes them.
@@ -239,7 +119,7 @@ function renderAbout() {
       </p>
     </details>
     <p class="version-note">
-      Version 0.3.0 · Plain JavaScript implementation · AI-assisted draft.
+      Version 0.3.1 · Plain JavaScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>
@@ -248,6 +128,9 @@ function renderAbout() {
 export function renderPage(page, state, lookupId, calendarOptions) {
   let content;
   switch (page) {
+    case "assistant":
+      content = renderAssistantPage(state);
+      break;
     case "inventory":
       content = renderInventory(state);
       break;

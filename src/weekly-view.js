@@ -92,6 +92,9 @@ export function renderWeeklyOverview(state) {
         <h1>A small list.<br />A clearer week.</h1>
         <p>Know what to refill, what can wait, and what is already enough.</p>
         <div class="actions">
+          <button class="secondary" data-go="assistant">
+            Ask your assistant
+          </button>
           <button class="primary" data-go="shopping">
             Review shopping plan</button
           ><button class="secondary" data-setup-household>
