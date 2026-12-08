@@ -1,20 +1,20 @@
-import { predict, todayISO, money } from "./engine.js?v=0.4.4";
-import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js?v=0.4.4";
+import { predict, todayISO, money } from "./engine.js?v=0.4.5";
+import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js?v=0.4.5";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
-  pageHeading,
   field,
-} from "./ui.js?v=0.4.4";
+} from "./ui.js?v=0.4.5";
 export function renderInventory(state) {
-  return /* HTML */ `${pageHeading(
-      "MY HOUSEHOLD",
-      "A quick check is enough.",
-      "Bought something, running low, or checked what is left? Keep your weekly plan useful with a small update.",
-    )}
-    <div class="toolbar">
-      <p class="muted">${state.categories.length} household essentials</p>
+  return /* HTML */ `<section class="business-heading">
+      <h1>Household stock</h1>
+      <p>Update what is left, or record a purchase.</p>
+    </section>
+    <div class="toolbar inventory-toolbar">
+      <span class="inventory-count">
+        <strong>${state.categories.length}</strong> essentials
+      </span>
       <div class="actions">
         <button class="secondary" data-open-capture="barcode">
           Scan a product

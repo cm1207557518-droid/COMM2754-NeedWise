@@ -1,13 +1,13 @@
-import { addDays, money, todayISO } from "./engine.js?v=0.4.4";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.5";
 import {
   availableBudget,
   catalogue,
   nextShoppingDate,
   taskList,
-} from "./household.js?v=0.4.4";
-import { missionSummary } from "./mission.js?v=0.4.4";
-import { weeklyDecisions } from "./planning.js?v=0.4.4";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.4";
+} from "./household.js?v=0.4.5";
+import { missionSummary } from "./mission.js?v=0.4.5";
+import { weeklyDecisions } from "./planning.js?v=0.4.5";
+import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.5";
 
 const stages = [
   ["checking", "Check what is left"],

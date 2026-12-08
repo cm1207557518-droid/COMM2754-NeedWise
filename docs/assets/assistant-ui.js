@@ -1,8 +1,8 @@
-import { assistantReply } from "./assistant.js?v=0.4.4";
-import { availableBudget, currentPlan } from "./household.js?v=0.4.4";
-import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.4";
-import { startMission } from "./mission.js?v=0.4.4";
-import { escapeHtml } from "./ui.js?v=0.4.4";
+import { assistantReply } from "./assistant.js?v=0.4.5";
+import { availableBudget, currentPlan } from "./household.js?v=0.4.5";
+import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.5";
+import { startMission } from "./mission.js?v=0.4.5";
+import { escapeHtml } from "./ui.js?v=0.4.5";
 
 const prompts = [
   ["Help me set up a shop", "Help me set up a shop"],
@@ -29,8 +29,8 @@ function renderConversation() {
       </button>
     </div>
     <p class="assistant-mode-note">
-      Chat model not connected. This local preview uses saved household settings
-      and explicit planning rules. Review every draft before saving.
+      Plan from your household settings, stock and budget. Review your draft
+      before saving.
     </p>
     <form id="assistantForm">
       <label for="assistantQuestion"
@@ -88,7 +88,7 @@ function renderConversation() {
       ></div>
     </section>
     <p class="assistant-ocr-note field-hint">
-      Receipt photo OCR still uses a real local model.
+      Bought something already?
       <button class="text-button" type="button" data-assistant-receipt>
         Open receipt reader
       </button>
@@ -146,7 +146,7 @@ function renderSetupDialog() {
     <form id="assistantSetupForm" novalidate>
       <h2 id="assistantSetupTitle">Review your shop setup</h2>
       <p>
-        This local draft starts with your saved settings. Change any field
+        This draft starts with your saved settings. Change any field
         before continuing to stock checks.
       </p>
       <div class="formgrid">
@@ -242,7 +242,7 @@ export function installAssistant(app) {
       const log = get("assistantMessages");
       log.scrollTop = log.scrollHeight;
       get("assistantStatus").textContent =
-        "Local preview ready. No household records have changed.";
+        "Your suggestion is ready to review.";
     } catch (cause) {
       get("assistantStatus").textContent =
         cause.message || "The preview could not be prepared. Please try again.";
