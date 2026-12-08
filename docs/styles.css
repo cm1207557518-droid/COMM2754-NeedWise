@@ -2876,32 +2876,6 @@ dialog {
 .weekly-details .stock-grid {
   margin: 20px 0;
 }
-.quick-stock-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  margin: 24px 0;
-}
-.quick-stock-card {
-  min-width: 0;
-  background: var(--paper);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 24px;
-}
-.quick-stock-card:nth-child(3n + 1) {
-  border-top: 5px solid var(--sky);
-}
-.quick-stock-card:nth-child(3n + 2) {
-  border-top: 5px solid var(--leaf);
-}
-.quick-stock-card:nth-child(3n) {
-  border-top: 5px solid var(--pink);
-}
-.quick-stock-card h2 {
-  margin: 16px 0 10px;
-  font-size: 22px;
-}
 .quick-stock-amount {
   font-size: 34px;
   font-weight: 650;
@@ -2911,21 +2885,12 @@ dialog {
   font-size: 16px;
   font-weight: 400;
 }
-.quick-stock-card .actions {
-  margin-top: 20px;
-  gap: 9px;
-}
-.quick-stock-card .actions .primary {
-  width: 100%;
-}
-.quick-stock-card .actions button {
-  font-size: 14px;
-}
 dialog#setupDialog {
   max-width: 1000px;
 }
 dialog#quickStockDialog {
-  max-width: 540px;
+  max-width: 640px;
+  padding: 0;
 }
 dialog#taskDialog {
   max-width: 700px;
@@ -3042,7 +3007,6 @@ textarea {
   font-size: 14px;
 }
 .weekly-item,
-.quick-stock-card,
 .catalogue-card,
 .lookup-product,
 .receipt-row {
@@ -3055,14 +3019,10 @@ textarea {
   .weekly-group-list {
     grid-template-columns: 1fr;
   }
-  .quick-stock-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 650px) {
   #weeklyPlanForm,
-  .setup-essential-grid,
-  .quick-stock-grid {
+  .setup-essential-grid {
     grid-template-columns: 1fr;
   }
   .setup-prompt {
@@ -4558,5 +4518,157 @@ dialog.capture-receipt-dialog {
   }
   .receipt-upload {
     padding: 14px;
+  }
+}
+
+/* Inventory has one overview; updates happen inside a focused stock card. */
+.inventory-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.inventory-panel .tablewrap {
+  margin: 0;
+  overflow-x: auto;
+}
+.inventory-panel table {
+  min-width: 740px;
+  margin: 0;
+}
+.inventory-panel th,
+.inventory-panel td {
+  padding: 18px;
+}
+.inventory-panel th {
+  background: #f1f5e9;
+}
+.inventory-panel th:first-child {
+  width: 30%;
+}
+.inventory-panel .table-product {
+  min-width: 170px;
+}
+.inventory-panel .table-product .product-art {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 48px;
+  border-radius: 12px;
+}
+.inventory-panel .table-product img {
+  width: 38px;
+  height: 42px;
+}
+.inventory-panel .table-product strong {
+  font-size: 14px;
+}
+.inventory-panel td:last-child button {
+  min-height: 38px;
+  padding: 8px 14px;
+}
+.quick-stock-dialog .dialog-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.quick-stock-dialog .dialog-status {
+  margin: 12px 24px 0;
+}
+.quick-stock-dialog-body {
+  padding: 22px 24px 24px;
+}
+.quick-stock-summary {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  padding: 22px;
+  border: 1px solid #c6d8ba;
+  border-radius: 18px;
+  background: #f0f5e8;
+}
+.quick-stock-illustration {
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 120px;
+  border-radius: 22px;
+  background: var(--sky);
+}
+.quick-stock-illustration img {
+  width: 84px;
+  height: 100px;
+}
+.quick-stock-summary h3 {
+  margin: 0 0 12px;
+  font-size: 23px;
+}
+.quick-stock-summary .small-label {
+  color: var(--muted);
+  font-size: 10px;
+}
+.quick-stock-summary .quick-stock-amount {
+  margin: 3px 0 7px;
+  color: var(--green-dark);
+  font-size: 32px;
+  line-height: 1.1;
+}
+.quick-stock-summary p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#quickStockUnits {
+  margin: 12px 0 20px;
+}
+.quick-stock-dialog [data-quick-fields="recount"] > details {
+  padding: 14px 16px;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fdf9ed;
+}
+.quick-stock-advanced {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.quick-stock-advanced > summary {
+  color: var(--muted);
+  font-size: 13px;
+}
+.quick-stock-advanced .actions {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 18px;
+}
+@media (max-width: 650px) {
+  .inventory-panel th,
+  .inventory-panel td {
+    padding: 14px;
+  }
+  .quick-stock-dialog .dialog-header {
+    padding: 16px;
+  }
+  .quick-stock-dialog-body {
+    padding: 18px 16px;
+  }
+  .quick-stock-summary {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+  }
+  .quick-stock-illustration {
+    width: 74px;
+    height: 100px;
+    border-radius: 16px;
+  }
+  .quick-stock-illustration img {
+    width: 66px;
+    height: 84px;
+  }
+  .quick-stock-summary h3 {
+    font-size: 20px;
+  }
+  .quick-stock-summary .quick-stock-amount {
+    font-size: 28px;
   }
 }
