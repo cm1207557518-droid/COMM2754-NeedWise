@@ -384,6 +384,8 @@ export function installExperience(app) {
       await app.persist(
         next,
         "Shopping date and budget saved. Your weekly groups have been recalculated.",
+        false,
+        "weeklyPlanForm",
       );
       return;
     }

@@ -180,7 +180,7 @@ function weeklyReply(state, asOf) {
       "Stock and refill dates are forecasts. Check actual stock before buying; this reply records no purchase.",
     ],
     [
-      { label: "Review shopping plan", kind: "go", page: "shopping" },
+      { label: "View the next step", kind: "go", page: "shopping" },
       { label: "See refill dates", kind: "go", page: "calendar" },
     ],
   );

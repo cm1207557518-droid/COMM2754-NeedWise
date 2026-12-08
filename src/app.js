@@ -53,10 +53,35 @@ function escapeStatus(value) {
   element.textContent = value;
   return element.innerHTML;
 }
+// Saving one workspace form must keep unfinished entries in the other panel.
+function workspaceDrafts(submittedForm = "") {
+  return ["missionForm", "weeklyPlanForm", "assistantForm"].flatMap((id) => {
+    const form = getElement(id);
+    if (!form || id === submittedForm) return [];
+    const fields = [...form.querySelectorAll("input[name], textarea[name]")];
+    if (!fields.some((field) => field.value !== field.defaultValue)) return [];
+    return [
+      {
+        id,
+        values: Object.fromEntries(
+          fields.map((field) => [field.name, field.value]),
+        ),
+      },
+    ];
+  });
+}
+function restoreWorkspaceDrafts(drafts) {
+  for (const draft of drafts) {
+    if (!getElement(draft.id)) continue;
+    setFormValues(draft.id, draft.values);
+    if (draft.id !== "assistantForm") formDirty = true;
+  }
+}
 function hasOpenEditor() {
   return (
     Boolean(document.querySelector("dialog[open]")) ||
     formDirty ||
+    workspaceDrafts().length > 0 ||
     Boolean(experience?.hasDraft()) ||
     Boolean(assistant?.hasDraft())
   );
@@ -162,7 +187,7 @@ function showStatus() {
         Boolean(input.closest("[data-quick-fields][hidden]"));
     });
   const reminders = dueTasks(state);
-  if (reminders.length && storageReady) {
+  if (reminders.length && storageReady && page !== "dashboard") {
     getElement("status").insertAdjacentHTML(
       "beforeend",
       `<div class="due-banner"><span>${reminders.length} purchase${reminders.length === 1 ? "" : "s"} due. Check actual stock before buying.</span><button class="secondary" data-go="calendar">Review calendar</button></div>`,
@@ -178,6 +203,7 @@ function render(animatePage = false) {
   experience?.stop();
   content.innerHTML = renderPage(page, state, lookupId, calendarOptions);
   assistant?.render();
+  mission?.render();
   lastRenderedDate = todayISO();
   formDirty = false;
   document.querySelectorAll("button[data-page]").forEach((button) => {
@@ -219,11 +245,17 @@ function go(nextPage) {
   window.scrollTo(0, 0);
 }
 // Wait for a committed transaction before showing a successful save.
-async function persist(next, successMessage, explicitReset = false) {
+async function persist(
+  next,
+  successMessage,
+  explicitReset = false,
+  submittedForm = "",
+) {
   if (savePending || conflictPending || (!storageReady && !explicitReset))
     return false;
   const expectedRevision = state.revision ?? 0;
   const replaceInvalidData = explicitReset && !storageReady;
+  const drafts = explicitReset ? [] : workspaceDrafts(submittedForm);
   savePending = true;
   message = "Saving changes…";
   error = false;
@@ -239,6 +271,7 @@ async function persist(next, successMessage, explicitReset = false) {
       .querySelectorAll("dialog[open]")
       .forEach((dialog) => dialog.close());
     render();
+    restoreWorkspaceDrafts(drafts);
     try {
       updateChannel?.postMessage({ revision: state.revision });
     } catch {
@@ -452,6 +485,7 @@ experience = installExperience({
   },
 });
 assistant = installAssistant({
+  showTask: () => mission.showTask(),
   getState: () => state,
   canSave: () => storageReady && !savePending && !conflictPending,
   persist,
@@ -461,9 +495,6 @@ assistant = installAssistant({
   setFormValues,
   markDirty: () => {
     formDirty = true;
-  },
-  clearDraft: () => {
-    formDirty = false;
   },
   notify: (text, isError = false) => {
     message = text;
@@ -971,7 +1002,8 @@ document.addEventListener("input", (event) => {
     )
   )
     return;
-  if (event.target.closest("form:not(#lookupForm)")) formDirty = true;
+  if (event.target.closest("form:not(#lookupForm):not(#assistantForm)"))
+    formDirty = true;
   if (
     event.target instanceof HTMLInputElement &&
     event.target.type === "range"
