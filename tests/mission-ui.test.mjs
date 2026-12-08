@@ -29,19 +29,98 @@ function preparedShop(state) {
   return state;
 }
 
+test("the desktop workspace keeps conversation and the current task visible without saving", async (t) => {
+  const factory = new IDBFactory();
+  const before = household();
+  await rawState(factory, before);
+  const ui = await mount(t, factory);
+  const assistant = ui.get("#workspaceAssistant");
+  const task = ui.get("#workspaceTask");
+  assert.ok(assistant.querySelector("#assistantForm"));
+  assert.ok(task.querySelector("#missionForm"));
+  assert.equal(assistant.hidden, false);
+  assert.equal(task.hidden, false);
+  ui.get('[data-workspace-tab="task"]').click();
+  assert.equal(assistant.hidden, false);
+  assert.equal(task.hidden, false);
+  assert.equal(ui.document.activeElement, task);
+  assert.equal(
+    ui.get('[data-workspace-tab="task"]').getAttribute("aria-selected"),
+    "true",
+  );
+  assert.deepEqual(await rawState(factory), before);
+});
+
+test("phone workspace tabs preserve both drafts and resize without rebuilding or writing data", async (t) => {
+  const factory = new IDBFactory();
+  const before = household();
+  await rawState(factory, before);
+  let phone = true;
+  const ui = await mount(t, factory, "#dashboard", (window) => {
+    window.matchMedia = (query) => ({
+      matches: query === "(max-width: 850px)" && phone,
+      media: query,
+    });
+  });
+  const assistant = ui.get("#workspaceAssistant");
+  const task = ui.get("#workspaceTask");
+  const question = ui.get("#assistantQuestion");
+  const missionForm = ui.get("#missionForm");
+  assert.equal(assistant.hidden, false);
+  assert.equal(task.hidden, true);
+  ui.fill("question", "Please explain my budget", "#assistantForm");
+  ui.get('[data-workspace-tab="task"]').click();
+  assert.equal(assistant.hidden, true);
+  assert.equal(task.hidden, false);
+  ui.fill("note", "Keep this shopping draft", "#missionForm");
+  ui.get('[data-workspace-tab="assistant"]').click();
+  assert.equal(ui.get("#assistantQuestion"), question);
+  assert.equal(question.value, "Please explain my budget");
+  assert.equal(ui.get("#missionForm"), missionForm);
+  assert.equal(
+    missionForm.elements.namedItem("note").value,
+    "Keep this shopping draft",
+  );
+
+  phone = false;
+  ui.window.dispatchEvent(new ui.window.Event("resize"));
+  assert.equal(assistant.hidden, false);
+  assert.equal(task.hidden, false);
+  assert.equal(ui.get("#assistantQuestion"), question);
+
+  phone = true;
+  ui.window.dispatchEvent(new ui.window.Event("resize"));
+  const tab = ui.get('[data-workspace-tab="assistant"]');
+  tab.dispatchEvent(
+    new ui.window.KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      bubbles: true,
+    }),
+  );
+  assert.equal(task.hidden, false);
+  assert.equal(assistant.hidden, true);
+  assert.equal(ui.document.activeElement.dataset.workspaceTab, "task");
+  assert.deepEqual(await rawState(factory), before);
+
+  ui.get('[data-workspace-tab="assistant"]').click();
+  // A successful task save brings its next step into the phone's active pane.
+  ui.get('[data-workspace-tab="task"]').click();
+  ui.submit("#missionForm");
+  await ui.settled();
+  assert.equal(ui.get("#workspaceTask").hidden, false);
+  assert.equal(ui.get("#workspaceAssistant").hidden, true);
+  assert.equal(
+    ui.get('[data-workspace-tab="task"]').getAttribute("aria-selected"),
+    "true",
+  );
+  assert.equal((await rawState(factory)).mission.stage, "checking");
+});
+
 test("a shopping task saves its date, budget and note and resumes after reopening", async (t) => {
   const factory = new IDBFactory();
   const before = household();
   await rawState(factory, before);
   const ui = await mount(t, factory);
-  let scrolled = false;
-  ui.get("#missionStartTitle").scrollIntoView = () => {
-    scrolled = true;
-  };
-  ui.get('[data-mission-jump="missionStartTitle"]').click();
-  assert.equal(scrolled, true);
-  assert.equal(ui.document.activeElement.id, "missionStartTitle");
-  assert.deepEqual(await rawState(factory), before);
   ui.fill("shoppingDate", addDays(todayISO(), 2), "#missionForm");
   ui.fill("budget", "18.50", "#missionForm");
   ui.fill("note", "<img src=x> Check bathroom first", "#missionForm");
@@ -54,12 +133,12 @@ test("a shopping task saves its date, budget and note and resumes after reopenin
   assert.equal(saved.mission.note, "<img src=x> Check bathroom first");
   assert.deepEqual(saved.categories, before.categories);
   assert.deepEqual(saved.ledger, before.ledger);
-  assert.equal(ui.document.querySelector(".mission-context-line img"), null);
+  assert.equal(ui.document.querySelector(".workspace-context img"), null);
 
   const reopened = await mount(t, factory);
   assert.equal(reopened.document.querySelector("#missionForm"), null);
   assert.match(
-    reopened.get(".mission-context-line").textContent,
+    reopened.get(".workspace-context").textContent,
     /Check bathroom first/,
   );
   assert.equal(
@@ -83,16 +162,35 @@ test("stock checks can be reviewed without a purchase and missing usage cannot b
     ui.document.querySelector('[data-mission-confirm="toothpaste"]'),
     null,
   );
+
+  ui.get('[data-edit="toothpaste"]').click();
+  ui.fill("daily", "1");
+  ui.submit();
+  await ui.settled();
+  const usageSaved = await rawState(factory);
+  assert.equal(
+    usageSaved.categories.find((item) => item.id === "toothpaste").daily,
+    1,
+  );
+  ui.nav("dashboard");
+  ui.get('[data-mission-confirm="toothpaste"]').click();
+  await ui.settled();
   const before = await rawState(factory);
+  assert.equal(before.mission.checks.length, 1);
+  assert.deepEqual(before.categories, usageSaved.categories);
+  assert.deepEqual(before.ledger, usageSaved.ledger);
+
   const check = ui.get("[data-mission-check-stock]");
+  const nextCategoryId = check.dataset.missionCheckStock;
+  assert.notEqual(nextCategoryId, "toothpaste");
   check.click();
   assert.equal(ui.get("#quickStockDialog").open, true);
   ui.get("#quickStockDialog [data-close]").click();
   assert.deepEqual(await rawState(factory), before);
-  ui.get("[data-mission-confirm]").click();
+  ui.get(`[data-mission-confirm="${nextCategoryId}"]`).click();
   await ui.settled();
   const after = await rawState(factory);
-  assert.equal(after.mission.checks.length, 1);
+  assert.equal(after.mission.checks.length, 2);
   assert.deepEqual(after.categories, before.categories);
   assert.deepEqual(after.ledger, before.ledger);
 });
@@ -110,7 +208,8 @@ test("a shopping list records a real purchase, resolves unbought items and produ
   );
   assert.ok(
     [...ui.document.querySelectorAll(".mission-review-table td")].every(
-      (cell) => ["Result", "Actual spend", "Next step"].includes(cell.dataset.label),
+      (cell) =>
+        ["Result", "Actual spend", "Next step"].includes(cell.dataset.label),
     ),
   );
   const first = state.mission.plan[0];

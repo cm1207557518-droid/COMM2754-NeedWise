@@ -1,13 +1,13 @@
-import { addDays, money, todayISO } from "./engine.js?v=0.4.0";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.1";
 import {
   availableBudget,
   catalogue,
   nextShoppingDate,
   taskList,
-} from "./household.js?v=0.4.0";
-import { missionSummary } from "./mission.js?v=0.4.0";
-import { weeklyDecisions } from "./planning.js?v=0.4.0";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.0";
+} from "./household.js?v=0.4.1";
+import { missionSummary } from "./mission.js?v=0.4.1";
+import { weeklyDecisions } from "./planning.js?v=0.4.1";
+import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.1";
 
 const stages = [
   ["checking", "Check what is left"],
@@ -138,13 +138,15 @@ function stockChecks(summary, state) {
           Check the amounts that matter most.
         </h2>
         <p class="muted">
-          Update the amount, or explicitly keep the estimate. Nothing is
-          purchased here.
+          ${summary.checks.length}
+          ${summary.checks.length === 1 ? "amount needs" : "amounts need"} a
+          quick check. We will go through them one at a time.
         </p>
       </div>
     </div>
     <div class="mission-check-list">
       ${summary.checks
+        .slice(0, 1)
         .map((item) => {
           const category = state.categories.find(
             (entry) => entry.id === item.categoryId,
@@ -174,8 +176,8 @@ function stockChecks(summary, state) {
         .join("")}
     </div>
     <p class="field-hint">
-      After saving a new amount, choose “Use current estimate” to accept the
-      updated record. More checks appear only when needed.
+      After updating an amount, accept it to continue. Checking stock does not
+      record a purchase.
     </p>
   </section>`;
 }
@@ -443,88 +445,127 @@ function shoppingPanel(summary, full = false, state = null) {
 
 function householdSnapshot(state) {
   const decisions = weeklyDecisions(state);
-  return /* HTML */ `<section class="panel mission-household-snapshot">
-    <div class="section-heading">
-      <div>
-        <h2>A quick look at home</h2>
-        <p class="muted">Based on your current stock and shopping date.</p>
-      </div>
-      <button class="text-button" type="button" data-go="inventory">
-        Open household stock
-      </button>
-    </div>
+  return /* HTML */ `<section class="mission-household-snapshot">
+    <h3>A quick look at home</h3>
     <div class="mission-snapshot-counts">
       <span><strong>${decisions.urgent.length}</strong> need attention</span
       ><span><strong>${decisions.upcoming.length}</strong> can wait</span
       ><span><strong>${decisions.enough.length}</strong> already enough</span>
     </div>
+    <button class="text-button" type="button" data-go="inventory">
+      Open household stock
+    </button>
   </section>`;
+}
+
+function householdContext(state, summary) {
+  return /* HTML */ `<details class="workspace-context">
+    <summary>Household details &amp; setup</summary>
+    ${!state.setupCompleted
+      ? `<p class="field-hint">You are using example stock. Try it first, or enter three essentials from your own home.</p><button class="secondary" type="button" data-setup-household>Set up my cupboard</button>`
+      : ""}
+    ${householdSnapshot(state)}
+    ${summary.stage === "checking" || summary.stage === "ready"
+      ? planningFields(state)
+      : ""}
+    ${summary.mission?.note
+      ? `<p class="field-hint">Your note: ${escapeHtml(summary.mission.note)}</p>`
+      : ""}
+  </details>`;
+}
+
+function currentTask(state, summary) {
+  if (summary.stage === "idle") return startForm(state);
+  if (summary.stage === "checking") return stockChecks(summary, state);
+  if (summary.stage === "ready") {
+    return summary.checks.length
+      ? stockChecks(summary, state)
+      : readyPanel(summary);
+  }
+  if (summary.stage === "shopping") return shoppingPanel(summary);
+  return completedPanel(summary) + startForm(state, true);
 }
 
 export function renderMissionHome(state, assistantSupport = "") {
   const summary = missionSummary(state);
   const active = summary.stage !== "idle" && summary.stage !== "completed";
-  const title = {
-    idle: "Let’s get this shop ready.",
-    checking: "A small check. A better shopping list.",
-    ready: "Your next shop is taking shape.",
-    shopping: "Keep this shop together.",
-    completed: "A thoughtful shop, all wrapped up.",
-  }[summary.stage];
-  return /* HTML */ `<section class="welcome-banner mission-welcome">
-      <div class="welcome-copy">
+  return /* HTML */ `<section class="workspace-intro">
+      <div>
         <div class="eyebrow">YOUR HOUSEHOLD SHOPPING ASSISTANT</div>
-        <h1>${title}</h1>
-        <p>Check what is left, prepare a list, and record what comes home.</p>
-        <span class="pill neutral">Local demo · no chat model</span>
-        <p class="field-hint">
-          Your saved household and calculation rules guide this flow. Receipt
-          photo recognition still runs locally.
+        <h1>Let’s plan this shop together.</h1>
+        <p class="workspace-desktop-instruction">
+          Ask on the left. Review and act on the right.
         </p>
-        <div class="actions">
-          <button
-            class="primary"
-            type="button"
-            data-mission-jump="${active
-              ? "missionTaskRegion"
-              : "missionStartTitle"}"
-          >
-            ${active ? "Continue this shop" : "Choose date &amp; budget"}
-          </button>
-        </div>
+        <p class="workspace-mobile-instruction">
+          Ask the assistant, then open “This shop” for your next step.
+        </p>
+        <p class="workspace-explainer">
+          先说需求，再核对清单；每一步只做一件事。
+        </p>
       </div>
-      <div class="welcome-art">
-        <img
-          src="./images/household-hero.png"
-          alt="An illustrated shopping basket with household essentials"
-          width="640"
-          height="440"
-        />
-      </div>
+      <img
+        src="./images/household-hero.png"
+        alt="An illustrated basket of household essentials"
+        width="640"
+        height="440"
+      />
     </section>
-    ${!state.setupCompleted
-      ? '<div class="setup-prompt"><div><strong>You are starting with example stock.</strong><p>Try a sample shop below, or set up three essentials from your own household.</p></div><button class="secondary" type="button" data-setup-household>Set up my cupboard</button></div>'
-      : ""}
-    ${summary.stage === "idle" ? startForm(state) : progress(summary.stage)}
-    ${active
-      ? `<div class="mission-context-line"><span>Shopping on <strong>${escapeHtml(summary.stage === "shopping" ? summary.mission.shoppingDate : nextShoppingDate(state))}</strong></span><span><strong>${money(availableBudget(state))}</strong> available to plan</span>${summary.mission.note ? `<span>${escapeHtml(summary.mission.note)}</span>` : ""}</div>`
-      : ""}
-    ${summary.stage === "checking" || summary.stage === "ready"
-      ? planningFields(state)
-      : ""}
-    ${summary.stage === "checking" ? stockChecks(summary, state) : ""}
-    ${summary.stage === "ready"
-      ? readyPanel(summary) +
-        (summary.checks.length ? stockChecks(summary, state) : "")
-      : ""}
-    ${summary.stage === "shopping" ? shoppingPanel(summary) : ""}
-    ${summary.stage === "completed"
-      ? completedPanel(summary) + startForm(state, true)
-      : ""}
-    ${summary.stage === "idle" || summary.stage === "checking"
-      ? householdSnapshot(state)
-      : ""}
-    ${assistantSupport}`;
+    <div class="workspace-tabs" role="tablist" aria-label="Shopping workspace">
+      <button
+        id="workspaceAssistantTab"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="workspaceAssistant"
+        data-workspace-tab="assistant"
+      >
+        Ask assistant
+      </button>
+      <button
+        id="workspaceTaskTab"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="workspaceTask"
+        data-workspace-tab="task"
+      >
+        This shop
+      </button>
+    </div>
+    <div class="shopping-workspace">
+      <section
+        id="workspaceAssistant"
+        class="workspace-panel workspace-assistant-panel"
+        role="tabpanel"
+        tabindex="-1"
+        aria-labelledby="workspaceAssistantTab"
+      >
+        ${assistantSupport}
+      </section>
+      <section
+        id="workspaceTask"
+        class="workspace-panel workspace-task-panel"
+        role="tabpanel"
+        tabindex="-1"
+        aria-labelledby="workspaceTaskTab"
+      >
+        <div class="workspace-task-head">
+          <span class="eyebrow">YOUR NEXT STEP</span>
+          <span class="pill ${summary.stage === "completed" ? "" : "neutral"}">
+            ${summary.stage === "idle"
+              ? "Not started"
+              : summary.stage === "completed"
+                ? "Shop completed"
+                : "Progress saved"}
+          </span>
+        </div>
+        ${summary.stage === "idle" ? "" : progress(summary.stage)}
+        ${active
+          ? `<div class="mission-context-line"><span>Shop on <strong>${escapeHtml(summary.stage === "shopping" ? summary.mission.shoppingDate : nextShoppingDate(state))}</strong></span><span><strong>${money(availableBudget(state))}</strong> available</span></div>`
+          : ""}
+        ${currentTask(state, summary)} ${householdContext(state, summary)}
+      </section>
+    </div>`;
 }
 
 export function renderMissionShopping(state) {

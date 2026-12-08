@@ -1,39 +1,39 @@
-# NeedWise v0.4.0 verification
+# NeedWise v0.4.1 verification
 
 Date: 8 December 2026
 
-This release organises the household-shopping workflow around four primary entries and a saved shopping mission. The warm palette, illustrations, local barcode decoder and receipt OCR remain. This report separates automated checks, the native-browser checks completed for this release, and unverified capabilities. Deployment is checked separately after publication.
+This release replaces the vertically stacked homepage with one shopping workspace: a visible conversation on the left and the current task on the right. Phones switch between Ask assistant and This shop without rebuilding either draft. Stock checks show one essential at a time. The warm palette, illustrations, four primary entries, local barcode decoder and receipt OCR remain. Deployment is checked separately after publication.
 
 ## Automated checks
 
-The final `npm test` run passed **174 tests with 0 failures**. The total includes 12 mission-model checks and 4 mission-interface checks, alongside the retained forecasting, planning, assistant, capture, storage and barcode regression suite. Earlier homepage tests now exercise the actual task and household entries. Test counts describe automated cases, not participants in a user study.
+The production assets were rebuilt, then the final complete Node suite passed **178 tests with 0 failures**. The total includes 12 mission-model checks, 6 mission-interface checks and 9 assistant-interface checks, alongside the retained forecasting, planning, capture, storage and barcode regression suite. Two workspace cases cover desktop visibility and phone draft preservation; two additional assistant cases cover independent drafts when asking, clearing, saving a budget or submitting a shopping form. The stock-check case follows the actual one-at-a-time sequence, including a missing-use estimate. Test counts describe automated cases, not participants in a user study.
 
 | Area | Checked behaviour |
 | --- | --- |
 | Shopping mission | Saved stages, reopening progress, up to three priority stock checks, missing usage blocked, changed stock checked again, edited lists explicitly reconfirmed, not-bought outcomes, completed summaries and starting another shop without deleting purchase history |
 | Actual purchases | Existing purchase events linked to the current mission; confirmed receipt purchases recognised; an old list cannot record the same category again through Confirm purchased; separate real purchases still supported |
-| Mission interface | Date/budget/note saving, read-only scroll and focus, review before shopping, individual purchase and not-bought controls, mobile field labels, no redundant self-navigation, and draft protection across tabs |
+| Mission interface | Date/budget/note saving, desktop dual-panel visibility, phone tab/keyboard switching, drafts retained across tabs and resizing, one-at-a-time stock checks, review before shopping, purchase and not-bought controls, and conflict protection across browser tabs |
 | Planning and budgets | Date forecasts, three priorities, hard product exclusions, integer pack counts, visible unmet demand, preview/cancel/Undo, budget caps and recorded stock updates |
 | Storage | Database version 5 migration, validation, atomic revision checks, stale-tab conflicts, aborted writes, legacy version rejection and retained historical stock records |
 | Local capture | Barcode pixels decoded by the bundled decoder; camera/photo lifecycle cases; reviewed receipt parsing and all-or-nothing purchase saving |
-| Assistant preview | Supported local-rule questions, saved household evidence, no automatic purchase or model request, reviewed budget/routine actions and stale reply protection |
+| Assistant preview | Input visible without opening a disclosure, supported local-rule questions, saved household evidence, read-only next-step focus in the same page, no automatic purchase or model request, reviewed budget/routine actions and stale reply protection |
 
 The suite uses Node, JSDOM and fake-indexeddb. Browser-like DOM tests do not establish physical camera compatibility, photographed-receipt accuracy or real household prediction accuracy.
 
-## Native-browser checks completed for v0.4.0
+## Native-browser checks completed for v0.4.1
 
-A separate local origin with example household data was used for this release's manual workflow, leaving the earlier local origins' saved records alone.
+A separate local origin with example household data was used, leaving the public website's saved household untouched.
 
-- Confirmed the four primary entries and the secondary settings/help entries. Local-demo/model-status text is visible; receipt OCR is distinguished from the unconnected chat model.
-- Started a shopping mission, accepted the three example estimates, prepared its list, reloaded the page and continued the saved ready stage.
-- Started shopping, marked an item as Not bought, and finished. The result showed the planned cost, zero actual spend and one unbought item without recording a purchase.
-- Started another mission, recorded the planned example detergent purchase through the explicit confirmation, and finished. The summary showed **£5.20 recorded spend** and **1,000 ml recorded** for that example purchase.
-- Opened the existing receipt reader from the completed result. The photo input, Read photo locally, pasted-text review and barcode camera/photo/manual controls remain accessible. OCR recognition and physical camera permission were not repeated in this release's native-browser pass.
-- Checked the default desktop viewport and a **390 px** phone viewport. Fixed an initially wide outcome table by displaying labelled item cards on the phone, with purchase/change/not-bought actions visible. The checked phone page had no page-wide horizontal overflow.
-- Added a first-screen date/budget entry button and checked that it leads to the task form without writing data.
+- Confirmed that the default desktop viewport shows the real assistant composer and current task side by side, with the existing illustration and palette.
+- Started the next shop from a completed example trip. The same task panel displayed the first of three stock checks.
+- Asked What needs buying? and used View the next step. The URL stayed on the homepage and focus moved to the task panel.
+- At **390 × 844 px**, reloaded to confirm that Ask assistant is the default phone tab. Typed a question, switched to This shop and back, and confirmed that the question draft remained.
+- Opened and cancelled Check actual amount, then used Use current estimate. The next essential appeared in the same panel and the remaining count changed from three to two. The task tab remained selected after saving.
+- Confirmed that only one stock-check card is rendered. The checked phone page width was **375 px within a 390 px viewport**, without page-wide horizontal overflow. The temporary viewport override was reset after testing.
+- Entered an unsaved £18.50 planning-form draft, then reviewed and saved a £10 assistant budget. The saved allowance became £10 while the other form retained its unsaved £18.50 input. Trying to leave still displayed the discard confirmation; cancelling kept the form in place.
 - No browser JavaScript errors were recorded during these checked flows.
 
-These checks cover the stated paths, not every combination of settings, device, accessibility tool or input. Previous-release evidence remains available in Git history and is not relabelled as fresh verification.
+These checks cover the stated paths, not every combination of settings, device, accessibility tool or input. The v0.4.0 native-browser pass covered the complete mission lifecycle, actual purchase outcomes and receipt-reader entry. That earlier evidence remains in Git history; it is not relabelled as a fresh v0.4.1 check. Physical-camera permission and photographed-receipt OCR were not repeated for this layout release.
 
 ## Boundaries and remaining work
 

@@ -3383,7 +3383,6 @@ textarea {
 .mission-next-step,
 .mission-summary,
 .mission-check-list,
-.assistant-support,
 .capture-actions {
   margin: 24px 0;
 }
@@ -3423,10 +3422,6 @@ textarea {
   overflow-x: auto;
   margin: 20px 0;
 }
-.mission-review-table table {
-  width: 100%;
-  border-collapse: collapse;
-}
 .mission-review-table th,
 .mission-review-table td {
   padding: 12px;
@@ -3440,14 +3435,6 @@ textarea {
 }
 .mission-review-table .actions {
   margin: 8px 0 0;
-}
-.assistant-support > summary {
-  padding: 16px 0;
-  font-weight: 650;
-  color: var(--green);
-}
-.assistant-support .assistant-chat {
-  margin-top: 18px;
 }
 .tool-back {
   margin: 0 0 24px;
@@ -3570,20 +3557,6 @@ textarea {
     gap: 6px;
   }
 }
-.welcome-banner.mission-welcome {
-  min-height: 260px;
-}
-.mission-welcome .welcome-copy h1 {
-  font-size: clamp(28px, 3vw, 38px);
-}
-.mission-welcome .welcome-art img {
-  height: 245px;
-}
-@media (max-width: 650px) {
-  .mission-welcome .welcome-art img {
-    height: 170px;
-  }
-}
 
 .mission-item-name {
   display: flex;
@@ -3625,9 +3598,6 @@ textarea {
 }
 .mission-review-table td:last-child {
   text-align: left;
-}
-.mission-jump-action {
-  margin-top: 18px;
 }
 @media (max-width: 650px) {
   .mission-table-wrap {
@@ -3684,4 +3654,365 @@ textarea {
 }
 .mission-review-table tbody th {
   font-size: 14px;
+}
+
+/* One workspace: ask the assistant, then review the current shopping step. */
+.workspace-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 26px;
+  margin: 24px 0;
+  border-radius: 18px;
+  background: var(--yellow);
+}
+.workspace-intro h1 {
+  margin: 5px 0 6px;
+  color: var(--green-dark);
+  font-size: clamp(25px, 2.3vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+.workspace-intro p {
+  margin: 5px 0 0;
+  font-size: 14px;
+}
+.workspace-intro img {
+  display: block;
+  width: 150px;
+  height: 112px;
+  object-fit: contain;
+}
+.workspace-intro .workspace-explainer {
+  color: var(--muted);
+  font-size: 12px;
+}
+.workspace-mobile-instruction,
+.workspace-tabs {
+  display: none;
+}
+.shopping-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.workspace-panel {
+  min-width: 0;
+}
+.workspace-task-panel {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.workspace-task-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.workspace-task-head .eyebrow {
+  font-size: 11px;
+}
+.workspace-task-panel h2 {
+  margin: 0 0 10px;
+  color: var(--green-dark);
+  font-size: 22px;
+  line-height: 1.25;
+}
+.workspace-task-panel p {
+  font-size: 14px;
+}
+.workspace-task-panel .mission-start-panel,
+.workspace-task-panel .mission-next-step,
+.workspace-task-panel .mission-summary,
+.workspace-task-panel .mission-shopping-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.workspace-task-panel .mission-start-form {
+  gap: 14px;
+  margin-top: 18px;
+}
+.workspace-task-panel .mission-start-form label {
+  margin: 0;
+  font-size: 13px;
+}
+.workspace-task-panel .mission-start-form .primary {
+  width: 100%;
+  grid-column: 1 / -1;
+}
+.workspace-task-panel .mission-progress {
+  gap: 4px;
+  margin: 0 0 15px;
+}
+.workspace-task-panel .mission-progress li {
+  padding: 8px 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.workspace-task-panel .mission-step-number {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.workspace-task-panel .mission-context-line {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 12px 0 20px;
+  font-size: 13px;
+}
+.workspace-task-panel .mission-check-list {
+  display: block;
+  margin: 16px 0;
+}
+.workspace-task-panel .mission-check-card {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sky);
+}
+.workspace-task-panel .mission-check-card .product-art {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.workspace-task-panel .mission-check-card h3 {
+  margin: 0 0 7px;
+  font-size: 18px;
+}
+.workspace-task-panel .mission-check-card p {
+  margin: 6px 0;
+  font-size: 13px;
+}
+.workspace-task-panel .mission-check-card .actions {
+  margin-top: 12px;
+}
+.workspace-task-panel .mission-check-card .actions button {
+  font-size: 12px;
+}
+.workspace-task-panel .mission-preview-list {
+  margin: 16px 0;
+}
+.workspace-task-panel .cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.workspace-task-panel .cards .card {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+}
+.workspace-task-panel .cards .value {
+  font-size: clamp(18px, 1.8vw, 26px);
+}
+.workspace-context {
+  margin-top: 22px;
+  padding-top: 17px;
+  border-top: 1px solid var(--border);
+}
+.workspace-context > summary {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.workspace-context .mission-household-snapshot {
+  margin: 16px 0;
+  padding: 0;
+}
+.workspace-context .mission-household-snapshot h3 {
+  font-size: 15px;
+}
+.workspace-context .mission-snapshot-counts {
+  gap: 8px 16px;
+  margin: 12px 0;
+  font-size: 12px;
+}
+.workspace-context .mission-snapshot-counts strong {
+  font-size: 20px;
+}
+.workspace-context .mission-plan-settings {
+  padding: 16px 0 0;
+  margin-top: 16px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.workspace-assistant-panel .assistant-support,
+.workspace-assistant-panel .assistant-chat {
+  margin: 0;
+}
+.workspace-assistant-panel .assistant-chat {
+  padding: 24px;
+  border-radius: 18px;
+}
+.workspace-assistant-panel .assistant-chat-head {
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.workspace-assistant-panel .assistant-chat-head h2 {
+  margin: 7px 0 0;
+  font-size: 22px;
+}
+.workspace-assistant-panel .assistant-mode-note {
+  padding: 0;
+  margin: 0 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.workspace-assistant-panel .assistant-prompts {
+  gap: 8px;
+  margin: 16px 0;
+}
+.workspace-assistant-panel .assistant-prompts button {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.workspace-assistant-panel .assistant-messages {
+  min-height: 72px;
+  max-height: 240px;
+  margin-top: 16px;
+  padding-right: 6px;
+  overflow-y: auto;
+}
+.workspace-assistant-panel .assistant-welcome {
+  padding: 14px 0;
+}
+.workspace-assistant-panel .assistant-welcome h3 {
+  margin: 0 0 7px;
+  font-size: 17px;
+}
+.workspace-assistant-panel .assistant-welcome p {
+  margin: 0;
+  font-size: 13px;
+}
+.workspace-assistant-panel .assistant-composer-foot {
+  gap: 10px;
+  margin-top: 12px;
+}
+.workspace-assistant-panel .assistant-composer-foot .primary {
+  flex: 0 0 auto;
+}
+.workspace-assistant-panel .assistant-question {
+  margin-top: 14px;
+}
+.workspace-assistant-panel .assistant-answer {
+  padding: 16px;
+}
+.workspace-assistant-panel .assistant-reply-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.workspace-assistant-panel .assistant-reply-facts dd {
+  font-size: 18px;
+}
+@media (min-width: 851px) {
+  .shopping-workspace > .workspace-panel[hidden] {
+    display: block;
+  }
+}
+@media (max-width: 850px) {
+  .workspace-intro {
+    grid-template-columns: minmax(0, 1fr) 92px;
+    gap: 12px;
+    padding: 18px;
+    margin: 18px 0;
+  }
+  .workspace-intro h1 {
+    font-size: 25px;
+  }
+  .workspace-intro img {
+    width: 92px;
+    height: 88px;
+  }
+  .workspace-desktop-instruction {
+    display: none;
+  }
+  .workspace-mobile-instruction {
+    display: block;
+  }
+  .workspace-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    background: var(--leaf);
+  }
+  .workspace-tabs button {
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--green-dark);
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .workspace-tabs button[aria-selected="true"] {
+    background: var(--paper);
+    box-shadow: 0 1px 3px #29403414;
+  }
+  .shopping-workspace {
+    display: block;
+  }
+  .shopping-workspace > .workspace-panel[hidden] {
+    display: none;
+  }
+  .workspace-task-panel,
+  .workspace-assistant-panel .assistant-chat {
+    padding: 20px;
+  }
+  .workspace-assistant-panel .assistant-messages {
+    max-height: 260px;
+    padding-right: 0;
+  }
+}
+@media (max-width: 420px) {
+  .workspace-intro {
+    grid-template-columns: minmax(0, 1fr) 68px;
+  }
+  .workspace-intro img {
+    width: 68px;
+    height: 76px;
+  }
+  .workspace-intro h1 {
+    font-size: 23px;
+  }
+  .workspace-intro p {
+    font-size: 13px;
+  }
+  .workspace-intro .workspace-explainer {
+    font-size: 11px;
+  }
+  .workspace-task-panel,
+  .workspace-assistant-panel .assistant-chat {
+    padding: 17px;
+  }
+  .workspace-task-panel .mission-check-card {
+    display: block;
+  }
+  .workspace-task-panel .mission-check-card .product-art {
+    margin-bottom: 12px;
+  }
+  .workspace-task-panel .mission-progress li {
+    font-size: 11px;
+  }
 }

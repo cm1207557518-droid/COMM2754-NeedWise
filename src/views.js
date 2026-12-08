@@ -247,7 +247,7 @@ function renderAbout() {
       </p>
     </details>
     <p class="version-note">
-      Version 0.4.0 · Plain JavaScript implementation · AI-assisted draft.
+      Version 0.4.1 · Plain JavaScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>

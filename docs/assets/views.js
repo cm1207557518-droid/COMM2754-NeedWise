@@ -1,16 +1,16 @@
-import { catalogue } from "./household.js?v=0.4.0";
-import { money, optimise, promotionBaseline, totals } from "./engine.js?v=0.4.0";
-import { pageHeading } from "./ui.js?v=0.4.0";
-import { renderInventory } from "./inventory-view.js?v=0.4.0";
-import { renderPreferences } from "./preferences-view.js?v=0.4.0";
-import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.0";
-import { renderLookup } from "./lookup-view.js?v=0.4.0";
-import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.0";
-export { renderLookupResult } from "./lookup-view.js?v=0.4.0";
-import { renderMissionHome } from "./mission-view.js?v=0.4.0";
-import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.0";
-import { renderPageHelp } from "./help-view.js?v=0.4.0";
-import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.0";
+import { catalogue } from "./household.js?v=0.4.1";
+import { money, optimise, promotionBaseline, totals } from "./engine.js?v=0.4.1";
+import { pageHeading } from "./ui.js?v=0.4.1";
+import { renderInventory } from "./inventory-view.js?v=0.4.1";
+import { renderPreferences } from "./preferences-view.js?v=0.4.1";
+import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.1";
+import { renderLookup } from "./lookup-view.js?v=0.4.1";
+import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.1";
+export { renderLookupResult } from "./lookup-view.js?v=0.4.1";
+import { renderMissionHome } from "./mission-view.js?v=0.4.1";
+import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.1";
+import { renderPageHelp } from "./help-view.js?v=0.4.1";
+import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.1";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
   dashboard: "Shopping assistant",
@@ -247,7 +247,7 @@ function renderAbout() {
       </p>
     </details>
     <p class="version-note">
-      Version 0.4.0 · Plain JavaScript implementation · AI-assisted draft.
+      Version 0.4.1 · Plain JavaScript implementation · AI-assisted draft.
       Review your module’s academic integrity rules and document your own
       changes, learning, and tests.
     </p>
