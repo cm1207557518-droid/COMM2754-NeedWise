@@ -870,6 +870,10 @@ document.addEventListener("click", (event) => {
     formDirty = false;
     return;
   }
+  if (button.closest("#quickStockDialog") &&
+      (button.dataset.edit || button.dataset.record)) {
+    getElement("quickStockDialog").close();
+  }
   if (button.dataset.lookup) {
     openCapture("barcode");
     showLookup(button.dataset.lookup);
