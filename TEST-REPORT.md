@@ -1,12 +1,14 @@
-# NeedWise v0.4.6 verification
+# NeedWise v0.4.7 verification
 
 Date: 8 December 2026
 
-Inventory now has one main stock table with one Update button per essential. The duplicate stock-card grid and three external action shortcuts are removed. Update opens a card-style editor whose action dropdown selects purchase, low-stock estimate or recount; advanced settings, use/disposal and deletion sit inside More options. Scan a product and Record a receipt open native dialogs over the current page. The Product & receipt hub has two clear launch cards and a catalogue. The essential editor and both capture dialogs have a top-right close control. Business pages use one shared title and compact step navigation instead of repeated headings and dividing lines. The homepage's large illustrated welcome area, palette, planning rules, barcode decoder and receipt OCR remain.
+This small release removes the two redundant Household stock and Shopping list buttons from the bottom of Plan this shop, together with their unused divider styling. Sidebar and shared-header navigation remain. Date, budget, notes, stock checks, list preparation and purchase recording are unchanged.
+
+The retained v0.4.6 interface has one main stock table with one Update button per essential. The duplicate stock-card grid and three external action shortcuts are removed. Update opens a card-style editor whose action dropdown selects purchase, low-stock estimate or recount; advanced settings, use/disposal and deletion sit inside More options. Scan a product and Record a receipt open native dialogs over the current page. The Product & receipt hub has two clear launch cards and a catalogue. The essential editor and both capture dialogs have a top-right close control. Business pages use one shared title and compact step navigation instead of repeated headings and dividing lines. The homepage's large illustrated welcome area, palette, planning rules, barcode decoder and receipt OCR remain.
 
 ## Automated checks
 
-The final production build and complete Node suite passed **201 tests with 0 failures and 0 skipped**. Seven new cases cover the new dialogs, resource cleanup, draft preservation and shared page heading. The retained stock-update case also checks one table, one row action, the card summary, internal mode switching and correct purchase/recount writes. Existing capture/navigation cases were updated for the new entry path.
+The final production build and complete Node suite passed **201 tests with 0 failures and 0 skipped**. The seven cases introduced in v0.4.6 continue to cover capture dialogs, resource cleanup, draft preservation and shared page headings. No new test was added solely to mirror this small markup deletion. The retained stock-update case also checks one table, one row action, the card summary, internal mode switching and correct purchase/recount writes. Existing capture/navigation cases were updated for the new entry path.
 
 | Area | Checked behaviour |
 | --- | --- |
@@ -19,6 +21,12 @@ The final production build and complete Node suite passed **201 tests with 0 fai
 | Retained functionality | Catalogue dropdown matching, forecasts, budgets, shopping mission stages, review before saving, actual purchases, calendar navigation/export, atomic database revisions, barcode pixels and real bundled receipt OCR |
 
 The suite uses Node, JSDOM and fake-indexeddb. Camera/OCR cancellation cases use controlled fakes; actual decoder and bundled OCR fixture tests also remain. Passing these cases does not certify physical camera compatibility, photographed-receipt accuracy or prediction accuracy.
+
+## Native-browser checks completed for v0.4.7
+
+On the separate local example household, the bottom `.mission-setup-links` container and its two button labels were absent. The inventory/shopping sidebar entries and Step 3 / Next: Review & shop header navigation remained. The active trip's existing ready-state controls were retained. The actual module URL used `?v=0.4.7`, and no browser JavaScript errors were recorded. No household save, purchase or reset was performed.
+
+The earlier detailed interface checks below were performed for v0.4.6 and are retained as historical evidence; they were not repeated or relabelled for this small release.
 
 ## Native-browser checks completed for v0.4.6
 
