@@ -1,8 +1,7 @@
-import { installExperience } from "./experience.js?v=0.3.1";
-import { installAssistant } from "./assistant-ui.js?v=0.3.1";
-import { installLab } from "./lab-view.js?v=0.3.1";
-import { buildTaskCalendar } from "./calendar.js?v=0.3.1";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.3.1";
+import { installExperience } from "./experience.js?v=0.3.2";
+import { installAssistant } from "./assistant-ui.js?v=0.3.2";
+import { buildTaskCalendar } from "./calendar.js?v=0.3.2";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.3.2";
 import {
   catalogue,
   currentPlan,
@@ -10,11 +9,11 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.3.1";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.3.1";
-import { sameBarcode } from "./lookup-view.js?v=0.3.1";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.3.1";
-import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.3.1";
+} from "./household.js?v=0.3.2";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.3.2";
+import { sameBarcode } from "./lookup-view.js?v=0.3.2";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.3.2";
+import { pageLabels, renderPage, renderLookupResult } from "./views.js?v=0.3.2";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -460,10 +459,6 @@ assistant = installAssistant({
     error = isError;
     showStatus();
   },
-});
-installLab({
-  getState: () => state,
-  canUse: () => storageReady && !savePending && !conflictPending,
 });
 document.addEventListener("submit", (event) => {
   if (!(event.target instanceof HTMLFormElement)) return;
@@ -929,8 +924,7 @@ document.addEventListener("input", (event) => {
     )
   )
     return;
-  if (event.target.closest("form:not(#lookupForm):not(#labExperimentForm)"))
-    formDirty = true;
+  if (event.target.closest("form:not(#lookupForm)")) formDirty = true;
   if (
     event.target instanceof HTMLInputElement &&
     event.target.type === "range"
