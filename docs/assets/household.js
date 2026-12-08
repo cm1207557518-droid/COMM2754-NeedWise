@@ -1,4 +1,4 @@
-import { products } from "./data.js?v=0.4.6";
+import { products } from "./data.js?v=0.4.7";
 import {
   addDays,
   choices,
@@ -8,7 +8,7 @@ import {
   optimise,
   predict,
   todayISO,
-} from "./engine.js?v=0.4.6";
+} from "./engine.js?v=0.4.7";
 function uniqueId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }

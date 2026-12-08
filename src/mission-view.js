@@ -636,14 +636,6 @@ export function renderMissionSetup(state) {
         ? `<div class="mission-context-line"><span>Shop on <strong>${escapeHtml(summary.stage === "shopping" ? summary.mission.shoppingDate : nextShoppingDate(state))}</strong></span><span><strong>${money(availableBudget(state))}</strong> available</span></div>`
         : ""}
       ${currentTask(state, summary)} ${householdContext(state, summary)}
-      <div class="actions mission-setup-links">
-        <button class="text-button" type="button" data-go="inventory">
-          Household stock
-        </button>
-        <button class="text-button" type="button" data-go="shopping">
-          Shopping list
-        </button>
-      </div>
     </div>
   </section>`;
 }

@@ -5,10 +5,10 @@ import {
   predict,
   projectedStock,
   todayISO,
-} from "./engine.js?v=0.4.6";
-import { catalogue, taskList } from "./household.js?v=0.4.6";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.6";
-import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.6";
+} from "./engine.js?v=0.4.7";
+import { catalogue, taskList } from "./household.js?v=0.4.7";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.7";
+import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.7";
 // Future purchases remain a scenario until the user confirms they happened.
 function calendarAmount(category, state, date, includePlan, tasks, products) {
   const today = todayISO();

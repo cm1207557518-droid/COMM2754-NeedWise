@@ -1,8 +1,8 @@
-import { installExperience } from "./experience.js?v=0.4.6";
-import { installAssistant } from "./assistant-ui.js?v=0.4.6";
-import { installMission } from "./mission-ui.js?v=0.4.6";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.6";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.6";
+import { installExperience } from "./experience.js?v=0.4.7";
+import { installAssistant } from "./assistant-ui.js?v=0.4.7";
+import { installMission } from "./mission-ui.js?v=0.4.7";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.7";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.7";
 import {
   catalogue,
   currentPlan,
@@ -10,13 +10,13 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.4.6";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.6";
-import { sameBarcode } from "./lookup-view.js?v=0.4.6";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.6";
-import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.6";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.6";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.6";
+} from "./household.js?v=0.4.7";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.7";
+import { sameBarcode } from "./lookup-view.js?v=0.4.7";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.7";
+import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.7";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.7";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.7";
 let state = initialState();
 let page = "dashboard";
 let message = "";
