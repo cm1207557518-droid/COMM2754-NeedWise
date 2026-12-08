@@ -1,13 +1,13 @@
-import { addDays, money, todayISO } from "./engine.js?v=0.4.6";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.7";
 import {
   availableBudget,
   catalogue,
   nextShoppingDate,
   taskList,
-} from "./household.js?v=0.4.6";
-import { missionSummary } from "./mission.js?v=0.4.6";
-import { weeklyDecisions } from "./planning.js?v=0.4.6";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.6";
+} from "./household.js?v=0.4.7";
+import { missionSummary } from "./mission.js?v=0.4.7";
+import { weeklyDecisions } from "./planning.js?v=0.4.7";
+import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.7";
 
 const stages = [
   ["checking", "Check what is left"],
@@ -636,14 +636,6 @@ export function renderMissionSetup(state) {
         ? `<div class="mission-context-line"><span>Shop on <strong>${escapeHtml(summary.stage === "shopping" ? summary.mission.shoppingDate : nextShoppingDate(state))}</strong></span><span><strong>${money(availableBudget(state))}</strong> available</span></div>`
         : ""}
       ${currentTask(state, summary)} ${householdContext(state, summary)}
-      <div class="actions mission-setup-links">
-        <button class="text-button" type="button" data-go="inventory">
-          Household stock
-        </button>
-        <button class="text-button" type="button" data-go="shopping">
-          Shopping list
-        </button>
-      </div>
     </div>
   </section>`;
 }
