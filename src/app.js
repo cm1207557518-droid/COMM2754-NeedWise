@@ -14,7 +14,8 @@ import {
 import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js";
 import { sameBarcode } from "./lookup-view.js";
 import { initialState, load, save, StorageConflictError } from "./storage.js";
-import { pageLabels, renderPage, renderLookupResult } from "./views.js";
+import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js";
+import { renderCaptureDialogs } from "./lookup-view.js";
 import { readPreferenceSelections } from "./preference-options.js";
 let state = initialState();
 let page = "dashboard";
@@ -32,6 +33,7 @@ let assistant = null;
 let mission = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
+let captureSession = 0;
 const calendarOptions = {
   date: todayISO(),
   month: todayISO().slice(0, 7),
@@ -64,17 +66,30 @@ function reminderKey(reminders) {
 }
 // Saving one workspace form must keep unfinished entries in the other panel.
 function workspaceDrafts(submittedForm = "") {
-  return ["missionForm", "weeklyPlanForm", "assistantForm"].flatMap((id) => {
-    const form = getElement(id);
-    if (!form || id === submittedForm) return [];
-    const fields = [...form.querySelectorAll("input[name], textarea[name]")];
-    if (!fields.some((field) => field.value !== field.defaultValue)) return [];
+  const captureOpen = document.querySelector("#barcodeDialog[open], #receiptDialog[open]");
+  return [...document.querySelectorAll("#content form[id]")].flatMap((form) => {
+    if (form.closest("dialog") || form.id === submittedForm) return [];
+    if (!captureOpen && !["missionForm", "weeklyPlanForm", "assistantForm"].includes(form.id)) return [];
+    const fields = [...form.querySelectorAll("input[name], select[name], textarea[name]")]
+      .filter((field) => field.type !== "file");
+    const changed = fields.filter((field) => {
+      if (["checkbox", "radio"].includes(field.type))
+        return field.checked !== field.defaultChecked;
+      if (field instanceof HTMLSelectElement) {
+        const original = [...field.options].find((option) => option.defaultSelected) || field.options[0];
+        return field.value !== original?.value;
+      }
+      return field.value !== field.defaultValue;
+    });
+    if (!changed.length) return [];
     return [
       {
-        id,
-        values: Object.fromEntries(
-          fields.map((field) => [field.name, field.value]),
-        ),
+        id: form.id,
+        values: changed.map((field) => ({
+          name: field.name,
+          value: field.value,
+          checked: ["checkbox", "radio"].includes(field.type) ? field.checked : null,
+        })),
       },
     ];
   });
@@ -82,9 +97,27 @@ function workspaceDrafts(submittedForm = "") {
 function restoreWorkspaceDrafts(drafts) {
   for (const draft of drafts) {
     if (!getElement(draft.id)) continue;
-    setFormValues(draft.id, draft.values);
+    const fields = [...getElement(draft.id).querySelectorAll("input[name], select[name], textarea[name]")];
+    for (const value of draft.values) {
+      const field = fields.find((field) => field.name === value.name &&
+        (value.checked === null || field.value === value.value));
+      if (!field) continue;
+      if (value.checked === null) field.value = value.value;
+      else field.checked = value.checked;
+      if (field.type === "range") {
+        const output = getElement(field.name + "Value");
+        if (output) output.textContent = field.value;
+      }
+    }
+    getElement(draft.id).querySelectorAll(".preference-picker").forEach(updatePreferenceSummary);
+    if (draft.id === "weeklyPlanForm") experience.updateWeeklyPreview();
     if (draft.id !== "assistantForm") formDirty = true;
   }
+}
+function updatePreferenceSummary(picker) {
+  const selected = [...picker.querySelectorAll("input:checked")].map((input) => input.value);
+  picker.querySelector("summary span[id$='Prompt']").textContent =
+    selected.join(", ") || "Choose from the list";
 }
 function hasOpenEditor() {
   return (
@@ -122,7 +155,7 @@ function showStatus() {
       dialogStatus.className = "dialog-status";
       dialogStatus.setAttribute("role", "status");
       const heading =
-        dialog.querySelector(".assistant-conversation-head") ||
+        dialog.querySelector(".assistant-conversation-head, .dialog-header") ||
         dialog.querySelector("h2");
       heading?.after(dialogStatus);
     }
@@ -134,6 +167,7 @@ function showStatus() {
   const dataForms =
     "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm, #assistantSetupForm, #missionForm, #weeklyPlanForm";
   document.querySelectorAll("button").forEach((button) => {
+    const closesDialog = button.hasAttribute("data-close") || button.hasAttribute("data-close-capture");
     const changesData =
       Boolean(button.closest(dataForms)) ||
       [
@@ -171,8 +205,7 @@ function showStatus() {
     button.disabled =
       button.hasAttribute("data-unavailable") ||
       savePending ||
-      (changesData && !storageReady) ||
-      (conflictPending && changesData);
+      (changesData && !closesDialog && (!storageReady || conflictPending));
   });
   document
     .querySelectorAll(
@@ -213,10 +246,12 @@ function render(animatePage = false) {
   if (["assistant", "about", "lab"].includes(page)) page = "dashboard";
   if (!Object.hasOwn(pageLabels, page)) page = "dashboard";
   getElement("crumb").textContent = pageLabels[page];
+  getElement("pageNavigation").innerHTML = renderPageNavigation(page);
   const content = getElement("content");
   stopScanner();
+  captureSession++;
   experience?.stop();
-  content.innerHTML = renderPage(page, state, lookupId, calendarOptions);
+  content.innerHTML = renderPage(page, state, lookupId, calendarOptions) + renderCaptureDialogs(state, lookupId);
   assistant?.render();
   lastRenderedDate = todayISO();
   formDirty = false;
@@ -413,12 +448,22 @@ function showError(text) {
   showStatus();
 }
 function openDialog(id) {
-  message = "";
-  error = false;
+  if (!conflictPending) {
+    message = "";
+    error = false;
+  }
   const dialog = getElement(id);
+  const capture = ["barcodeDialog", "receiptDialog"].includes(id);
   dialog.oncancel = (event) => {
     if (savePending) event.preventDefault();
+    else if (capture) {
+      event.preventDefault();
+      closeCapture(dialog);
+    }
     else formDirty = false;
+  };
+  if (capture) dialog.onclose = () => {
+    if (!dialog.open) stopCapture(id);
   };
   showStatus();
   dialog.showModal();
@@ -504,6 +549,7 @@ assistant = installAssistant({
   canSave: () => storageReady && !savePending && !conflictPending,
   persist,
   go,
+  openReceipt: () => openCapture("receipt"),
   openDialog,
   openTask: (id) => experience.openTask(id),
   setFormValues,
@@ -533,23 +579,36 @@ mission = installMission({
   },
 });
 
+function stopCapture(id) {
+  if (id === "barcodeDialog") {
+    captureSession++;
+    stopScanner();
+    const video = getElement("scannerVideo");
+    if (video) video.hidden = true;
+    const status = getElement("scannerStatus");
+    if (status) status.textContent = "Ready to scan. Start the camera, choose a photo or enter a code.";
+  } else experience.stopReading();
+}
+function closeCapture(dialog) {
+  if (savePending || !dialog) return;
+  stopCapture(dialog.id);
+  dialog.close();
+}
 function openCapture(kind) {
-  go("lookup");
-  if (page !== "lookup") return;
-  const target = getElement(
-    kind === "receipt" ? "receiptCapture" : "lookupForm",
-  );
-  if (kind === "receipt") target.open = true;
-  target.scrollIntoView?.({ block: "start", behavior: "smooth" });
-  target.querySelector("input, textarea, button")?.focus();
+  if (savePending || !["barcode", "receipt"].includes(kind)) return;
+  const dialog = getElement(kind === "receipt" ? "receiptDialog" : "barcodeDialog");
+  if (!dialog.open) openDialog(dialog.id);
+  (kind === "receipt" ? getElement("receiptImage") : document.querySelector('#lookupForm input'))?.focus();
 }
 
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
-  const button = event.target.closest("[data-open-capture]");
+  const button = event.target.closest("[data-open-capture], [data-close-capture]");
   if (!button || button.disabled) return;
   event.preventDefault();
-  openCapture(button.dataset.openCapture);
+  event.stopImmediatePropagation();
+  if (button.hasAttribute("data-close-capture")) closeCapture(button.closest("dialog"));
+  else openCapture(button.dataset.openCapture);
 });
 
 document.addEventListener("submit", (event) => {
@@ -574,6 +633,9 @@ document.addEventListener("submit", (event) => {
   const number = (key) => Number(data.get(key));
   const text = (key) => String(data.get(key) || "").trim();
   if (id === "lookupForm") {
+    captureSession++;
+    stopScanner();
+    getElement("scannerVideo").hidden = true;
     showLookup(text("barcode"));
     return;
   }
@@ -809,8 +871,8 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (button.dataset.lookup) {
+    openCapture("barcode");
     showLookup(button.dataset.lookup);
-    window.scrollTo(0, 0);
     return;
   }
   if (button.id === "calendarExport") {
@@ -818,6 +880,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (button.id === "startScanner") {
+    const ownSession = ++captureSession;
     const video = getElement("scannerVideo");
     video.hidden = false;
     const scannerStatus = getElement("scannerStatus");
@@ -825,7 +888,7 @@ document.addEventListener("click", (event) => {
     void startScanner(
       video,
       (text) => {
-        if (page === "lookup") {
+        if (ownSession === captureSession && getElement("barcodeDialog").open && video.isConnected) {
           showLookup(text);
           scannerStatus.textContent =
             "Barcode recognised. Review the local product details.";
@@ -833,9 +896,11 @@ document.addEventListener("click", (event) => {
         }
       },
       (text) => {
-        scannerStatus.textContent = text;
+        if (ownSession === captureSession && scannerStatus.isConnected)
+          scannerStatus.textContent = text;
       },
     ).catch((cause) => {
+      if (ownSession !== captureSession || !scannerStatus.isConnected) return;
       scannerStatus.textContent =
         cause instanceof Error
           ? cause.message
@@ -845,6 +910,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (button.id === "stopScanner") {
+    captureSession++;
     stopScanner();
     getElement("scannerVideo").hidden = true;
     getElement("scannerStatus").textContent =
@@ -910,6 +976,7 @@ document.addEventListener("click", (event) => {
       (item) => item.id === button.dataset.recordProduct,
     );
     if (!product) return;
+    closeCapture(getElement("barcodeDialog"));
     if (page !== "inventory") go("inventory");
     if (page !== "inventory") return;
     getElement("recordForm").reset();
@@ -1012,13 +1079,7 @@ document.addEventListener("change", (event) => {
   )
     return;
   const picker = event.target.closest(".preference-picker");
-  if (picker) {
-    const selected = [...picker.querySelectorAll("input:checked")].map(
-      (input) => input.value,
-    );
-    picker.querySelector("summary span[id$='Prompt']").textContent =
-      selected.join(", ") || "Choose from the list";
-  }
+  if (picker) updatePreferenceSummary(picker);
   if (event.target.id === "calendarCategory") {
     calendarOptions.categoryId = event.target.value;
     render();
@@ -1062,19 +1123,20 @@ document.addEventListener("change", (event) => {
   if (event.target.id === "barcodeImage") {
     const file = event.target.files?.[0];
     if (!file) return;
+    const ownSession = ++captureSession;
     const status = getElement("scannerStatus");
     stopScanner();
     status.textContent = "Reading barcode image locally…";
     void scanBarcodeImage(file)
       .then((text) => {
-        if (page === "lookup" && status.isConnected) {
+        if (ownSession === captureSession && getElement("barcodeDialog").open && status.isConnected) {
           showLookup(text);
           status.textContent =
             "Barcode read from image. Review the product details.";
         }
       })
       .catch((cause) => {
-        if (status.isConnected)
+        if (ownSession === captureSession && status.isConnected)
           status.textContent =
             cause instanceof Error
               ? cause.message

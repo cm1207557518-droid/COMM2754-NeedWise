@@ -7,11 +7,7 @@ import {
   field,
 } from "./ui.js";
 export function renderInventory(state) {
-  return /* HTML */ `<section class="business-heading">
-      <h1>Household stock</h1>
-      <p>Update what is left, or record a purchase.</p>
-    </section>
-    <div class="toolbar inventory-toolbar">
+  return /* HTML */ `<div class="toolbar inventory-toolbar">
       <span class="inventory-count">
         <strong>${state.categories.length}</strong> essentials
       </span>
@@ -205,8 +201,10 @@ export function renderInventory(state) {
     </details>
     <dialog id="inventoryDialog" aria-labelledby="dialogTitle">
       <form id="inventoryForm">
-        <div class="eyebrow">YOUR HOUSEHOLD ESSENTIAL</div>
-        <h2 id="dialogTitle">Update item</h2>
+        <div class="dialog-header">
+          <h2 id="dialogTitle">Update item</h2>
+          <button class="dialog-close" type="button" data-close aria-label="Close essential editor">×</button>
+        </div>
         <p class="muted" id="inventoryUnits"></p>
         <div
           id="inventorySaveStatus"
@@ -219,7 +217,7 @@ export function renderInventory(state) {
           "Essential name",
           "itemName",
           "",
-          'type="text" maxlength="80" required',
+          'type="text" maxlength="80" required autofocus',
         )}
         <div class="formgrid">
           ${field(

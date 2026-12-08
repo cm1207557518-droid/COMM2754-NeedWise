@@ -6,7 +6,6 @@ import {
   escapeHtml,
   formatNumber,
   categoryImage,
-  pageHeading,
   field,
 } from "./ui.js";
 export function sameBarcode(left, right) {
@@ -142,123 +141,153 @@ export function renderLookupResult(id, state) {
     </details>
   </article>`;
 }
-export function renderLookup(state, lookupId) {
+function renderManualProduct(state, lookupId) {
+  return /* HTML */ `<details class="panel" id="manualProduct">
+    <summary>Add a product</summary>
+    <p class="muted">Enter the pack amount and price from the label or receipt.</p>
+    ${state.categories.length
+      ? /* HTML */ `<form id="productForm">
+          <div class="formgrid">
+            ${field("Barcode or your own identifier", "barcode", lookupId || "", 'type="text" maxlength="500" required')}
+            ${field("Product name", "productName", "", 'type="text" maxlength="100" required')}
+            <label>Essential / stock unit
+              <select name="category" required>
+                ${state.categories.map((category) => /* HTML */ `<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)} (${escapeHtml(category.unit)})</option>`).join("")}
+              </select>
+            </label>
+            ${field("Brand (leave blank if unknown)", "brand", "", 'type="text" maxlength="80"')}
+            ${field("Amount per pack (in selected unit)", "pack", "", 'type="number" min="0.01" max="100000" step="any" required')}
+            ${field("Pack price (£)", "price", "", 'type="number" min="0.01" max="200" step="0.01" required')}
+            <label>Fragrance attribute
+              <select name="fragrance">
+                <option value="unknown">Unknown</option>
+                <option value="no">Marked fragrance-free</option>
+                <option value="yes">Fragranced</option>
+              </select>
+            </label>
+            <label>Packaging evidence
+              <select name="eco">
+                <option value="unknown">Unknown</option>
+                <option value="yes">Supporting evidence supplied</option>
+                <option value="no">No supporting claim</option>
+              </select>
+            </label>
+            ${field("Ingredients (comma separated)", "ingredients", "", 'type="text" maxlength="1200"')}
+            ${field("Price / label source", "source", "", 'type="text" maxlength="180" placeholder="Shop or label you checked" required')}
+            <label class="checkbox-field">
+              <input name="ingredientsKnown" type="checkbox" />
+              <span>I have supplied the complete ingredient list</span>
+            </label>
+          </div>
+          <button class="primary" type="submit">Save local product</button>
+        </form>`
+      : '<p>Add an essential before adding a product.</p><button class="primary" data-go="inventory">Open inventory</button>'}
+  </details>`;
+}
+
+// The tools share one set of forms wherever they are opened.
+export function renderCaptureDialogs(state, lookupId) {
+  return /* HTML */ `<dialog id="barcodeDialog" class="capture-dialog capture-barcode-dialog" aria-labelledby="barcodeDialogTitle">
+    <div class="dialog-header">
+      <h2 id="barcodeDialogTitle">Scan a product</h2>
+      <button class="dialog-close" type="button" data-close-capture aria-label="Close product scanner">×</button>
+    </div>
+    <div class="capture-dialog-body">
+      <p class="capture-intro">Scan a barcode, upload a photo or enter the number.</p>
+      <div class="capture-layout lookup-layout">
+        <section class="capture-input-panel">
+          <div class="scanner">
+            <div class="scanner-window">
+              <video id="scannerVideo" playsinline muted hidden></video>
+              <div class="scanner-guide">
+                <svg viewBox="0 0 80 52" aria-hidden="true">
+                  <path d="M4 16V4h14M62 4h14v12M76 36v12H62M18 48H4V36M18 14v24M25 14v24M33 14v24M38 14v24M46 14v24M55 14v24M62 14v24" />
+                </svg>
+                <span>Keep the barcode inside the frame</span>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="primary" type="button" id="startScanner">Start camera</button>
+              <button class="text-button" type="button" id="stopScanner">Stop camera</button>
+            </div>
+            <p id="scannerStatus" class="field-hint" role="status">Ready to scan a product.</p>
+            <label class="file-label">Upload a barcode photo
+              <input id="barcodeImage" type="file" accept="image/*" />
+            </label>
+          </div>
+          <form id="lookupForm" class="barcode-entry">
+            <label>Barcode / catalogue ID
+              <input name="barcode" type="text" maxlength="500" value="${escapeHtml(lookupId || "")}" placeholder="Enter the number below the barcode" required />
+            </label>
+            <button class="secondary" type="submit">Look up product</button>
+          </form>
+        </section>
+        <section class="lookup-result-panel">
+          <h3>Product details</h3>
+          <div id="lookupResult" aria-live="polite">
+            ${lookupId
+              ? renderLookupResult(lookupId, state)
+              : '<div class="lookup-placeholder"><span aria-hidden="true">⌕</span><h3>Find your product</h3><p>Its price, pack size and match with your preferences will appear here.</p></div>'}
+          </div>
+        </section>
+      </div>
+      ${renderManualProduct(state, lookupId)}
+    </div>
+  </dialog>
+  <dialog id="receiptDialog" class="capture-dialog capture-receipt-dialog" aria-labelledby="receiptDialogTitle">
+    <div class="dialog-header">
+      <h2 id="receiptDialogTitle">Record a receipt</h2>
+      <button class="dialog-close" type="button" data-close-capture aria-label="Close receipt reader">×</button>
+    </div>
+    <div class="capture-dialog-body">
+      ${renderReceiptPanel(state)}
+    </div>
+  </dialog>`;
+}
+
+export function renderLookup(state) {
   const products = catalogue(state).filter((product) =>
     state.categories.some((category) => category.id === product.category),
   );
-  return /* HTML */ `${pageHeading(
-      "PRODUCT LOOKUP",
-      "Scan it. Check it. Decide.",
-      "Read a real barcode locally, inspect a saved product, or add the label details yourself.",
-    )}
-    <div class="actions tool-back">
-      <button class="secondary" data-go="shopping">Back to this shop</button
-      ><button class="text-button" data-go="inventory">
-        View household stock
-      </button>
-    </div>
-    <div class="lookup-layout">
-      <section class="panel">
-        <h2>Find a product</h2>
-        <form id="lookupForm">
-          <label
-            >Barcode / catalogue ID<input
-              name="barcode"
-              type="text"
-              maxlength="500"
-              value="${escapeHtml(lookupId || "")}"
-              placeholder="Scan a barcode, or try DEMO-05"
-              required
-          /></label>
-          <div class="actions">
-            <button class="primary" type="submit">Look up product</button>
-          </div>
-        </form>
-        <div class="scanner">
-          <div class="actions">
-            <button class="secondary" id="startScanner">Start camera</button
-            ><button class="secondary" id="stopScanner">Stop camera</button>
-          </div>
-          <video id="scannerVideo" playsinline muted hidden></video>
-          <p id="scannerStatus" role="status">
-            Camera and image recognition run locally. Real barcodes may need a
-            new local product record.
-          </p>
-          <label class="file-label"
-            >Or read a barcode from a photo<input
-              id="barcodeImage"
-              type="file"
-              accept="image/*"
-          /></label>
-          <p class="field-hint">
-            If camera access is unavailable, upload a clear image or type the
-            code. Supported EAN, UPC and QR content is treated as text.
-          </p>
-        </div>
+  return /* HTML */ `<div class="capture-launch-grid">
+      <section class="capture-launch-card">
+        <span class="capture-launch-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M5 16V6h10M33 6h10v10M43 32v10H33M15 42H5V32M14 15v18M20 15v18M25 15v18M31 15v18M35 15v18" /></svg>
+        </span>
+        <h2>Scan a product</h2>
+        <p>Check a product’s price, pack size and suitability before you buy.</p>
+        <button class="primary" type="button" data-open-capture="barcode">Open product scanner</button>
       </section>
-      <section class="panel lookup-result-panel">
-        <h2>Product details</h2>
-        <div id="lookupResult" aria-live="polite">
-          ${lookupId
-            ? renderLookupResult(lookupId, state)
-            : '<div class="lookup-placeholder"><span aria-hidden="true">⌕</span><h3>A little more information.</h3><p>Scan or choose a product to see the details here.</p></div>'}
-        </div>
+      <section class="capture-launch-card">
+        <span class="capture-launch-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M12 5h24v38l-6-4-6 4-6-4-6 4V5ZM18 14h12M18 21h12M18 28h8" /></svg>
+        </span>
+        <h2>Record a receipt</h2>
+        <p>Add purchases from a photo or pasted text, then review them together.</p>
+        <button class="primary" type="button" data-open-capture="receipt">Open receipt reader</button>
       </section>
     </div>
-    ${renderReceiptPanel(state)}
-    <details class="panel" id="manualProduct">
-      <summary>Add a product to your local catalogue</summary>
-      <p class="muted">
-        Use the label’s unit and your actual pack price. Products are stored
-        only in this browser.
-      </p>
-      ${state.categories.length
-        ? `<form id="productForm"><div class="formgrid">
-      ${field("Barcode or your own identifier", "barcode", lookupId || "", 'type="text" maxlength="500" required')}${field("Product name", "productName", "", 'type="text" maxlength="100" required')}
-      <label>Essential / stock unit<select name="category" required>${state.categories.map((category) => /* HTML */ `<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)} (${escapeHtml(category.unit)})</option>`).join("")}</select></label>${field("Brand (leave blank if unknown)", "brand", "", 'type="text" maxlength="80"')}
-      ${field("Amount per pack (in selected unit)", "pack", "", 'type="number" min="0.01" max="100000" step="any" required')}${field("Pack price (£)", "price", "", 'type="number" min="0.01" max="200" step="0.01" required')}
-      <label>Fragrance attribute<select name="fragrance"><option value="unknown">Unknown</option><option value="no">Marked fragrance-free</option><option value="yes">Fragranced</option></select></label><label>Packaging evidence<select name="eco"><option value="unknown">Unknown</option><option value="yes">Supporting evidence supplied</option><option value="no">No supporting claim</option></select></label>
-      ${field("Ingredients (comma separated)", "ingredients", "", 'type="text" maxlength="1200"')}${field("Price / label source", "source", "", 'type="text" maxlength="180" placeholder="Shop or label you checked" required')}
-      <label class="checkbox-field"><input name="ingredientsKnown" type="checkbox" /><span>I have supplied the complete ingredient list</span></label>
-      </div><button class="primary" type="submit">Save local product</button></form>`
-        : '<p>Add an essential in My inventory first.</p><button class="primary" data-go="inventory">Open inventory</button>'}
-    </details>
     <section class="catalogue-section">
       <div class="section-heading">
-        <div>
-          <div class="eyebrow">LOCAL CATALOGUE · CHECK THE SOURCE</div>
-          <h2>Compare what is available</h2>
-        </div>
-        <span>${products.length} items</span>
+        <h2>Your product catalogue</h2>
+        <span>${products.length} products</span>
       </div>
       <div class="catalogue-grid">
-        ${products
-          .map((product) => {
-            const category = state.categories.find(
-              (item) => item.id === product.category,
-            );
-            return /* HTML */ `<article class="catalogue-card">
-              <div class="product-art">${categoryImage(category)}</div>
-              <div class="catalogue-copy">
-                <span class="small-label">${escapeHtml(product.barcode)}</span>
-                <h3>${escapeHtml(product.name)}</h3>
-                <p class="muted">
-                  ${formatNumber(product.pack)} ${escapeHtml(category.unit)} ·
-                  ${escapeHtml(product.priceType || "demo")}
-                </p>
-              </div>
-              <div class="catalogue-card-bottom">
-                <strong>${money(product.price)}</strong
-                ><button
-                  class="secondary"
-                  data-lookup="${escapeHtml(product.id)}"
-                >
-                  Inspect
-                </button>
-              </div>
-            </article>`;
-          })
-          .join("")}
+        ${products.map((product) => {
+          const category = state.categories.find((item) => item.id === product.category);
+          return /* HTML */ `<article class="catalogue-card">
+            <div class="product-art">${categoryImage(category)}</div>
+            <div class="catalogue-copy">
+              <span class="small-label">${escapeHtml(product.barcode)}</span>
+              <h3>${escapeHtml(product.name)}</h3>
+              <p class="muted">${formatNumber(product.pack)} ${escapeHtml(category.unit)}</p>
+            </div>
+            <div class="catalogue-card-bottom">
+              <strong>${money(product.price)}</strong>
+              <button class="secondary" type="button" data-lookup="${escapeHtml(product.id)}">Inspect</button>
+            </div>
+          </article>`;
+        }).join("")}
       </div>
     </section>`;
 }

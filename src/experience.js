@@ -54,11 +54,17 @@ export function installExperience(app) {
     );
   }
 
-  function stop() {
+  function stopReading() {
+    if (readingReceipt && get("receiptStatus"))
+      get("receiptStatus").textContent = "Reading stopped. Your draft is still here; read the photo again to continue.";
     ocrController?.abort();
     ocrController = null;
     readingReceipt = false;
     stopReceiptRecognition();
+  }
+
+  function stop() {
+    stopReading();
     receiptRows = [];
   }
 
@@ -251,7 +257,7 @@ export function installExperience(app) {
       readingReceipt = false;
       prepareReceipt(value);
     } catch (cause) {
-      if (status.isConnected)
+      if (status.isConnected && !controller.signal.aborted)
         status.textContent = controller.signal.aborted
           ? "Reading cancelled. You can paste or edit the text manually."
           : cause.message || "Photo could not be read. Paste the text instead.";
@@ -621,6 +627,8 @@ export function installExperience(app) {
   return {
     openTask,
     openQuick,
+    stopReading,
+    updateWeeklyPreview,
     stop,
     hasDraft: () => readingReceipt || receiptRows.length > 0,
     saved: () => {

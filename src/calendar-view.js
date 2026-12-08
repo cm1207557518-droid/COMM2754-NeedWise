@@ -75,10 +75,7 @@ export function renderConsumptionCalendar(state, options) {
           products,
         )
       : null;
-  return /* HTML */ `<section class="business-heading">
-      <h1>Refill calendar</h1>
-    </section>
-    <section class="panel calendar-panel">
+  return /* HTML */ `<section class="panel calendar-panel">
       <div class="toolbar calendar-toolbar">
         <div class="actions calendar-period">
           <button
