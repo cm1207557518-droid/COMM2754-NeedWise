@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0 — 2026-12-08
+
+### Easier household planning
+
+- Add a lightweight setup flow for a small set of essentials, pack sizes, full/half/quarter/low remaining stock, household size, budgets and the next shopping date. Preserve existing amounts by default; merge selected essentials or explicitly confirm replacement while retaining stock history.
+- Make the homepage a weekly refill decision list: buy at the next shop, wait until later, or skip while sufficient stock remains. Changing the shopping date and budget updates the groups and comparison.
+- Add quick Bought, Running low and Recount actions. Label approximate snapshots separately from measured recounts; actual purchases update stock and budgets through the event ledger. Keep the detailed editor available for precise records.
+- Preview product, quantity, date, skip, postpone and restore changes before applying them. Compare cost, demand coverage, extra stock and possible shortfall; block invalid plans and allow the latest saved plan edit to be undone.
+- Add short usage guidance to each page and retain the warm yellow, green, pink and blue visual theme.
+
+### Local capture and data protection
+
+- Bundle a real local OCR model for receipt-photo recognition and provide editable receipt-text entry. Review selected items, pack units, counts, dates and GBP totals before saving all selected purchases together. Unknown items need manual completion; unknown ingredient, fragrance and packaging attributes remain unknown.
+- Optionally remember reviewed receipt items as local product choices. A validation error, insufficient budget or storage conflict leaves the previous household records unchanged.
+- Add a rule-based sentence shortcut for supported routine changes, such as travel or visitors. It fills editable scenario fields and saves only after confirmation; it uses no LLM or cloud service.
+- Upgrade the local database to version 4 while retaining existing records. Extend stale-tab protection and draft preservation to setup, quick stock, weekly planning, receipt text/review and plan previews.
+
+### Verification
+
+- Pass **143 automated tests, 0 failed**, with `npm test` on 8 December 2026, including the new experience flows and retained planning, storage, barcode and multi-tab regression coverage.
+- Complete targeted native-browser checks for weekly grouping, a detergent date-change preview with increased shortfall, Save plan and Undo, setup cancellation, and the inventory page/quick dialog at 375 px. Keep older full-page and barcode browser checks as historical evidence in TEST-REPORT.md; a new full eight-page or hardware-camera pass is not claimed.
+- Recognise the generated two-item receipt fixture in the native browser and show editable review rows at 375 px; keep real receipt-photo accuracy and physical-camera testing separate from this check.
+
 ## 0.2.0 — 2026-12-07
 
 ### P0 planning features

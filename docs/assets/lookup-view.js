@@ -1,13 +1,14 @@
-import { money, predict, productCheck } from "./engine.js?v=0.2.0";
-import { catalogue } from "./household.js?v=0.2.0";
-import { unitPrice } from "./format.js?v=0.2.0";
+import { money, predict, productCheck } from "./engine.js?v=0.3.0";
+import { catalogue } from "./household.js?v=0.3.0";
+import { unitPrice } from "./format.js?v=0.3.0";
+import { renderReceiptPanel } from "./capture-view.js?v=0.3.0";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   pageHeading,
   field,
-} from "./ui.js?v=0.2.0";
+} from "./ui.js?v=0.3.0";
 export function sameBarcode(left, right) {
   const normalise = (value) =>
     /^\d{12,13}$/.test(value)
@@ -198,6 +199,7 @@ export function renderLookup(state, lookupId) {
         </div>
       </section>
     </div>
+    ${renderReceiptPanel(state)}
     <details class="panel" id="manualProduct">
       <summary>Add a product to your local catalogue</summary>
       <p class="muted">

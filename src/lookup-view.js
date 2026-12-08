@@ -1,6 +1,7 @@
 import { money, predict, productCheck } from "./engine.js";
 import { catalogue } from "./household.js";
 import { unitPrice } from "./format.js";
+import { renderReceiptPanel } from "./capture-view.js";
 import {
   escapeHtml,
   formatNumber,
@@ -198,6 +199,7 @@ export function renderLookup(state, lookupId) {
         </div>
       </section>
     </div>
+    ${renderReceiptPanel(state)}
     <details class="panel" id="manualProduct">
       <summary>Add a product to your local catalogue</summary>
       <p class="muted">

@@ -1,14 +1,12 @@
+import { installExperience } from "./experience.js";
 import { buildTaskCalendar } from "./calendar.js";
-import { addDays, todayISO, money, productCheck } from "./engine.js";
+import { addDays, todayISO, money, totals } from "./engine.js";
 import {
   catalogue,
   currentPlan,
   taskList,
   dueTasks,
   recordStock,
-  modifyTask,
-  rejectTask,
-  restoreTask,
   completeTask,
 } from "./household.js";
 import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js";
@@ -26,6 +24,7 @@ let startupWarning = "";
 let conflictPending = false;
 let formDirty = false;
 let refreshPending = false;
+let experience = null;
 let lastRenderedDate = todayISO();
 const calendarOptions = {
   date: todayISO(),
@@ -54,7 +53,11 @@ function plan() {
   return currentPlan(state);
 }
 function hasOpenEditor() {
-  return Boolean(document.querySelector("dialog[open]")) || formDirty;
+  return (
+    Boolean(document.querySelector("dialog[open]")) ||
+    formDirty ||
+    Boolean(experience?.hasDraft())
+  );
 }
 function markConflict() {
   conflictPending = true;
@@ -68,7 +71,7 @@ function showStatus() {
     ? '<button class="secondary" type="button" data-reload-latest>Load latest data</button>'
     : "";
   const statusMessage = message
-    ? `<div class="status ${error ? "error" : ""}"><span>${escapeStatus(message)}</span>${reloadButton}</div>`
+    ? `<div class="status ${error ? "error" : ""}"><span>${escapeStatus(message)}</span>${reloadButton}${experience?.undoMarkup() || ""}</div>`
     : "";
   getElement("status").innerHTML =
     (startupWarning
@@ -90,7 +93,7 @@ function showStatus() {
   });
   getElement("content").setAttribute("aria-busy", String(savePending));
   const dataForms =
-    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm";
+    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #weeklyPlanForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm";
   document.querySelectorAll("button").forEach((button) => {
     const changesData =
       Boolean(button.closest(dataForms)) ||
@@ -107,8 +110,17 @@ function showStatus() {
         "rejectTask",
         "restoreTask",
         "removeAdjustment",
+        "quickStock",
+        "setupHousehold",
+        "undoPlan",
       ].some((key) => key in button.dataset) ||
-      ["resetData", "clearData", "planMode"].includes(button.id);
+      [
+        "resetData",
+        "clearData",
+        "planMode",
+        "receiptRead",
+        "receiptParse",
+      ].includes(button.id);
     button.disabled =
       button.hasAttribute("data-unavailable") ||
       savePending ||
@@ -119,11 +131,23 @@ function showStatus() {
     .querySelectorAll(
       `${dataForms
         .split(", ")
-        .map((selector) => selector + " input, " + selector + " select")
+        .map(
+          (selector) =>
+            selector +
+            " input, " +
+            selector +
+            " select, " +
+            selector +
+            " textarea",
+        )
         .join(", ")}, #planMode`,
     )
     .forEach((input) => {
-      input.disabled = savePending || !storageReady || conflictPending;
+      input.disabled =
+        savePending ||
+        !storageReady ||
+        conflictPending ||
+        Boolean(input.closest("[data-quick-fields][hidden]"));
     });
   const reminders = dueTasks(state);
   if (reminders.length && storageReady) {
@@ -138,6 +162,7 @@ function render(animatePage = false) {
   getElement("crumb").textContent = pageLabels[page];
   const content = getElement("content");
   stopScanner();
+  experience?.stop();
   content.innerHTML = renderPage(page, state, lookupId, calendarOptions);
   lastRenderedDate = todayISO();
   formDirty = false;
@@ -181,7 +206,7 @@ function go(nextPage) {
 // Wait for a committed transaction before showing a successful save.
 async function persist(next, successMessage, explicitReset = false) {
   if (savePending || conflictPending || (!storageReady && !explicitReset))
-    return;
+    return false;
   const expectedRevision = state.revision ?? 0;
   const replaceInvalidData = explicitReset && !storageReady;
   savePending = true;
@@ -194,6 +219,7 @@ async function persist(next, successMessage, explicitReset = false) {
     startupWarning = "";
     savePending = false;
     message = successMessage;
+    experience?.saved();
     document
       .querySelectorAll("dialog[open]")
       .forEach((dialog) => dialog.close());
@@ -203,16 +229,18 @@ async function persist(next, successMessage, explicitReset = false) {
     } catch {
       // The save has committed; a missing notification must not report failure.
     }
+    return true;
   } catch (saveError) {
     savePending = false;
     if (saveError instanceof StorageConflictError) {
       markConflict();
-      return;
+      return false;
     }
     message =
       "Save failed. Your previous saved data is unchanged. Please try again; your form entries are still here.";
     error = true;
     showStatus();
+    return false;
   }
 }
 // Refresh a quiet page immediately; keep an open form's unsaved entries.
@@ -375,26 +403,6 @@ function editEssential(id) {
   unit.readOnly = Boolean(category);
   openDialog("inventoryDialog");
 }
-function editPurchase(id) {
-  const task = taskList(state).find((item) => item.id === id);
-  if (!task) return;
-  const select = document.querySelector('#taskForm [name="productId"]');
-  select.innerHTML = catalogue(state)
-    .filter((product) => product.category === task.categoryId)
-    .map((product) => {
-      const check = productCheck(product, state.prefs);
-      return `<option value="${escapeStatus(product.id)}">${escapeStatus(product.name)} · ${money(product.price)} · ${check.status}</option>`;
-    })
-    .join("");
-  setFormValues("taskForm", {
-    taskId: id,
-    productId: task.productId,
-    count: task.count,
-    date: task.date,
-  });
-  document.querySelector('#taskForm [name="date"]').min = todayISO();
-  openDialog("taskDialog");
-}
 function validNumber(value, minimum, maximum, integer = false) {
   return (
     Number.isFinite(value) &&
@@ -413,6 +421,28 @@ function listInput(data, name) {
     ),
   ];
 }
+experience = installExperience({
+  getState: () => state,
+  canSave: () => storageReady && !savePending && !conflictPending,
+  persist,
+  openDialog,
+  setFormValues,
+  markDirty: () => {
+    formDirty = true;
+  },
+  updateStatus: showStatus,
+  notify: (text, isError = false) => {
+    message = text;
+    error = isError;
+    showStatus();
+  },
+  showCalendar: (categoryId, date) => {
+    calendarOptions.categoryId = categoryId;
+    calendarOptions.date = date;
+    calendarOptions.month = date.slice(0, 7);
+    go("calendar");
+  },
+});
 document.addEventListener("submit", (event) => {
   if (!(event.target instanceof HTMLFormElement)) return;
   const form = event.target;
@@ -484,6 +514,7 @@ document.addEventListener("submit", (event) => {
       category.safetyStock = number("safetyStock");
       recordStock(next, {
         categoryId: category.id,
+        stockMethod: "measured",
         kind: isNew ? "create" : "correction",
         quantity: number("stock"),
         date: text("stockDate"),
@@ -512,6 +543,7 @@ document.addEventListener("submit", (event) => {
       recordStock(next, {
         categoryId: text("categoryId"),
         kind: text("kind"),
+        ...(text("kind") === "correction" ? { stockMethod: "measured" } : {}),
         quantity: number("quantity"),
         date: text("date"),
         days: number("days"),
@@ -522,20 +554,6 @@ document.addEventListener("submit", (event) => {
         note: text("note"),
       });
       void persist(next, "Stock event saved. Inventory and forecast updated.");
-      return;
-    }
-    if (id === "taskForm") {
-      modifyTask(next, {
-        id: text("taskId"),
-        productId: text("productId"),
-        count: number("count"),
-        date: text("date"),
-        status: "planned",
-      });
-      void persist(
-        next,
-        "Your shopping task was updated. The remaining plan has been recalculated.",
-      );
       return;
     }
     if (id === "adjustmentForm") {
@@ -638,6 +656,7 @@ document.addEventListener("submit", (event) => {
       householdSize: number("householdSize"),
       shoppingFrequency: number("shoppingFrequency"),
       shoppingDay: number("shoppingDay"),
+      nextShoppingDate: text("nextShoppingDate"),
       mode: text("mode"),
       priceWeight: weights[0],
       needWeight: weights[1],
@@ -809,10 +828,6 @@ document.addEventListener("click", (event) => {
     openDialog("recordDialog");
     return;
   }
-  if (button.dataset.editTask) {
-    editPurchase(button.dataset.editTask);
-    return;
-  }
   const next = structuredClone(state);
   try {
     if (button.dataset.completeTask) {
@@ -834,35 +849,6 @@ document.addEventListener("click", (event) => {
       void persist(
         next,
         "Purchase recorded. Inventory and remaining planning budget updated.",
-      );
-      return;
-    }
-    if (button.dataset.rejectTask) {
-      rejectTask(next, button.dataset.rejectTask);
-      void persist(
-        next,
-        "Purchase skipped. You can restore the suggestion at any time.",
-      );
-      return;
-    }
-    if (button.dataset.restoreTask) {
-      restoreTask(next, button.dataset.restoreTask);
-      void persist(next, "Suggestion restored and plan recalculated.");
-      return;
-    }
-    if (button.dataset.postponeTask) {
-      const task = taskList(next).find(
-        (item) => item.id === button.dataset.postponeTask,
-      );
-      if (!task) return;
-      modifyTask(next, {
-        id: task.id,
-        date: addDays(task.date < todayISO() ? todayISO() : task.date, 1),
-        status: "postponed",
-      });
-      void persist(
-        next,
-        "Purchase postponed by one day. Check the calendar for any supply gap.",
       );
       return;
     }
@@ -916,7 +902,8 @@ document.addEventListener("input", (event) => {
   if (
     !(
       event.target instanceof HTMLInputElement ||
-      event.target instanceof HTMLSelectElement
+      event.target instanceof HTMLSelectElement ||
+      event.target instanceof HTMLTextAreaElement
     )
   )
     return;
@@ -933,7 +920,8 @@ document.addEventListener("change", (event) => {
   if (
     !(
       event.target instanceof HTMLInputElement ||
-      event.target instanceof HTMLSelectElement
+      event.target instanceof HTMLSelectElement ||
+      event.target instanceof HTMLTextAreaElement
     )
   )
     return;
@@ -950,9 +938,11 @@ document.addEventListener("change", (event) => {
   if (event.target.id === "planMode" && storageReady && !conflictPending) {
     const next = structuredClone(state);
     next.prefs.mode = event.target.value;
+    const before = totals(currentPlan(state));
+    const after = totals(currentPlan(next));
     void persist(
       next,
-      "Plan priority updated and recommendations recalculated.",
+      `Plan priority updated and recommendations recalculated. Planned spend ${money(before.cost)} → ${money(after.cost)}; demand covered ${Math.round(before.coverage * 100)}% → ${Math.round(after.coverage * 100)}%.`,
     );
     return;
   }
@@ -1015,6 +1005,7 @@ window.addEventListener("focus", () => {
 });
 window.addEventListener("pagehide", () => {
   stopScanner();
+  experience?.stop();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void refreshVisiblePage();

@@ -1,3 +1,4 @@
+import { renderRoutineShortcut } from "./capture-view.js";
 import { normalisedWeights, todayISO } from "./engine.js";
 import { escapeHtml, pageHeading, field, modeOptions } from "./ui.js";
 export function renderPreferences(state) {
@@ -80,6 +81,12 @@ export function renderPreferences(state) {
                   .join("")}
               </select></label
             >
+            ${field(
+              "Next shopping date",
+              "nextShoppingDate",
+              prefs.nextShoppingDate || todayISO(),
+              `type="date" min="${todayISO()}" required`,
+            )}
             ${field(
               "Shopping interval (days)",
               "shoppingFrequency",
@@ -194,6 +201,8 @@ export function renderPreferences(state) {
     </section>
     <section class="panel">
       <h2>Travel, visitors and changing routines</h2>
+      ${renderRoutineShortcut()}
+      <p id="routineDraft" class="notice" role="status" hidden></p>
       <p class="muted">
         Add a dated multiplier for the whole household. 0 pauses consumption;
         1.5 means 50% more use. Overlapping adjustments multiply.
