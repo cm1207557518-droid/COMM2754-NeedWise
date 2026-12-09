@@ -1,8 +1,16 @@
-# NeedWise v0.4.16 verification
+# NeedWise v0.4.17 verification
 
 Date: 9 December 2026
 
 ## Current release scope
+
+v0.4.17 replaces the stacked preference page with five selectable tabs: household and budget, shopping rhythm, product preferences, recommendation weights, and routine changes. Hidden panels keep their enabled fields in one settings form; validation reveals and focuses the first invalid field. Routine forms remain separate. Saving retains tab selection and keyboard focus, preserves unsubmitted entries in the other forms, and never applies a routine draft as a preference save. Repeated explanations and default routine history are collapsed or removed; compact responsive grids keep normal scrolling available on small screens.
+
+The production build and complete Node suite passed **236 tests with 0 failures and 0 skipped**. Seven new preference-tab cases cover single-panel selection, non-nested forms, nonmutating navigation, multi-tab saves, one-time household scaling, hidden invalid fields, independent routine saves, retained drafts, keyboard tab order, and focus after failed saves. Existing assistant and sentence-shortcut cases now assert or use the visible routine tab.
+
+These are Node/JSDOM/fake-indexeddb checks, not a native-browser visual pass. Responsive CSS is implemented without fixed-height clipping; physical-device layout has not been retested for this release.
+
+## Previous release scope
 
 v0.4.16 adds compact stock pagination: four items on a normal desktop view, fewer on a narrow or short viewport, retained page selection after saves, automatic visibility for new essentials, and page clamping after deletion. Paging only toggles existing DOM rows; it does not write household records or rebuild dialogs. The table removes repeated usage-observation counts, daily-rate lines and the explanatory footer while retaining amounts, estimate labels and outlook warnings. Narrow panels use compact cards, and empty history stays hidden.
 

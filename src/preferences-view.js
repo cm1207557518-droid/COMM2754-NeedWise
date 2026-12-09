@@ -1,5 +1,5 @@
 import { renderRoutineShortcut } from "./capture-view.js";
-import { normalisedWeights, todayISO } from "./engine.js";
+import { todayISO } from "./engine.js";
 import { preferenceOptions } from "./preference-options.js";
 import { escapeHtml, field, modeOptions } from "./ui.js";
 
@@ -25,17 +25,29 @@ function choiceDropdown(label, name, values, selected) {
 export function renderPreferences(state) {
   const prefs = state.prefs;
   const options = preferenceOptions(state);
-  const normal = normalisedWeights(prefs);
+  const tabs = [
+    ["household", "Household & budget"],
+    ["shopping", "Shopping rhythm"],
+    ["products", "Product preferences"],
+    ["weights", "What matters most"],
+    ["routines", "Routine changes"],
+  ];
   const weights = [
     ["priceWeight", "Unit price", prefs.priceWeight],
     ["needWeight", "Pack fit", prefs.needWeight],
     ["preferenceWeight", "Your preferences", prefs.preferenceWeight],
     ["ecoWeight", "Packaging evidence", prefs.ecoWeight || 0],
   ];
-  return /* HTML */ `<section class="panel preferences-panel">
-      <form id="settingsForm">
-        <fieldset>
-          <legend>Your household rhythm</legend>
+  return /* HTML */ `<section class="panel preferences-panel" id="preferencesWorkspace">
+      <div class="preference-tabs" role="tablist" aria-label="Preference settings">
+        ${tabs.map(([id, label], index) => /* HTML */ `<button type="button"
+          id="preference-tab-${id}" role="tab" data-preference-tab="${id}"
+          aria-controls="preference-panel-${id}" aria-selected="${index === 0}"
+          tabindex="${index === 0 ? 0 : -1}">${label}</button>`).join("")}
+      </div>
+      <form id="settingsForm" novalidate>
+        <section class="preference-tabpanel" id="preference-panel-household"
+          role="tabpanel" aria-labelledby="preference-tab-household">
           <div class="formgrid">
             ${field(
               "Monthly budget limit (£)",
@@ -50,16 +62,30 @@ export function renderPreferences(state) {
               'type="number" min="0" max="200" step="0.01" required',
             )}
             ${field(
-              "Planning horizon (days)",
-              "horizon",
-              prefs.horizon,
-              'type="number" min="1" max="90" required',
-            )}
-            ${field(
               "Household size",
               "householdSize",
               prefs.householdSize || 1,
               'type="number" min="1" max="20" required',
+            )}
+            <label>Shopping priority<select name="mode">
+              ${modeOptions(prefs.mode)}
+            </select></label>
+          </div>
+        </section>
+        <section class="preference-tabpanel" id="preference-panel-shopping" hidden
+          role="tabpanel" aria-labelledby="preference-tab-shopping">
+          <div class="formgrid">
+            ${field(
+              "Next shopping date",
+              "nextShoppingDate",
+              prefs.nextShoppingDate || todayISO(),
+              `type="date" min="${todayISO()}" required`,
+            )}
+            ${field(
+              "Shopping interval (days)",
+              "shoppingFrequency",
+              prefs.shoppingFrequency || 7,
+              'type="number" min="1" max="30" required',
             )}
             ${field(
               "Reminder lead time (days)",
@@ -99,30 +125,15 @@ export function renderPreferences(state) {
               </select></label
             >
             ${field(
-              "Next shopping date",
-              "nextShoppingDate",
-              prefs.nextShoppingDate || todayISO(),
-              `type="date" min="${todayISO()}" required`,
+              "Planning horizon (days)",
+              "horizon",
+              prefs.horizon,
+              'type="number" min="1" max="90" required',
             )}
-            ${field(
-              "Shopping interval (days)",
-              "shoppingFrequency",
-              prefs.shoppingFrequency || 7,
-              'type="number" min="1" max="30" required',
-            )}
-            <label
-              >Shopping priority<select name="mode">
-                ${modeOptions(prefs.mode)}
-              </select></label
-            >
           </div>
-          <p class="field-hint">
-            Your budget and stock cover the whole household. Purchases reduce
-            the remaining budget and count towards the monthly limit.
-          </p>
-        </fieldset>
-        <fieldset>
-          <legend>Brands and ingredients</legend>
+        </section>
+        <section class="preference-tabpanel" id="preference-panel-products" hidden
+          role="tabpanel" aria-labelledby="preference-tab-products">
           <div class="formgrid">
             ${choiceDropdown(
               "Preferred brands",
@@ -148,8 +159,8 @@ export function renderPreferences(state) {
                 name="fragranceFree"
                 ${prefs.fragranceFree ? "checked" : ""}
               /><span
-                >Only products marked fragrance-free<small
-                  >Products without fragrance information are left out.</small
+                >Fragrance-free only<small
+                  >Unknown fragrance information is excluded.</small
                 ></span
               ></label
             >
@@ -159,24 +170,16 @@ export function renderPreferences(state) {
                 name="ecoPackaging"
                 ${prefs.ecoPackaging ? "checked" : ""}
               /><span
-                >Prefer packaging with supporting evidence<small
-                  >Favour products with packaging information.</small
-                ></span
+                >Prefer evidenced packaging</span
               ></label
             >
           </div>
           <p class="field-hint">
-            Excluded brands and ingredients are left out of recommendations.
-            Products with missing ingredient lists are also left out when you
-            exclude an ingredient.
+            Ingredient exclusions also leave out products with unknown ingredients.
           </p>
-        </fieldset>
-        <fieldset>
-          <legend>What matters most</legend>
-          <p class="muted">
-            Adjust the balance between price, pack size and your preferences.
-            Items you need soon still come first.
-          </p>
+        </section>
+        <section class="preference-tabpanel" id="preference-panel-weights" hidden
+          role="tabpanel" aria-labelledby="preference-tab-weights">
           <div class="weight-grid">
             ${weights
               .map(
@@ -200,25 +203,18 @@ export function renderPreferences(state) {
               .join("")}
           </div>
           <p class="field-hint">
-            Current balance: price ${Math.round(normal.price * 100)}% ·
-            pack fit ${Math.round(normal.need * 100)}% · preference
-            ${Math.round(normal.preference * 100)}% · packaging
-            ${Math.round(normal.eco * 100)}%.
+            Higher values give more priority. Urgent essentials still come first.
           </p>
-        </fieldset>
-        <button class="primary" type="submit">
-          Save preferences & recalculate
-        </button>
+        </section>
+        <div class="preference-save" id="preferenceSave">
+          <span>Routine changes save separately.</span>
+          <button class="primary" type="submit">Save preferences</button>
+        </div>
       </form>
-    </section>
-    <section class="panel">
-      <h2>Travel, visitors and changing routines</h2>
+    <section class="preference-tabpanel" id="preference-panel-routines" hidden
+      role="tabpanel" aria-labelledby="preference-tab-routines">
       ${renderRoutineShortcut()}
       <p id="routineDraft" class="notice" role="status" hidden></p>
-      <p class="muted">
-        Add a dated multiplier for the whole household. 0 pauses consumption;
-        1.5 means 50% more use. Overlapping adjustments multiply.
-      </p>
       <form id="adjustmentForm" class="formgrid">
         ${field(
           "Scenario name",
@@ -242,7 +238,10 @@ export function renderPreferences(state) {
           'type="number" min="0" max="5" step="0.1" required',
         )}<button class="primary" type="submit">Add scenario</button>
       </form>
-      <div class="scenario-list">
+      <p class="field-hint">0 pauses use; 1 is normal; 1.5 is 50% more. Overlapping changes multiply.</p>
+      <details class="routine-history" ${(prefs.adjustments || []).length ? "" : "hidden"}>
+        <summary>Saved changes <span class="pill">${(prefs.adjustments || []).length}</span></summary>
+        <div class="scenario-list">
         ${(prefs.adjustments || [])
           .map(
             (item) =>
@@ -261,7 +260,9 @@ export function renderPreferences(state) {
                 </button>
               </div>`,
           )
-          .join("") || '<p class="muted">No routine changes planned.</p>'}
-      </div>
-    </section>`;
+          .join("")}
+        </div>
+      </details>
+    </section>
+  </section>`;
 }

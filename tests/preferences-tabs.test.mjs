@@ -1,0 +1,176 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
+import { initialState } from "../docs/assets/storage.js";
+import { todayISO } from "../docs/assets/engine.js";
+import { mount, rawState } from "./dom-helper.mjs";
+
+const tab = (ui, name) => ui.get(`[data-preference-tab="${name}"]`);
+const panel = (ui, name) => ui.get(`#preference-panel-${name}`);
+
+function selected(ui, name) {
+  assert.equal(tab(ui, name).getAttribute("aria-selected"), "true");
+  assert.equal(tab(ui, name).tabIndex, 0);
+  assert.equal(panel(ui, name).hidden, false);
+  assert.equal(ui.document.querySelectorAll('.preference-tabpanel:not([hidden])').length, 1);
+}
+
+test("preferences have five real tabs and independent, non-nested forms", async (t) => {
+  const ui = await mount(t, new IDBFactory(), "#settings");
+  assert.equal(ui.document.querySelectorAll('[role="tab"][data-preference-tab]').length, 5);
+  selected(ui, "household");
+  for (const name of ["shopping", "products", "weights", "routines", "household"]) {
+    tab(ui, name).click();
+    selected(ui, name);
+    assert.equal(ui.window.location.hash, "#settings");
+  }
+  assert.equal(ui.document.querySelector("#settingsForm #adjustmentForm"), null);
+  assert.equal(ui.document.querySelector("#settingsForm #routineSentenceForm"), null);
+  assert.equal(ui.document.querySelectorAll("form form").length, 0);
+  assert.equal(await rawState(ui.factory), undefined);
+});
+
+test("tab switches preserve drafts and save all preference fields together once", async (t) => {
+  const factory = new IDBFactory();
+  const before = initialState();
+  await rawState(factory, before);
+  const ui = await mount(t, factory, "#settings");
+  ui.fill("budget", "12.50", "#settingsForm");
+  ui.fill("householdSize", 2, "#settingsForm");
+  tab(ui, "shopping").click();
+  ui.fill("shoppingFrequency", 10, "#settingsForm");
+  tab(ui, "products").click();
+  ui.change('#settingsForm [name="fragranceFree"]', true);
+  const brand = ui.get('#settingsForm [name="preferredBrands"]');
+  ui.change('#settingsForm [name="preferredBrands"]', true);
+  const brandValue = brand.value;
+  tab(ui, "weights").click();
+  ui.fill("priceWeight", 70, "#settingsForm");
+  tab(ui, "routines").click();
+  tab(ui, "household").click();
+  assert.equal(ui.get('#settingsForm [name="budget"]').value, "12.50");
+  assert.deepEqual(await rawState(factory), before);
+  tab(ui, "weights").click();
+  ui.get('#settingsForm [type="submit"]').focus();
+  ui.submit("#settingsForm");
+  await ui.settled();
+  selected(ui, "weights");
+  assert.equal(ui.document.activeElement, ui.get('#settingsForm [type="submit"]'));
+  const saved = await rawState(factory);
+  assert.equal(saved.revision, before.revision + 1);
+  assert.equal(saved.prefs.budget, 1250);
+  assert.equal(saved.prefs.householdSize, 2);
+  assert.equal(saved.prefs.shoppingFrequency, 10);
+  assert.equal(saved.prefs.fragranceFree, true);
+  assert.ok(saved.prefs.preferredBrands.includes(brandValue));
+  assert.equal(saved.prefs.priceWeight, 70);
+  assert.equal(saved.categories[0].daily, before.categories[0].daily * 2 / before.prefs.householdSize);
+  ui.submit("#settingsForm");
+  await ui.settled();
+  assert.equal((await rawState(factory)).categories[0].daily, saved.categories[0].daily);
+});
+
+test("saving reveals and focuses invalid fields in a hidden tab", async (t) => {
+  const ui = await mount(t, new IDBFactory(), "#settings");
+  tab(ui, "shopping").click();
+  ui.fill("nextShoppingDate", "", "#settingsForm");
+  tab(ui, "products").click();
+  ui.submit("#settingsForm");
+  selected(ui, "shopping");
+  assert.equal(ui.document.activeElement, ui.get('#settingsForm [name="nextShoppingDate"]'));
+  assert.equal(await rawState(ui.factory), undefined);
+  ui.fill("shoppingFrequency", 0, "#settingsForm");
+  ui.fill("nextShoppingDate", todayISO(), "#settingsForm");
+  tab(ui, "weights").click();
+  ui.submit("#settingsForm");
+  selected(ui, "shopping");
+  assert.equal(ui.document.activeElement, ui.get('#settingsForm [name="shoppingFrequency"]'));
+  assert.equal(await rawState(ui.factory), undefined);
+});
+
+test("preference save keeps an unsubmitted routine draft without saving it", async (t) => {
+  const ui = await mount(t, new IDBFactory(), "#settings");
+  tab(ui, "routines").click();
+  ui.fill("label", "Guests", "#adjustmentForm");
+  ui.fill("multiplier", 1.5, "#adjustmentForm");
+  tab(ui, "household").click();
+  ui.fill("budget", 13, "#settingsForm");
+  ui.submit("#settingsForm");
+  await ui.settled();
+  selected(ui, "household");
+  tab(ui, "routines").click();
+  assert.equal(ui.get('#adjustmentForm [name="label"]').value, "Guests");
+  assert.equal(ui.get('#adjustmentForm [name="multiplier"]').value, "1.5");
+  assert.equal((await rawState(ui.factory)).prefs.adjustments.length, 0);
+  ui.submit("#adjustmentForm");
+  await ui.settled();
+  selected(ui, "routines");
+  assert.equal(ui.get('#adjustmentForm [name="label"]').value, "");
+  assert.equal((await rawState(ui.factory)).prefs.adjustments[0].label, "Guests");
+  assert.equal(ui.get(".routine-history").hidden, false);
+});
+
+test("saving and removing routines do not overwrite unsubmitted preferences or routine entries", async (t) => {
+  const factory = new IDBFactory();
+  const before = initialState();
+  await rawState(factory, before);
+  const ui = await mount(t, factory, "#settings");
+  ui.fill("budget", 11, "#settingsForm");
+  tab(ui, "weights").click();
+  ui.fill("priceWeight", 80, "#settingsForm");
+  tab(ui, "products").click();
+  ui.change('#settingsForm [name="fragranceFree"]', !before.prefs.fragranceFree);
+  tab(ui, "routines").click();
+  assert.equal(ui.get("#settingsForm").hidden, true);
+  ui.fill("label", "Holiday", "#adjustmentForm");
+  ui.submit("#adjustmentForm");
+  await ui.settled();
+  selected(ui, "routines");
+  assert.equal((await rawState(factory)).prefs.budget, before.prefs.budget);
+  assert.equal(ui.get('#settingsForm [name="budget"]').value, "11");
+  assert.equal(ui.get('#settingsForm [name="priceWeight"]').value, "80");
+  assert.equal(ui.get('#priceWeightValue').textContent, "80");
+  assert.equal(ui.get('#settingsForm [name="fragranceFree"]').checked, !before.prefs.fragranceFree);
+  ui.fill("label", "Next visit", "#adjustmentForm");
+  ui.get(".routine-history").open = true;
+  ui.get("[data-remove-adjustment]").focus();
+  ui.get("[data-remove-adjustment]").click();
+  await ui.settled();
+  selected(ui, "routines");
+  assert.equal(ui.document.activeElement, tab(ui, "routines"));
+  assert.equal(ui.get('#adjustmentForm [name="label"]').value, "Next visit");
+  assert.equal((await rawState(factory)).prefs.adjustments.length, 0);
+  assert.equal(ui.get(".routine-history").hidden, true);
+});
+
+test("keyboard tab navigation wraps and keeps one tab in the tab order", async (t) => {
+  const ui = await mount(t, new IDBFactory(), "#settings");
+  const press = (key) => ui.document.activeElement.dispatchEvent(
+    new ui.window.KeyboardEvent("keydown", { key, bubbles: true }),
+  );
+  tab(ui, "household").focus();
+  for (const [key, name] of [["ArrowRight", "shopping"], ["End", "routines"],
+    ["ArrowRight", "household"], ["ArrowLeft", "routines"], ["Home", "household"]]) {
+    press(key);
+    selected(ui, name);
+    assert.equal(ui.document.activeElement, tab(ui, name));
+    assert.equal(ui.document.querySelectorAll('[data-preference-tab][tabindex="0"]').length, 1);
+  }
+});
+
+test("a failed preference save keeps the selected tab, entries and focus", async (t) => {
+  const ui = await mount(t, new IDBFactory(), "#settings");
+  tab(ui, "weights").click();
+  ui.fill("priceWeight", 66, "#settingsForm");
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function () { throw new Error("Simulated write failure"); };
+  t.after(() => { IDBObjectStore.prototype.put = put; });
+  ui.get('#settingsForm [type="submit"]').focus();
+  ui.submit("#settingsForm");
+  await ui.settled();
+  selected(ui, "weights");
+  assert.match(ui.status(), /Save failed/);
+  assert.equal(ui.get('#settingsForm [name="priceWeight"]').value, "66");
+  assert.equal(ui.document.activeElement, ui.get('#settingsForm [type="submit"]'));
+  assert.equal(await rawState(ui.factory), undefined);
+});

@@ -1,9 +1,10 @@
-import { installExperience } from "./experience.js?v=0.4.16";
-import { installAssistant } from "./assistant-ui.js?v=0.4.16";
-import { installMission } from "./mission-ui.js?v=0.4.16";
-import { installInventory } from "./inventory-ui.js?v=0.4.16";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.16";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.16";
+import { installExperience } from "./experience.js?v=0.4.17";
+import { installAssistant } from "./assistant-ui.js?v=0.4.17";
+import { installMission } from "./mission-ui.js?v=0.4.17";
+import { installInventory } from "./inventory-ui.js?v=0.4.17";
+import { installPreferences } from "./preferences-ui.js?v=0.4.17";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.17";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.17";
 import {
   catalogue,
   currentPlan,
@@ -11,13 +12,13 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.4.16";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.16";
-import { sameBarcode } from "./lookup-view.js?v=0.4.16";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.16";
-import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.16";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.16";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.16";
+} from "./household.js?v=0.4.17";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.17";
+import { sameBarcode } from "./lookup-view.js?v=0.4.17";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.17";
+import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.17";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.17";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.17";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -33,6 +34,7 @@ let experience = null;
 let assistant = null;
 let mission = null;
 let inventory = null;
+let preferences = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
 let captureSession = 0;
@@ -71,7 +73,7 @@ function workspaceDrafts(submittedForm = "") {
   const captureOpen = document.querySelector("#barcodeDialog[open], #receiptDialog[open]");
   return [...document.querySelectorAll("#content form[id]")].flatMap((form) => {
     if (form.closest("dialog") || form.id === submittedForm) return [];
-    if (!captureOpen && !["missionForm", "weeklyPlanForm", "assistantForm"].includes(form.id)) return [];
+    if (!captureOpen && !["missionForm", "weeklyPlanForm", "assistantForm", "settingsForm", "adjustmentForm", "routineSentenceForm"].includes(form.id)) return [];
     const fields = [...form.querySelectorAll("input[name], select[name], textarea[name]")]
       .filter((field) => field.type !== "file");
     const changed = fields.filter((field) => {
@@ -87,6 +89,8 @@ function workspaceDrafts(submittedForm = "") {
     return [
       {
         id: form.id,
+        routineNotice: form.id === "adjustmentForm" && !getElement("routineDraft")?.hidden
+          ? getElement("routineDraft")?.textContent : "",
         values: changed.map((field) => ({
           name: field.name,
           value: field.value,
@@ -112,6 +116,10 @@ function restoreWorkspaceDrafts(drafts) {
       }
     }
     getElement(draft.id).querySelectorAll(".preference-picker").forEach(updatePreferenceSummary);
+    if (draft.routineNotice && getElement("routineDraft")) {
+      getElement("routineDraft").hidden = false;
+      getElement("routineDraft").textContent = draft.routineNotice;
+    }
     if (draft.id === "weeklyPlanForm") experience.updateWeeklyPreview();
     if (draft.id !== "assistantForm") formDirty = true;
   }
@@ -256,6 +264,7 @@ function render(animatePage = false) {
   content.innerHTML = renderPage(page, state, lookupId, calendarOptions) + renderCaptureDialogs(state, lookupId);
   assistant?.render();
   mission?.render();
+  preferences?.render();
   lastRenderedDate = todayISO();
   formDirty = false;
   document.querySelectorAll("button[data-page]").forEach((button) => {
@@ -310,6 +319,7 @@ async function persist(
   const replaceInvalidData = explicitReset && !storageReady;
   const drafts = explicitReset ? [] : workspaceDrafts(submittedForm);
   const planningFocus = mission?.captureFocus();
+  const preferenceFocus = preferences?.captureFocus();
   savePending = true;
   message = "Saving changes…";
   error = false;
@@ -327,6 +337,7 @@ async function persist(
     render();
     restoreWorkspaceDrafts(drafts);
     mission?.restoreFocus(planningFocus);
+    preferences?.restoreFocus(preferenceFocus);
     try {
       updateChannel?.postMessage({ revision: state.revision });
     } catch {
@@ -338,6 +349,7 @@ async function persist(
     if (saveError instanceof StorageConflictError) {
       markConflict();
       mission?.restoreFocus(planningFocus);
+      preferences?.restoreFocus(preferenceFocus);
       return false;
     }
     message =
@@ -345,6 +357,7 @@ async function persist(
     error = true;
     showStatus();
     mission?.restoreFocus(planningFocus);
+    preferences?.restoreFocus(preferenceFocus);
     return false;
   }
 }
@@ -478,6 +491,8 @@ function openDialog(id) {
 }
 function setFormValues(formId, values) {
   const form = getElement(formId);
+  if (!form) return;
+  preferences?.reveal(form);
   for (const [name, value] of Object.entries(values)) {
     const field = form.elements.namedItem(name);
     if (field) field.value = String(value ?? "");
@@ -587,6 +602,7 @@ mission = installMission({
   },
 });
 inventory = installInventory({ canNavigate: () => !savePending });
+preferences = installPreferences({ canNavigate: () => !savePending });
 
 function stopCapture(id) {
   if (id === "barcodeDialog") {
@@ -637,7 +653,7 @@ document.addEventListener("submit", (event) => {
   )
     return;
   event.preventDefault();
-  if (savePending || !form.reportValidity()) return;
+  if (savePending || !(id === "settingsForm" ? preferences.validate(form) : form.reportValidity())) return;
   const data = new FormData(form);
   const number = (key) => Number(data.get(key));
   const text = (key) => String(data.get(key) || "").trim();
@@ -758,6 +774,8 @@ document.addEventListener("submit", (event) => {
       void persist(
         next,
         "Routine change saved. Forecasts and calendar recalculated.",
+        false,
+        "adjustmentForm",
       );
       return;
     }
@@ -846,7 +864,7 @@ document.addEventListener("submit", (event) => {
       ecoPackaging: data.has("ecoPackaging"),
       ...readPreferenceSelections(state, data),
     };
-    void persist(next, "Preferences saved. All recommendations recalculated.");
+    void persist(next, "Preferences saved. All recommendations recalculated.", false, "settingsForm");
   } catch (cause) {
     showError(
       cause instanceof Error ? cause.message : "Please check your entries.",

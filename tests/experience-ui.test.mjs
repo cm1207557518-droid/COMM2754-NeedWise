@@ -455,8 +455,11 @@ test("receipt budget failures preserve the complete previous household and draft
 test("the local sentence shortcut drafts an editable routine and saves only after Add scenario", async (t) => {
   const ui = await householdUI(t, "settings");
   const before = await rawState(ui.factory);
+  ui.get('[data-preference-tab="routines"]').click();
+  ui.get('.routine-shortcut').open = true;
   ui.fill("sentence", "全家下周出门7天", "#routineSentenceForm");
   ui.submit("#routineSentenceForm");
+  assert.equal(ui.get('#preference-panel-routines').hidden, false);
   assert.equal(ui.get('#adjustmentForm [name="multiplier"]').value, "0");
   assert.ok(ui.get('#adjustmentForm [name="start"]').value > todayISO());
   assert.deepEqual(await rawState(ui.factory), before);

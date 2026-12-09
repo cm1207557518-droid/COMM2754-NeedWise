@@ -139,11 +139,7 @@ export function renderReceiptReview(rows, state) {
 
 export function renderRoutineShortcut() {
   return /* HTML */ `<details class="routine-shortcut">
-    <summary>Describe a routine change in one sentence</summary>
-    <p class="muted">
-      A local language shortcut drafts the dates and usage multiplier for your
-      review. It uses supported rules, rather than a chat model.
-    </p>
+    <summary>Quick draft from a sentence</summary>
     <form id="routineSentenceForm">
       <label
         >Your sentence<input
@@ -155,12 +151,10 @@ export function renderRoutineShortcut() {
       /></label>
       <div class="actions">
         <button class="secondary" type="submit">
-          Prepare a routine change
+          Prepare draft
         </button>
       </div>
     </form>
-    <p id="routineSentenceStatus" role="status" aria-live="polite">
-      Review the filled-in dates and multiplier below, then choose Add scenario.
-    </p>
+    <p id="routineSentenceStatus" role="status" aria-live="polite" hidden></p>
   </details>`;
 }

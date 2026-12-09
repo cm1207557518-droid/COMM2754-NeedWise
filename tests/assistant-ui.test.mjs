@@ -231,6 +231,8 @@ test("routine suggestions prefill the existing form and require Add scenario bef
   ask(ui, "全家下周出门7天");
   action(ui, "Review routine in Preferences").click();
   assert.equal(ui.window.location.hash, "#settings");
+  assert.equal(ui.get('#preference-panel-routines').hidden, false);
+  assert.equal(ui.get('[data-preference-tab="routines"]').getAttribute("aria-selected"), "true");
   assert.equal(ui.get('#adjustmentForm [name="multiplier"]').value, "0");
   assert.equal(ui.get("#routineDraft").hidden, false);
   assert.deepEqual(await rawState(ui.factory), before);
@@ -239,6 +241,7 @@ test("routine suggestions prefill the existing form and require Add scenario bef
   await ui.settled();
   const after = await rawState(ui.factory);
   assert.equal(after.prefs.adjustments.length, 1);
+  assert.equal(ui.get('#preference-panel-routines').hidden, false);
   assert.equal(after.prefs.adjustments[0].label, "Reviewed family holiday");
   assert.equal(after.prefs.adjustments[0].multiplier, 0);
   assert.deepEqual(after.categories, before.categories);

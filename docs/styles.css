@@ -1261,9 +1261,98 @@ input[type="range"] {
   margin-top: 0;
   padding: 27px;
 }
-.preferences-panel fieldset + fieldset {
+.preference-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  margin-bottom: 24px;
+  border-radius: 12px;
+  background: var(--leaf);
+}
+.preference-tabs button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--green-dark);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.preference-tabs button[aria-selected="true"] {
+  border-color: var(--green);
+  background: var(--paper);
+  box-shadow: 0 2px 5px #2948310d;
+}
+.preferences-panel .formgrid,
+.preferences-panel .weight-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.preferences-panel .weight-card {
+  padding: 16px;
+}
+.preferences-panel .field-hint {
+  margin: 14px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.preference-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 18px;
   border-top: 1px solid var(--border);
-  padding-top: 25px;
+}
+.preference-save > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.preferences-panel .routine-shortcut {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  background: var(--paper);
+}
+.routine-history {
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.routine-history > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--green-dark);
+  font-size: 13px;
+}
+@media (max-width: 1000px) {
+  .preference-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .preference-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 18px;
+  }
+  .preference-tabs button:last-child {
+    grid-column: 1 / -1;
+  }
+  .preferences-panel .formgrid,
+  .preferences-panel .weight-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .preference-save {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-top: 18px;
+  }
 }
 
 /* Comparison charts and methodology. */
