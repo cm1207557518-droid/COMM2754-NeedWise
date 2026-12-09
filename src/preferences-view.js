@@ -3,6 +3,13 @@ import { todayISO } from "./engine.js";
 import { preferenceOptions } from "./preference-options.js";
 import { escapeHtml, field, modeOptions } from "./ui.js";
 
+function preferenceArtwork(topic) {
+  return /* HTML */ `<figure class="preference-art" aria-hidden="true">
+    <img src="./images/preference-${topic}.svg" width="280" height="240"
+      alt="" decoding="async" />
+  </figure>`;
+}
+
 function choiceDropdown(label, name, values, selected) {
   return /* HTML */ `<div class="preference-field">
     <span id="${name}Label">${label}</span>
@@ -48,6 +55,7 @@ export function renderPreferences(state) {
       <form id="settingsForm" novalidate>
         <section class="preference-tabpanel" id="preference-panel-household"
           role="tabpanel" aria-labelledby="preference-tab-household">
+          <div class="preference-fields">
           <div class="formgrid">
             ${field(
               "Monthly budget limit (£)",
@@ -71,9 +79,12 @@ export function renderPreferences(state) {
               ${modeOptions(prefs.mode)}
             </select></label>
           </div>
+          </div>
+          ${preferenceArtwork("household")}
         </section>
         <section class="preference-tabpanel" id="preference-panel-shopping" hidden
           role="tabpanel" aria-labelledby="preference-tab-shopping">
+          <div class="preference-fields">
           <div class="formgrid">
             ${field(
               "Next shopping date",
@@ -131,9 +142,12 @@ export function renderPreferences(state) {
               'type="number" min="1" max="90" required',
             )}
           </div>
+          </div>
+          ${preferenceArtwork("shopping")}
         </section>
         <section class="preference-tabpanel" id="preference-panel-products" hidden
           role="tabpanel" aria-labelledby="preference-tab-products">
+          <div class="preference-fields">
           <div class="formgrid">
             ${choiceDropdown(
               "Preferred brands",
@@ -177,9 +191,12 @@ export function renderPreferences(state) {
           <p class="field-hint">
             Ingredient exclusions also leave out products with unknown ingredients.
           </p>
+          </div>
+          ${preferenceArtwork("products")}
         </section>
         <section class="preference-tabpanel" id="preference-panel-weights" hidden
           role="tabpanel" aria-labelledby="preference-tab-weights">
+          <div class="preference-fields">
           <div class="weight-grid">
             ${weights
               .map(
@@ -205,6 +222,8 @@ export function renderPreferences(state) {
           <p class="field-hint">
             Higher values give more priority. Urgent essentials still come first.
           </p>
+          </div>
+          ${preferenceArtwork("weights")}
         </section>
         <div class="preference-save" id="preferenceSave">
           <span>Routine changes save separately.</span>
@@ -213,6 +232,7 @@ export function renderPreferences(state) {
       </form>
     <section class="preference-tabpanel" id="preference-panel-routines" hidden
       role="tabpanel" aria-labelledby="preference-tab-routines">
+      <div class="preference-fields">
       ${renderRoutineShortcut()}
       <p id="routineDraft" class="notice" role="status" hidden></p>
       <form id="adjustmentForm" class="formgrid">
@@ -263,6 +283,8 @@ export function renderPreferences(state) {
           .join("")}
         </div>
       </details>
+      </div>
+      ${preferenceArtwork("routines")}
     </section>
   </section>`;
 }

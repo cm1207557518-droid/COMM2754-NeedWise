@@ -1286,6 +1286,30 @@ input[type="range"] {
   background: var(--paper);
   box-shadow: 0 2px 5px #2948310d;
 }
+.preference-tabpanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 26%);
+  align-items: center;
+  gap: 26px;
+}
+.preference-fields {
+  min-width: 0;
+}
+.preference-art {
+  width: 100%;
+  max-width: 260px;
+  margin: 0;
+  justify-self: center;
+  pointer-events: none;
+  user-select: none;
+}
+.preference-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 6;
+  object-fit: contain;
+}
 .preferences-panel .formgrid,
 .preferences-panel .weight-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1333,8 +1357,25 @@ input[type="range"] {
   .preference-tabs {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .preference-tabpanel {
+    grid-template-columns: minmax(0, 1fr) 160px;
+    gap: 18px;
+  }
 }
 @media (max-width: 650px) {
+  .preference-tabpanel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .preference-art {
+    grid-row: 1;
+    max-width: 100%;
+  }
+  .preference-art img {
+    width: 126px;
+    height: 108px;
+    margin: 0 auto;
+  }
   .preference-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-bottom: 18px;

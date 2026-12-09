@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { JSDOM } from "jsdom";
 import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 import { initialState } from "../docs/assets/storage.js";
 import { todayISO } from "../docs/assets/engine.js";
@@ -27,6 +29,38 @@ test("preferences have five real tabs and independent, non-nested forms", async 
   assert.equal(ui.document.querySelector("#settingsForm #adjustmentForm"), null);
   assert.equal(ui.document.querySelector("#settingsForm #routineSentenceForm"), null);
   assert.equal(ui.document.querySelectorAll("form form").length, 0);
+  assert.equal(await rawState(ui.factory), undefined);
+});
+
+test("each preference tab has a local decorative illustration with a stable aspect ratio", async (t) => {
+  const ui = await mount(t, new IDBFactory(), "#settings");
+  const before = new ui.window.FormData(ui.get("#settingsForm"));
+  const sources = new Set();
+  for (const topic of ["household", "shopping", "products", "weights", "routines"]) {
+    const scene = panel(ui, topic).querySelectorAll(".preference-art");
+    assert.equal(scene.length, 1);
+    assert.equal(scene[0].getAttribute("aria-hidden"), "true");
+    assert.equal(scene[0].querySelector("button, a, input, [tabindex]"), null);
+    const image = scene[0].querySelector("img");
+    assert.equal(image.getAttribute("alt"), "");
+    assert.equal(image.getAttribute("width"), "280");
+    assert.equal(image.getAttribute("height"), "240");
+    const source = image.getAttribute("src");
+    assert.equal(source, `./images/preference-${topic}.svg`);
+    sources.add(source);
+    const svg = await readFile(new URL(`../docs/${source}`, import.meta.url), "utf8");
+    const parsed = new JSDOM(svg, { contentType: "image/svg+xml" });
+    const root = parsed.window.document.documentElement;
+    assert.equal(root.localName, "svg");
+    assert.equal(root.getAttribute("viewBox"), "0 0 280 240");
+    assert.equal(root.querySelector("script, foreignObject, image, a, animate"), null);
+    assert.equal(svg.includes("onload="), false);
+    parsed.window.close();
+    tab(ui, topic).click();
+    selected(ui, topic);
+  }
+  assert.equal(sources.size, 5);
+  assert.deepEqual([...new ui.window.FormData(ui.get("#settingsForm"))], [...before]);
   assert.equal(await rawState(ui.factory), undefined);
 });
 

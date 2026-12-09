@@ -1,8 +1,16 @@
-# NeedWise v0.4.17 verification
+# NeedWise v0.4.18 verification
 
 Date: 9 December 2026
 
 ## Current release scope
+
+v0.4.18 adds five local SVG illustrations to the preference tabs: a home and savings jar, a shopping calendar and tote, household products, a balancing scale, and a travel suitcase. All use the existing soft green, blue and cream palette, rounded strokes, gentle gradients and ground shadows. Each tab places its illustration alongside the unchanged form on desktop and uses a compact 126-by-108 illustration above the form on narrow screens. Images have intrinsic dimensions, an empty alt attribute, and an aria-hidden noninteractive wrapper. No preference, validation, tab selection or saving logic changed.
+
+The production build and complete Node suite passed **237 tests with 0 failures and 0 skipped**. The added illustration case checks one unique local image per tab, decorative accessibility, stable dimensions, valid SVG viewBoxes, no active SVG content, and unchanged FormData after switching tabs. All previous tab, focus and save regressions remain passing. The five SVG files total about 10 KB.
+
+These are Node/JSDOM/fake-indexeddb and SVG syntax checks, not native-browser screenshot or physical-device visual validation. Responsive CSS has been implemented without clipping; rendered artwork and small-screen layout have not been visually retested this round.
+
+## Previous release scope
 
 v0.4.17 replaces the stacked preference page with five selectable tabs: household and budget, shopping rhythm, product preferences, recommendation weights, and routine changes. Hidden panels keep their enabled fields in one settings form; validation reveals and focuses the first invalid field. Routine forms remain separate. Saving retains tab selection and keyboard focus, preserves unsubmitted entries in the other forms, and never applies a routine draft as a preference save. Repeated explanations and default routine history are collapsed or removed; compact responsive grids keep normal scrolling available on small screens.
 
