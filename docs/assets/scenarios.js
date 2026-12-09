@@ -1,4 +1,4 @@
-import { escapeHtml, field } from "./ui.js?v=0.4.22";
+import { escapeHtml, field } from "./ui.js?v=0.4.23";
 
 const types = ["visitors", "away", "custom"];
 

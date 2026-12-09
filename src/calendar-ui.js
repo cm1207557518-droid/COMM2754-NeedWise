@@ -8,6 +8,8 @@ export function installCalendarDetails(app) {
     const dialog = getDialog();
     if (!dialog || !["stock", "scenarios", "purchases"].includes(next)) return;
     tab = next;
+    const title = document.getElementById("calendarDateTitle");
+    title.textContent = tab === "stock" ? title.dataset.stockTitle : tab === "scenarios" ? "Scenarios on this date" : "Purchases on this date";
     dialog.querySelectorAll("[data-calendar-tab]").forEach((button) => {
       const selected = button.dataset.calendarTab === tab;
       button.setAttribute("aria-selected", String(selected));
@@ -19,8 +21,10 @@ export function installCalendarDetails(app) {
 
   function restoreOrigin() {
     const buttons = [...document.querySelectorAll("[data-calendar-date]")];
+    const sameDate = buttons.filter((button) => button.dataset.calendarDate === origin?.date);
     const target = origin?.element.isConnected ? origin.element : buttons.find((button) =>
-      button.dataset.calendarDate === origin?.date && button.matches(".calendar-day") === origin.inGrid);
+      button.dataset.calendarDate === origin?.date && button.matches(".calendar-day") === origin.inGrid)
+      || sameDate.find((button) => button.matches(".calendar-day"));
     target?.focus({ preventScroll: true });
   }
 
@@ -61,7 +65,7 @@ export function installCalendarDetails(app) {
     options.date = origin.date;
     // Adjacent-month cells remain in the current grid rather than changing it.
     if (!origin.inGrid) options.month = options.date.slice(0, 7);
-    tab = "stock";
+    tab = button.dataset.calendarTabOpen === "purchases" ? "purchases" : "stock";
     visible = true;
     app.render();
   }

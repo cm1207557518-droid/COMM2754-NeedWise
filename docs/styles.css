@@ -20,6 +20,9 @@
   --scenario-visitors: #4f86ad;
   --scenario-away: #72935c;
   --scenario-custom: #8a8d85;
+  --purchase-planned: #c3a454;
+  --purchase-due: #a98529;
+  --purchase-overdue: #b65350;
 }
 
 * {
@@ -2776,6 +2779,27 @@ dialog {
 .calendar-day.outside-month {
   opacity: 0.55;
 }
+.calendar-purchase-planned { --purchase-color: var(--purchase-planned); --purchase-tint: #fff3ce; }
+.calendar-purchase-due { --purchase-color: var(--purchase-due); --purchase-tint: var(--yellow); }
+.calendar-purchase-overdue { --purchase-color: var(--purchase-overdue); --purchase-tint: #fae7e8; }
+.calendar-day.has-purchases {
+  border-color: var(--purchase-color);
+  box-shadow: inset 0 -3px var(--purchase-color);
+}
+.calendar-day.has-purchases.outside-month {
+  opacity: 0.9;
+}
+.calendar-day.has-purchases .calendar-day-label::after {
+  content: "";
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--purchase-color);
+}
+.calendar-overdue-link {
+  color: var(--purchase-overdue);
+}
 .calendar-tags {
   display: flex;
   flex-wrap: wrap;
@@ -2784,7 +2808,8 @@ dialog {
 }
 .scenario-tag,
 .calendar-scenario-summary,
-.calendar-status-tag {
+.calendar-status-tag,
+.calendar-purchase-tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -2816,6 +2841,10 @@ dialog {
 .calendar-status-low { background: #fff0c7; }
 .calendar-status-empty { background: #fae7e8; }
 .calendar-status-planned { background: #eaf1f6; }
+.calendar-purchase-tag {
+  background: var(--purchase-tint);
+  font-weight: 650;
+}
 .calendar-scenario-details {
   border-top: 1px solid var(--border);
   margin-top: 18px;
@@ -2985,7 +3014,8 @@ html:has(.calendar-date-dialog[open]) {
   .calendar-tags { gap: 3px; }
   .calendar-tags .scenario-tag,
   .calendar-scenario-summary,
-  .calendar-status-tag {
+  .calendar-status-tag,
+  .calendar-purchase-tag {
     font-size: 8px;
     padding: 2px;
     gap: 2px;

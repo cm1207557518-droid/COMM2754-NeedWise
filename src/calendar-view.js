@@ -81,6 +81,8 @@ export function renderConsumptionCalendar(state, options) {
     state.categories.find((item) => item.id === options.categoryId) ||
     state.categories[0];
   const tasks = taskList(state);
+  const pendingTasks = tasks.filter((task) => ["planned", "postponed"].includes(task.status));
+  const overdueTasks = pendingTasks.filter((task) => task.date < today);
   const products = catalogue(state);
   const [year, month] = options.month.split("-").map(Number);
   const monthStart = `${options.month}-01`;
@@ -143,6 +145,9 @@ export function renderConsumptionCalendar(state, options) {
             <span aria-hidden="true">→</span>
           </button>
           <button class="text-button" data-calendar-today>Today</button>
+          ${overdueTasks.length ? /* HTML */ `<button class="text-button calendar-overdue-link" type="button"
+            data-calendar-date="${overdueTasks[0].date}" data-calendar-tab-open="purchases"
+            aria-haspopup="dialog" aria-controls="calendarDateDialog">${overdueTasks.length} overdue</button>` : ""}
         </div>
         <div class="segmented" aria-label="Calendar view">
           ${["day", "week", "month"]
@@ -182,10 +187,10 @@ export function renderConsumptionCalendar(state, options) {
           /><span>Show planned refills</span></label
         ><button class="secondary" data-add-scenario>
           Add scenario
-        </button>
+        </button><button class="text-button" type="button" id="calendarExport">Export calendar (.ics)</button>
       </div>
       <p class="field-hint">
-        Small labels show scenarios, recorded stock, low stock, empty stock and planned refills.
+        Highlighted dates have pending purchases. Labels show scenarios and stock status.
         Future amounts are estimates in ${escapeHtml(category?.unit || "stock units")}.
       </p>
       <div class="consumption-grid ${options.view === "day" ? "day-view" : ""}">
@@ -210,14 +215,10 @@ export function renderConsumptionCalendar(state, options) {
                   products,
                 )
               : null;
-          const dayTasks = tasks.filter(
-            (task) =>
-              options.includePlan &&
-              task.categoryId === category?.id &&
-              !task.issue &&
-              task.date === date &&
-              ["planned", "postponed"].includes(task.status),
-          );
+          const dayTasks = pendingTasks.filter((task) => task.date === date);
+          const purchaseStatus = date < today ? "overdue" : date === today ? "due" : "planned";
+          const purchaseLabel = `${dayTasks.length} ${purchaseStatus === "due" ? "due today" : purchaseStatus}`;
+          const needsReview = dayTasks.some((task) => task.issue);
           const dayScenarios = scenariosOn(state.prefs, date);
           const low =
             amount !== null &&
@@ -231,10 +232,16 @@ export function renderConsumptionCalendar(state, options) {
           if (category?.stockDate === date) statuses.push(["recorded", "Recorded"]);
           if (amount === 0) statuses.push(["empty", "Empty"]);
           else if (low) statuses.push(["low", "Low stock"]);
-          if (dayTasks.length) statuses.push(["planned", `${dayTasks.length} ${dayTasks.length === 1 ? "refill" : "refills"}`]);
           const description = [date];
           if (amount !== null) description.push(`estimated ${formatNumber(amount)} ${category.unit}`);
           description.push(...statuses.map(([, label]) => label));
+          if (dayTasks.length) {
+            description.push(purchaseLabel);
+            description.push(...dayTasks.map((task) => {
+              const name = state.categories.find((item) => item.id === task.categoryId)?.name || task.categoryId;
+              return `${name}${task.issue ? ": needs review" : ""}`;
+            }));
+          }
           if (dayScenarios.length) {
             description.push(`${dayScenarios.length} ${dayScenarios.length === 1 ? "scenario" : "scenarios"}`);
             description.push(...dayScenarios.map((item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`));
@@ -242,8 +249,9 @@ export function renderConsumptionCalendar(state, options) {
           return /* HTML */ `<button
             class="calendar-day ${date.slice(0, 7) !== options.month
               ? "outside-month"
-              : ""}"
+              : ""} ${dayTasks.length ? `has-purchases calendar-purchase-${purchaseStatus}` : ""}"
             data-calendar-date="${date}"
+            ${dayTasks.length ? 'data-calendar-tab-open="purchases"' : ""}
             aria-pressed="${date === selected}"
             aria-haspopup="dialog"
             aria-controls="calendarDateDialog"
@@ -268,6 +276,8 @@ export function renderConsumptionCalendar(state, options) {
               ></span
             ><span class="calendar-tags">${calendarScenarioTags(dayScenarios)}
               ${statuses.map(([status, label]) => `<span class="calendar-status-tag calendar-status-${status}">${label}</span>`).join("")}
+              ${dayTasks.length ? `<span class="calendar-purchase-tag">${purchaseLabel}</span>` : ""}
+              ${needsReview ? '<span class="calendar-status-tag calendar-status-low">Needs review</span>' : ""}
             </span><span class="calendar-count"
               >${date === today
                   ? "Today"
@@ -280,7 +290,7 @@ export function renderConsumptionCalendar(state, options) {
     <dialog id="calendarDateDialog" class="calendar-date-dialog" aria-labelledby="calendarDateTitle" aria-describedby="calendarDateLabel">
       <header class="dialog-header">
         <div><div id="calendarDateLabel" class="eyebrow">${selected}</div>
-          <h2 id="calendarDateTitle">${escapeHtml(category?.name || "Add an essential")}</h2></div>
+          <h2 id="calendarDateTitle" data-stock-title="${escapeHtml(category?.name || "Add an essential")}">${escapeHtml(category?.name || "Add an essential")}</h2></div>
         <button class="dialog-close" type="button" data-close-calendar aria-label="Close date details"><span aria-hidden="true">&times;</span></button>
       </header>
       <div class="segmented calendar-detail-tabs" role="tablist" aria-label="Date details">
@@ -344,22 +354,5 @@ export function renderConsumptionCalendar(state, options) {
       </section>
       </div>
     </dialog>
-    <section class="panel">
-      <h2>Upcoming & overdue</h2>
-      ${tasks
-        .filter(
-          (task) => task.status !== "completed" && task.status !== "cancelled",
-        )
-        .map(
-          (task) =>
-            `<div class="line"><div><strong>${escapeHtml(state.categories.find((item) => item.id === task.categoryId)?.name || task.categoryId)}</strong><small>${task.date} · ${task.date < today ? "Overdue" : task.date === today ? "Due today" : "Planned"}${task.issue ? " · " + escapeHtml(task.issue) : ""}</small></div><button class="secondary" data-calendar-date="${task.date}">View date</button></div>`,
-        )
-        .join("") || '<p class="muted">No active purchases planned.</p>'}
-      <div class="actions">
-        <button class="secondary" id="calendarExport">
-          Export calendar (.ics)
-        </button>
-      </div>
-    </section>
     ${taskDialog()}${renderScenarioDialog(selected)}`;
 }
