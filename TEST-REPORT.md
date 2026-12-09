@@ -1,8 +1,16 @@
-# NeedWise v0.4.19 verification
+# NeedWise v0.4.20 verification
 
 Date: 9 December 2026
 
 ## Current release scope
+
+v0.4.20 merges five preference tabs into three: Household & shopping, Product choices, and Routine changes. The first tab combines household/budget and shopping rhythm; the second combines brand/ingredient filters and recommendation weights. Both show related groups together instead of requiring another tab click. Routine forms remain independent. All 18 preference field names, default values, enabled fields and validation rules are retained; the existing tab controller reveals invalid controls in their new parent panel. Five illustrations now serve as small group-header accents rather than large side columns. Desktop groups sit side by side, narrow layouts stack, and the previous viewport-filling flex rules are removed.
+
+The production build and complete Node suite passed **237 tests with 0 failures and 0 skipped**; the 51-case targeted interaction run also passed. Adapted tab tests assert exactly three panels, all preference fields in their intended merged panel, five decorative group illustrations, nonmutating navigation, unchanged FormData, draft retention, hidden invalid-field focus, one-time household scaling, separate scenario saves, keyboard navigation and save-failure focus. The stylesheet parsed successfully, and all 30 published JavaScript modules matched their source with the 0.4.20 import version.
+
+These are Node/JSDOM/fake-indexeddb and CSS syntax checks. Native-browser or physical-device visual validation has not been performed for this release.
+
+## Previous release scope
 
 v0.4.19 balances the desktop preference workspace instead of adding more content. For viewports at least 1001 pixels wide and 700 pixels tall, the main area has a minimum viewport height and uses a vertical flex layout. The preference card grows into the remaining space, the active tab centers the form alongside a larger illustration, and the save region remains in normal flow at the bottom. Intrinsic content minimums are retained; no fixed height, maximum height, absolute footer or overflow clipping is introduced. Compact layouts remain unchanged below the desktop width or height thresholds. No JavaScript, form, validation or saving behavior changed.
 
