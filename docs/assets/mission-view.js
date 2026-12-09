@@ -1,13 +1,21 @@
-import { addDays, money, todayISO } from "./engine.js?v=0.4.11";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.12";
 import {
   availableBudget,
   catalogue,
   nextShoppingDate,
   taskList,
-} from "./household.js?v=0.4.11";
-import { missionChecks, missionSummary } from "./mission.js?v=0.4.11";
-import { weeklyDecisions } from "./planning.js?v=0.4.11";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.11";
+} from "./household.js?v=0.4.12";
+import { missionChecks, missionSummary } from "./mission.js?v=0.4.12";
+import { weeklyDecisions } from "./planning.js?v=0.4.12";
+import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.12";
+
+// All three planning steps happen on the Plan this shop page. Recording
+// purchases and seeing the result belong to the separate Review & shop page.
+const planStages = [
+  ["date", "When are you shopping?"],
+  ["checks", "Check what is left"],
+  ["review", "Review the list"],
+];
 
 const monthNames = [
   "Jan",
@@ -29,6 +37,48 @@ function shopDateLabel(value) {
   const monthName = monthNames[Number(month) - 1];
   if (!year || !monthName || !day) return value;
   return `${Number(day)} ${monthName} ${year}`;
+}
+
+function progress(summary) {
+  let current = null;
+  if (summary.checks.length) {
+    current = "checks";
+  } else if (summary.stage === "checking" || summary.stage === "ready") {
+    current = "review";
+  }
+  const currentIndex = planStages.findIndex(([value]) => value === current);
+  return /* HTML */ `<div class="mission-plan-track">
+    <span class="mission-plan-track-label">ON THIS PAGE</span>
+    <ol
+      id="missionTaskRegion"
+      class="mission-progress"
+      aria-label="Planning steps on this page"
+      tabindex="-1"
+    >
+      ${planStages
+        .map(([value, label], index) => {
+          const status =
+            currentIndex === -1 || index < currentIndex
+              ? "done"
+              : index === currentIndex
+                ? "current"
+                : "upcoming";
+          return /* HTML */ `<li
+            class="mission-stage ${status}"
+            ${value === current ? 'aria-current="step"' : ""}
+          >
+            <span class="mission-step-number" aria-hidden="true"
+              >${status === "done" ? "✓" : index + 1}</span
+            ><span>${label}</span>
+          </li>`;
+        })
+        .join("")}
+    </ol>
+    <p class="mission-progress-note">
+      All three planning steps happen on this page. Recording purchases and
+      seeing the result come after you start shopping.
+    </p>
+  </div>`;
 }
 
 function startForm(state, completed = false) {
@@ -722,6 +772,7 @@ export function renderMissionSetup(state) {
         ? "mission-setup-card--idle"
         : ""}"
     >
+      ${idle ? "" : progress(summary)}
       <div class="mission-setup-layout">
         <div class="mission-setup-main">
           ${active ? datePanel(state, summary) : ""}

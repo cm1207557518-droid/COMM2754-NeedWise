@@ -4045,6 +4045,49 @@ dialog.assistant-conversation-dialog[open] {
   font-size: 11px;
   white-space: nowrap;
 }
+.mission-plan-track {
+  margin: 0 0 22px;
+}
+.mission-plan-track-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+.mission-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.mission-progress li {
+  padding: 12px 14px;
+  border-bottom: 3px solid var(--border);
+  color: var(--muted);
+}
+.mission-progress li[aria-current="step"] {
+  background: var(--leaf);
+  border-color: var(--green);
+  border-radius: 9px 9px 0 0;
+  color: var(--green-dark);
+}
+.mission-progress li.done {
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+.mission-step-number {
+  margin-right: 8px;
+  font-weight: 750;
+}
+.mission-progress-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
 .mission-setup-card {
   padding: 26px;
 }
@@ -4256,6 +4299,14 @@ dialog.assistant-conversation-dialog[open] {
   }
 }
 @media (max-width: 650px) {
+  .mission-progress {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mission-progress li {
+    padding: 10px;
+    font-size: 14px;
+  }
   .workspace-intro {
     gap: 20px;
     padding: 22px;

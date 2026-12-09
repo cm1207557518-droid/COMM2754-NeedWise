@@ -29,6 +29,21 @@ function preparedShop(state) {
   return state;
 }
 
+function progressState(ui) {
+  const steps = [
+    ...ui.document.querySelectorAll(".mission-progress .mission-stage"),
+  ];
+  const current = steps.find(
+    (step) => step.getAttribute("aria-current") === "step",
+  );
+  return {
+    current: current
+      ? current.querySelectorAll("span")[1].textContent.trim()
+      : null,
+    done: steps.filter((step) => step.classList.contains("done")).length,
+  };
+}
+
 test("the home page leads to four manual steps without changing household records", async (t) => {
   const factory = new IDBFactory();
   const before = household();
@@ -191,7 +206,31 @@ test("a shopping task saves its date, budget and note and resumes after reopenin
     addDays(todayISO(), 2),
   );
   assert.ok(reopened.get(".mission-check-section"));
+  assert.deepEqual(progressState(reopened), {
+    current: "Check what is left",
+    done: 1,
+  });
   assert.equal((await rawState(factory)).mission.id, saved.mission.id);
+});
+
+test("the plan progress follows the saved shop stage", async (t) => {
+  const readyState = preparedShop(household());
+  const readyFactory = new IDBFactory();
+  await rawState(readyFactory, readyState);
+  const ready = await mount(t, readyFactory, "#shop-setup");
+  assert.deepEqual(progressState(ready), {
+    current: "Review the list",
+    done: 2,
+  });
+
+  startMissionShopping(readyState);
+  const shoppingFactory = new IDBFactory();
+  await rawState(shoppingFactory, readyState);
+  const shopping = await mount(t, shoppingFactory, "#shop-setup");
+  assert.deepEqual(progressState(shopping), {
+    current: null,
+    done: 3,
+  });
 });
 
 test("stock checks can be reviewed without a purchase and missing usage cannot be accepted", async (t) => {

@@ -1,19 +1,19 @@
-import { renderMissionShopping } from "./mission-view.js?v=0.4.11";
-import { candidateDetails, money, totals } from "./engine.js?v=0.4.11";
+import { renderMissionShopping } from "./mission-view.js?v=0.4.12";
+import { candidateDetails, money, totals } from "./engine.js?v=0.4.12";
 import {
   availableBudget,
   catalogue,
   currentPlan,
   taskList,
-} from "./household.js?v=0.4.11";
-import { unitPrice } from "./format.js?v=0.4.11";
+} from "./household.js?v=0.4.12";
+import { unitPrice } from "./format.js?v=0.4.12";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   metricCard,
   modeOptions,
-} from "./ui.js?v=0.4.11";
+} from "./ui.js?v=0.4.12";
 export function taskActions(task) {
   if (task.status === "completed") return '<span class="pill">Purchased</span>';
   if (task.status === "cancelled")

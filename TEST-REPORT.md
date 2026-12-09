@@ -1,8 +1,8 @@
-# NeedWise v0.4.11 verification
+# NeedWise v0.4.12 verification
 
 Date: 9 December 2026
 
-This release turns Plan this shop into three clearly labelled on-page steps. The original shopping-date and budget form stays visible at the top of the page and can be updated in place, every stock check is shown together, Build my list stays locked until all checks are accepted, and the shared header no longer offers a premature Next jump. The non-interactive tab-style tracker was removed in favour of numbered section labels; one existing resume assertion now checks the visible date form and checks section. The complete Node suite passed **201 tests with 0 failures and 0 skipped**.
+This release restores the three-step planning tracker at the top of Plan this shop and derives its state from the saved shop stage. While stock checks are outstanding, step 2 is current; once checks are complete, step 3 is current; after shopping starts or the shop is completed, all three steps are marked done. The original shopping-date and budget form stays visible at the top of the page, every stock check is shown together, Build my list stays locked until all checks are accepted, and the shared header no longer offers a premature Next jump. The complete Node suite passed **202 tests with 0 failures and 0 skipped**.
 
 This small release removes the two redundant Household stock and Shopping list buttons from the bottom of Plan this shop, together with their unused divider styling. Sidebar and shared-header navigation remain. Date, budget, notes, stock checks, list preparation and purchase recording are unchanged.
 
