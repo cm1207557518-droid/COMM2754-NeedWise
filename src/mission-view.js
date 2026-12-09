@@ -9,14 +9,6 @@ import { missionChecks, missionSummary } from "./mission.js";
 import { weeklyDecisions } from "./planning.js";
 import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js";
 
-// All three planning steps happen on the Plan this shop page. Recording
-// purchases and seeing the result belong to the separate Review & shop page.
-const planStages = [
-  ["date", "When are you shopping?"],
-  ["checks", "Check what is left"],
-  ["review", "Review the list"],
-];
-
 const monthNames = [
   "Jan",
   "Feb",
@@ -37,42 +29,6 @@ function shopDateLabel(value) {
   const monthName = monthNames[Number(month) - 1];
   if (!year || !monthName || !day) return value;
   return `${Number(day)} ${monthName} ${year}`;
-}
-
-function progress(summary) {
-  const current = summary.checks.length ? "checks" : "review";
-  const currentIndex = planStages.findIndex(([value]) => value === current);
-  return /* HTML */ `<div class="mission-plan-track">
-    <span class="mission-plan-track-label">ON THIS PAGE</span>
-    <ol
-      id="missionTaskRegion"
-      class="mission-progress"
-      aria-label="Planning steps on this page"
-      tabindex="-1"
-    >
-      ${planStages
-        .map(
-          ([value, label], index) =>
-            /* HTML */ `<li
-              class="mission-stage ${index < currentIndex
-                ? "done"
-                : index === currentIndex
-                  ? "current"
-                  : ""}"
-              ${value === current ? 'aria-current="step"' : ""}
-            >
-              <span class="mission-step-number" aria-hidden="true"
-                >${index < currentIndex ? "✓" : index + 1}</span
-              ><span>${label}</span>
-            </li>`,
-        )
-        .join("")}
-    </ol>
-    <p class="mission-progress-note">
-      All three planning steps happen on this page. Recording purchases and
-      seeing the result come after you start shopping.
-    </p>
-  </div>`;
 }
 
 function startForm(state, completed = false) {
@@ -121,6 +77,7 @@ function datePanel(state, summary) {
     class="panel mission-start-panel mission-date-panel"
     aria-labelledby="missionDateTitle"
   >
+    <div class="eyebrow">STEP 1 OF 3 · WHEN ARE YOU SHOPPING?</div>
     <h2 id="missionDateTitle">When are you shopping?</h2>
     <p class="muted">
       Choose a date and the amount you have left to spend. Change them here and
@@ -765,7 +722,6 @@ export function renderMissionSetup(state) {
         ? "mission-setup-card--idle"
         : ""}"
     >
-      ${idle ? "" : progress(summary)}
       <div class="mission-setup-layout">
         <div class="mission-setup-main">
           ${active ? datePanel(state, summary) : ""}

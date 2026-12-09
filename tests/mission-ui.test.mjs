@@ -185,12 +185,12 @@ test("a shopping task saves its date, budget and note and resumes after reopenin
     reopened.get(".workspace-context").textContent,
     /Check bathroom first/,
   );
+  assert.ok(reopened.get("#weeklyPlanForm"));
   assert.equal(
-    reopened
-      .get('[aria-current="step"]')
-      .textContent.includes("Check what is left"),
-    true,
+    reopened.get('#weeklyPlanForm [name="nextShoppingDate"]').value,
+    addDays(todayISO(), 2),
   );
+  assert.ok(reopened.get(".mission-check-section"));
   assert.equal((await rawState(factory)).mission.id, saved.mission.id);
 });
 

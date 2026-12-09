@@ -3526,33 +3526,6 @@ dialog.assistant-conversation-dialog[open] {
 }
 
 /* A saved shopping task uses the existing household colours and cards. */
-.mission-progress {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 0;
-  margin: 25px 0;
-  list-style: none;
-}
-.mission-plan-track {
-  margin: 0 0 22px;
-}
-.mission-plan-track-label {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-}
-.mission-plan-track .mission-progress {
-  margin: 0;
-}
-.mission-progress-note {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
 .mission-next-step,
 .mission-summary,
 .mission-check-list,
@@ -3613,14 +3586,6 @@ dialog.assistant-conversation-dialog[open] {
   margin: 0 0 24px;
 }
 @media (max-width: 650px) {
-  .mission-progress {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .mission-stage {
-    padding: 10px;
-    font-size: 14px;
-  }
   .mission-start-form,
   .mission-check-list {
     grid-template-columns: minmax(0, 1fr);
@@ -3650,24 +3615,6 @@ dialog.assistant-conversation-dialog[open] {
 .mission-start-form > button {
   justify-self: start;
 }
-.mission-progress li {
-  padding: 12px 14px;
-  border-bottom: 3px solid var(--border);
-  color: var(--muted);
-}
-.mission-progress li[aria-current="step"] {
-  background: var(--leaf);
-  border-color: var(--green);
-  border-radius: 9px 9px 0 0;
-  color: var(--green-dark);
-}
-.mission-progress li.done {
-  border-color: var(--green);
-}
-.mission-step-number {
-  margin-right: 8px;
-  font-weight: 750;
-}
 .mission-preview-list {
   list-style: none;
   margin: 20px 0;
@@ -3696,9 +3643,6 @@ dialog.assistant-conversation-dialog[open] {
   font-weight: 650;
 }
 @media (max-width: 650px) {
-  .mission-progress li {
-    padding: 10px;
-  }
   .mission-context-line {
     flex-direction: column;
     gap: 6px;
@@ -4222,9 +4166,6 @@ dialog.assistant-conversation-dialog[open] {
   margin-top: 28px;
   padding-top: 24px;
   border-top: 1px solid var(--border);
-}
-.mission-setup-card .mission-progress {
-  margin: 0;
 }
 .mission-setup-card > .mission-setup-layout > .mission-setup-main > .mission-date-panel {
   margin: 0 0 28px;
