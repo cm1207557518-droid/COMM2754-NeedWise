@@ -1,9 +1,9 @@
-import { renderRoutineShortcut } from "./capture-view.js?v=0.4.23";
-import { todayISO } from "./engine.js?v=0.4.23";
-import { preferenceOptions } from "./preference-options.js?v=0.4.23";
-import { renderScenarioFields, scenarioType } from "./scenarios.js?v=0.4.23";
-import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.23";
-import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.23";
+import { renderRoutineShortcut } from "./capture-view.js?v=0.4.24";
+import { todayISO } from "./engine.js?v=0.4.24";
+import { preferenceOptions } from "./preference-options.js?v=0.4.24";
+import { renderScenarioFields, scenarioType } from "./scenarios.js?v=0.4.24";
+import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.24";
+import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.24";
 
 function preferenceGroup(topic, title, content) {
   return /* HTML */ `<section class="preference-group" aria-labelledby="preference-group-${topic}">

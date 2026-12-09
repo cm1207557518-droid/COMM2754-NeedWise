@@ -1,29 +1,30 @@
-import { installExperience } from "./experience.js?v=0.4.23";
-import { installAssistant } from "./assistant-ui.js?v=0.4.23";
-import { installMission } from "./mission-ui.js?v=0.4.23";
-import { installInventory } from "./inventory-ui.js?v=0.4.23";
-import { installPreferences } from "./preferences-ui.js?v=0.4.23";
-import { installProductLookup } from "./lookup-ui.js?v=0.4.23";
-import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.23";
-import { readScenario } from "./scenarios.js?v=0.4.23";
-import { renderScenarioDialog } from "./calendar-view.js?v=0.4.23";
-import { installCalendarDetails } from "./calendar-ui.js?v=0.4.23";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.23";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.23";
+import { installExperience } from "./experience.js?v=0.4.24";
+import { installAssistant } from "./assistant-ui.js?v=0.4.24";
+import { installMission } from "./mission-ui.js?v=0.4.24";
+import { installInventory } from "./inventory-ui.js?v=0.4.24";
+import { installPreferences } from "./preferences-ui.js?v=0.4.24";
+import { installProductLookup } from "./lookup-ui.js?v=0.4.24";
+import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.24";
+import { readScenario } from "./scenarios.js?v=0.4.24";
+import { renderScenarioDialog } from "./calendar-view.js?v=0.4.24";
+import { installCalendarDetails } from "./calendar-ui.js?v=0.4.24";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.24";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.24";
 import {
   catalogue,
   currentPlan,
   taskList,
   dueTasks,
   recordStock,
+  taskPurchase,
   completeTask,
-} from "./household.js?v=0.4.23";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.23";
-import { sameBarcode } from "./lookup-view.js?v=0.4.23";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.23";
-import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.23";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.23";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.23";
+} from "./household.js?v=0.4.24";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.24";
+import { sameBarcode } from "./lookup-view.js?v=0.4.24";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.24";
+import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.24";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.24";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.24";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -1044,21 +1045,16 @@ document.addEventListener("click", (event) => {
   const next = structuredClone(state);
   try {
     if (button.dataset.completeTask) {
-      const task = taskList(state).find(
-        (item) => item.id === button.dataset.completeTask,
-      );
-      if (!task) return;
-      const product = catalogue(state).find(
-        (item) => item.id === task.productId,
-      );
-      if (!product) return;
+      const date = todayISO();
+      const purchase = taskPurchase(next, button.dataset.completeTask, date);
+      const { task } = purchase;
       if (
         !confirm(
-          `Record ${task.count} × ${product.name} as purchased? This adds to the last recorded stock; check the actual amount first.`,
+          `Record ${task.count} × ${purchase.productName} for ${money(purchase.cost)} (${purchase.pack} ${purchase.unit} per pack; ${purchase.quantity} ${purchase.unit} total) as purchased? This adds to the last recorded stock; check the actual amount first.`,
         )
       )
         return;
-      completeTask(next, task.id);
+      completeTask(next, task.id, date);
       void persist(
         next,
         "Purchase recorded. Inventory and remaining planning budget updated.",

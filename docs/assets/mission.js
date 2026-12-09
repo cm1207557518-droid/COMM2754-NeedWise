@@ -1,5 +1,5 @@
-import { daysBetween, isISODate, predict, todayISO } from "./engine.js?v=0.4.23";
-import { catalogue, nextShoppingDate, taskList } from "./household.js?v=0.4.23";
+import { daysBetween, isISODate, predict, todayISO } from "./engine.js?v=0.4.24";
+import { catalogue, nextShoppingDate, taskList } from "./household.js?v=0.4.24";
 
 // A mission keeps one shopping trip together. Stock and spending still belong
 // to the existing ledger; the plan is a snapshot for a useful comparison later.

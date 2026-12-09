@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { addDays, money, todayISO } from "../src/engine.js";
 import { initialState } from "../src/storage.js";
-import { modifyTask } from "../src/household.js";
+import {
+  catalogue,
+  completeTask,
+  modifyTask,
+  taskList,
+  taskPurchase,
+} from "../src/household.js";
 import {
   confirmMissionCheck,
   missionChecks,
@@ -50,6 +56,29 @@ function readyTrip() {
     confirmMissionCheck(state, check.categoryId);
   }
   prepareMission(state);
+  return state;
+}
+
+function shoppingLocalTrip() {
+  const state = readyTrip();
+  const item = state.mission.plan[0];
+  const product = catalogue(state).find((entry) => entry.id === item.productId);
+  state.customProducts = [{
+    ...product,
+    id: "local-confirmed-hand-wash",
+    name: "Local hand wash",
+    pack: 100,
+    price: 200,
+    priceDate: todayISO(),
+    priceType: "snapshot",
+  }];
+  modifyTask(state, {
+    id: item.taskId,
+    productId: state.customProducts[0].id,
+    count: 2,
+  });
+  prepareMission(state);
+  startMissionShopping(state);
   return state;
 }
 
@@ -160,4 +189,91 @@ test("a stale date form cannot save household preferences while shopping", async
   assert.match(messages[0].message, /confirmed date and list cannot be changed/);
   assert.equal(messages[0].error, true);
   assert.deepEqual(state, beforeSubmit);
+});
+
+for (const price of [300, 900]) {
+  test(`shopping completion keeps confirmed price and pack after a catalogue edit to ${price}p`, () => {
+    const state = shoppingLocalTrip();
+    const item = structuredClone(state.mission.plan[0]);
+    const beforeStock = state.categories[0].stock;
+    const beforeBudget = state.prefs.budget;
+    state.customProducts[0] = {
+      ...state.customProducts[0],
+      name: "Updated local hand wash",
+      pack: 250,
+      price,
+    };
+    if (price === 900)
+      assert.match(taskList(state).find((task) => task.id === item.taskId).issue, /budget/);
+    const beforePreview = structuredClone(state);
+    const purchase = taskPurchase(state, item.taskId);
+
+    assert.equal(purchase.productName, item.productName);
+    assert.equal(purchase.task.productId, item.productId);
+    assert.equal(purchase.task.count, 2);
+    assert.equal(purchase.pack, 100);
+    assert.equal(purchase.unit, item.unit);
+    assert.equal(purchase.quantity, 200);
+    assert.equal(purchase.cost, 400);
+    assert.deepEqual(state, beforePreview);
+    const html = renderMissionShopping(state);
+    assert.ok(html.includes(item.productName));
+    assert.ok(html.includes(money(purchase.cost)));
+
+    completeTask(state, item.taskId);
+
+    assert.equal(state.categories[0].stock, beforeStock + purchase.quantity);
+    assert.equal(state.prefs.budget, beforeBudget - purchase.cost);
+    assert.equal(state.ledger[0].quantity, purchase.quantity);
+    assert.equal(state.ledger[0].cost, purchase.cost);
+    assert.equal(state.ledger[0].productId, item.productId);
+    assert.equal(state.ledger[0].missionId, state.mission.id);
+    assert.equal(state.ledger[0].note, `Purchased 2 \u00d7 ${item.productName} (${money(purchase.cost)})`);
+    assert.deepEqual(state.mission.plan[0], item);
+    const summary = missionSummary(state);
+    assert.equal(summary.items[0].actualQuantity, purchase.quantity);
+    assert.equal(summary.actualCost, purchase.cost);
+    assert.equal(summary.items[0].status, "purchased");
+    const afterPurchase = structuredClone(state);
+    assert.throws(() => completeTask(state, item.taskId), /already recorded/);
+    assert.deepEqual(state, afterPurchase);
+  });
+}
+
+test("ordinary manual task purchases still use the current catalogue", () => {
+  const state = shoppingLocalTrip();
+  const id = state.mission.plan[0].taskId;
+  state.mission = null;
+  state.customProducts[0] = {
+    ...state.customProducts[0],
+    name: "Updated local hand wash",
+    pack: 250,
+    price: 300,
+  };
+  const beforeStock = state.categories[0].stock;
+  const beforeBudget = state.prefs.budget;
+  const purchase = taskPurchase(state, id);
+
+  assert.equal(purchase.productName, state.customProducts[0].name);
+  assert.equal(purchase.pack, 250);
+  assert.equal(purchase.quantity, 500);
+  assert.equal(purchase.cost, 600);
+  completeTask(state, id);
+  assert.equal(state.categories[0].stock, beforeStock + 500);
+  assert.equal(state.prefs.budget, beforeBudget - 600);
+  assert.equal(state.ledger[0].quantity, 500);
+  assert.equal(state.ledger[0].cost, 600);
+  assert.equal(state.ledger[0].missionId, undefined);
+});
+
+test("confirmed shopping purchases still enforce the actual remaining budget", () => {
+  const state = shoppingLocalTrip();
+  const id = state.mission.plan[0].taskId;
+  state.customProducts[0] = { ...state.customProducts[0], price: 900, pack: 250 };
+  state.prefs.budget = 399;
+  const beforePurchase = structuredClone(state);
+
+  assert.equal(taskPurchase(state, id).cost, 400);
+  assert.throws(() => completeTask(state, id), /purchase cost must fit/);
+  assert.deepEqual(state, beforePurchase);
 });

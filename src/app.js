@@ -16,6 +16,7 @@ import {
   taskList,
   dueTasks,
   recordStock,
+  taskPurchase,
   completeTask,
 } from "./household.js";
 import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js";
@@ -1044,21 +1045,16 @@ document.addEventListener("click", (event) => {
   const next = structuredClone(state);
   try {
     if (button.dataset.completeTask) {
-      const task = taskList(state).find(
-        (item) => item.id === button.dataset.completeTask,
-      );
-      if (!task) return;
-      const product = catalogue(state).find(
-        (item) => item.id === task.productId,
-      );
-      if (!product) return;
+      const date = todayISO();
+      const purchase = taskPurchase(next, button.dataset.completeTask, date);
+      const { task } = purchase;
       if (
         !confirm(
-          `Record ${task.count} × ${product.name} as purchased? This adds to the last recorded stock; check the actual amount first.`,
+          `Record ${task.count} × ${purchase.productName} for ${money(purchase.cost)} (${purchase.pack} ${purchase.unit} per pack; ${purchase.quantity} ${purchase.unit} total) as purchased? This adds to the last recorded stock; check the actual amount first.`,
         )
       )
         return;
-      completeTask(next, task.id);
+      completeTask(next, task.id, date);
       void persist(
         next,
         "Purchase recorded. Inventory and remaining planning budget updated.",

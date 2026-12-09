@@ -1,6 +1,6 @@
-import { isISODate } from "./engine.js?v=0.4.23";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.23";
-import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.23";
+import { isISODate } from "./engine.js?v=0.4.24";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.24";
+import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.24";
 
 export function installPreferences(app) {
   let active = "household";

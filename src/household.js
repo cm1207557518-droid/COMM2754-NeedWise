@@ -448,7 +448,7 @@ export function restoreTask(next, id) {
     );
   next.tasks = next.tasks.filter((item) => item.id !== id);
 }
-export function completeTask(next, id, date = todayISO()) {
+export function taskPurchase(next, id, date = todayISO()) {
   const mission = next.mission;
   const plannedItem =
     mission?.stage !== "completed"
@@ -472,20 +472,47 @@ export function completeTask(next, id, date = todayISO()) {
     )
   )
     throw new Error("This purchase has already been recorded.");
+  if (plannedItem && mission.stage === "shopping")
+    return {
+      task: {
+        id: plannedItem.taskId,
+        categoryId: plannedItem.categoryId,
+        productId: plannedItem.productId,
+        count: plannedItem.count,
+        date: plannedItem.date,
+      },
+      productName: plannedItem.productName,
+      pack: plannedItem.pack,
+      unit: plannedItem.unit,
+      quantity: plannedItem.count * plannedItem.pack,
+      cost: plannedItem.cost,
+    };
   const task = taskList(next, date).find((item) => item.id === id);
   if (!task || task.status === "cancelled" || task.status === "completed")
     throw new Error("This purchase task is no longer active.");
   if (task.issue) throw new Error(task.issue);
   const product = catalogue(next).find((item) => item.id === task.productId);
   if (!product) throw new Error("The selected product could not be found.");
+  return {
+    task,
+    productName: product.name,
+    pack: product.pack,
+    unit: next.categories.find((item) => item.id === task.categoryId).unit,
+    quantity: task.count * product.pack,
+    cost: task.count * product.price,
+  };
+}
+export function completeTask(next, id, date = todayISO()) {
+  const purchase = taskPurchase(next, id, date);
+  const { task } = purchase;
   recordStock(next, {
     categoryId: task.categoryId,
     kind: "purchase",
-    quantity: task.count * product.pack,
+    quantity: purchase.quantity,
     date,
-    cost: task.count * product.price,
-    productId: product.id,
-    note: `Purchased ${task.count} × ${product.name} (${money(task.count * product.price)})`,
+    cost: purchase.cost,
+    productId: task.productId,
+    note: `Purchased ${task.count} × ${purchase.productName} (${money(purchase.cost)})`,
   });
   next.tasks.push({
     ...task,
