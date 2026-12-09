@@ -246,7 +246,7 @@ function render(animatePage = false) {
   if (["assistant", "about", "lab"].includes(page)) page = "dashboard";
   if (!Object.hasOwn(pageLabels, page)) page = "dashboard";
   getElement("crumb").textContent = pageLabels[page];
-  getElement("pageNavigation").innerHTML = renderPageNavigation(page);
+  getElement("pageNavigation").innerHTML = renderPageNavigation(page, state);
   const content = getElement("content");
   stopScanner();
   captureSession++;

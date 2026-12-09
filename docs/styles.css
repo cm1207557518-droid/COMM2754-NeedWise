@@ -3528,11 +3528,30 @@ dialog.assistant-conversation-dialog[open] {
 /* A saved shopping task uses the existing household colours and cards. */
 .mission-progress {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 0;
   margin: 25px 0;
   list-style: none;
+}
+.mission-plan-track {
+  margin: 0 0 22px;
+}
+.mission-plan-track-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+.mission-plan-track .mission-progress {
+  margin: 0;
+}
+.mission-progress-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 .mission-next-step,
 .mission-summary,
@@ -4077,6 +4096,11 @@ dialog.assistant-conversation-dialog[open] {
 .setup-page-nav > .secondary {
   background: var(--yellow);
 }
+.setup-page-next-locked {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
 .mission-setup-card {
   padding: 26px;
 }
@@ -4200,7 +4224,36 @@ dialog.assistant-conversation-dialog[open] {
   border-top: 1px solid var(--border);
 }
 .mission-setup-card .mission-progress {
+  margin: 0;
+}
+.mission-setup-card > .mission-plan-settings {
   margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.mission-setup-card > .mission-plan-settings > summary {
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 650;
+}
+.mission-setup-card > .mission-plan-settings > .mission-start-form {
+  margin-top: 16px;
+}
+.mission-plan-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.mission-plan-next .field-hint {
+  margin: 0;
+  flex: 1 1 260px;
 }
 .mission-setup-card .mission-context-line {
   flex-direction: row;

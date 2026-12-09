@@ -11,8 +11,8 @@ const guides = {
   ],
   "shop-setup": [
     "Plan this shop · step 3",
-    "Choose a shopping date and budget, then start this shop. Check the highlighted essential one at a time, or update it before accepting the estimate. Missing daily usage must be entered first.",
-    "Prepare the list and review the products and quantities before starting shopping. The task resumes on this device; checking stock does not record a purchase. Use the links above to return to the route map or open the full shopping list.",
+    "Choose a shopping date and budget, then start this shop. All highlighted essentials are listed on the same page: accept each estimate or record an actual amount. Missing daily usage must be entered first.",
+    "When every check is accepted, Build my list unlocks and the page shows the products, quantities and cost. Review the list, then start shopping. The task resumes on this device; checking stock does not record a purchase.",
   ],
   inventory: [
     "Check your stock · step 2",

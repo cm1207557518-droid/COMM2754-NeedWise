@@ -1,10 +1,10 @@
-# NeedWise v0.4.8 · 家庭采买 Agent
+# NeedWise v0.4.9 · 家庭采买 Agent
 
 NeedWise 帮家庭完成一次采买：**先核对家里还剩什么，再确认清单，记录实际买到的东西，最后回看计划与结果。** 库存、预算和消耗预测是做决定的依据，用户始终负责核对和确认。
 
 [打开网页](https://cm1207557518-droid.github.io/COMM2754-NeedWise/) · [中文使用说明](START-HERE-ZH.md) · [产品需求](PRD-V1.1.md) · [检查范围](TEST-REPORT.md)
 
-v0.4.8 重新整理 Plan this shop 的起始页：新增采购概览侧栏，集中显示下次采购日期、可用预算、需关注与已足够的用品数量；没有待检查库存时，步骤说明会直接提示生成清单。页面同时移除顶部 GBP 标识，并修复新增布局容器导致的任务面板样式失效。全量自动检查结果、浏览器与未重测范围见 [TEST-REPORT.md](TEST-REPORT.md)，线上部署状态另行核对。
+v0.4.9 把 Plan this shop 收敛成同一页上的两步：所有待核对用品一次列出，逐项接受后解锁 **Build my list**；日期、预算仍留在本页可展开修改，未完成核对时顶部 **Next: Review & shop** 不再跳到死路。全量自动检查结果、浏览器与未重测范围见 [TEST-REPORT.md](TEST-REPORT.md)，线上部署状态另行核对。
 
 ## 产品围绕一次采买工作
 
@@ -12,7 +12,7 @@ v0.4.8 重新整理 Plan this shop 的起始页：新增采购概览侧栏，集
 
 采买任务流程为：**准备核对 → 清单确认 → 实际采买 → 完成复盘**，对应 `checking → ready → shopping → completed`。任务保存在 `state.mission`，包括最多三项优先核对、核对凭据、计划快照、进度、备注和完成日期，离开后可在本机继续。
 
-可以让助手准备配置草稿并核对保存，或打开 **Plan this shop** 详细页，填日期、预算和备注后点 **Start this shop**。然后核对提示的用品，再明确接受当前估计。缺少正数日均用量不能跳过。点 **Prepare my list** 准备清单；在 ready 阶段改商品、数量或日期后，必须 **Confirm the updated list**，才能 **Start shopping**。
+可以让助手准备配置草稿并核对保存，或打开 **Plan this shop** 详细页，填日期、预算和备注后点 **Start this shop**。然后核对提示的用品，再明确接受当前估计。缺少正数日均用量不能跳过。点 **Build my list** 准备清单；在 ready 阶段改商品、数量或日期后，必须 **Confirm the updated list**，才能 **Start shopping**。
 
 购物时用 **Record purchased** 记实际购买，或选 **Not bought**；全部计划项处理后才能 **Finish this shop**。未买不加库存、不扣预算。**Start the next shop** 替换当前任务快照，保留全部购买／库存事件历史；目前没有历史任务列表。
 

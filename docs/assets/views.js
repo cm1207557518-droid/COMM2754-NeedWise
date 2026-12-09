@@ -1,12 +1,13 @@
-import { renderInventory } from "./inventory-view.js?v=0.4.8";
-import { renderPreferences } from "./preferences-view.js?v=0.4.8";
-import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.8";
-import { renderLookup } from "./lookup-view.js?v=0.4.8";
-import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.8";
-export { renderLookupResult } from "./lookup-view.js?v=0.4.8";
-import { renderMissionHome, renderMissionSetup } from "./mission-view.js?v=0.4.8";
-import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.8";
-import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.8";
+import { renderInventory } from "./inventory-view.js?v=0.4.9";
+import { renderPreferences } from "./preferences-view.js?v=0.4.9";
+import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.9";
+import { renderLookup } from "./lookup-view.js?v=0.4.9";
+import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.9";
+export { renderLookupResult } from "./lookup-view.js?v=0.4.9";
+import { renderMissionHome, renderMissionSetup } from "./mission-view.js?v=0.4.9";
+import { missionSummary } from "./mission.js?v=0.4.9";
+import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.9";
+import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.9";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
   dashboard: "Shopping assistant",
@@ -20,7 +21,7 @@ export const pageLabels = {
   settings: "Household preferences",
   about: "Shopping assistant",
 };
-export function renderPageNavigation(page) {
+export function renderPageNavigation(page, state) {
   const steps = [
     ["settings", "Household preferences"],
     ["inventory", "Check your stock"],
@@ -30,10 +31,22 @@ export function renderPageNavigation(page) {
   const index = steps.findIndex(([route]) => route === page);
   if (index === -1) return "";
   const next = steps[index + 1];
+  const summary = page === "shop-setup" && state ? missionSummary(state) : null;
+  const blockedReason = !summary
+    ? ""
+    : summary.stage === "idle"
+      ? "Start this shop first"
+      : summary.stage === "checking" || summary.checks.length
+        ? "Finish the checks first"
+        : "";
   return `<nav class="setup-page-nav" aria-label="Manual setup navigation">
     <button class="text-button" type="button" data-go="dashboard">← Back to setup steps</button>
     <span>Step ${index + 1} of ${steps.length}</span>
-    ${next ? `<button class="secondary" type="button" data-go="${next[0]}">Next: ${next[1]}</button>` : ""}
+    ${next
+      ? blockedReason
+        ? `<span class="setup-page-next-locked">${blockedReason}</span>`
+        : `<button class="secondary" type="button" data-go="${next[0]}">Next: ${next[1]}</button>`
+      : ""}
   </nav>`;
 }
 export function renderPage(page, state, lookupId, calendarOptions) {

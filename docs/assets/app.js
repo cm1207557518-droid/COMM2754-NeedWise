@@ -1,8 +1,8 @@
-import { installExperience } from "./experience.js?v=0.4.8";
-import { installAssistant } from "./assistant-ui.js?v=0.4.8";
-import { installMission } from "./mission-ui.js?v=0.4.8";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.8";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.8";
+import { installExperience } from "./experience.js?v=0.4.9";
+import { installAssistant } from "./assistant-ui.js?v=0.4.9";
+import { installMission } from "./mission-ui.js?v=0.4.9";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.9";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.9";
 import {
   catalogue,
   currentPlan,
@@ -10,13 +10,13 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.4.8";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.8";
-import { sameBarcode } from "./lookup-view.js?v=0.4.8";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.8";
-import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.8";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.8";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.8";
+} from "./household.js?v=0.4.9";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.9";
+import { sameBarcode } from "./lookup-view.js?v=0.4.9";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.9";
+import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.9";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.9";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.9";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -246,7 +246,7 @@ function render(animatePage = false) {
   if (["assistant", "about", "lab"].includes(page)) page = "dashboard";
   if (!Object.hasOwn(pageLabels, page)) page = "dashboard";
   getElement("crumb").textContent = pageLabels[page];
-  getElement("pageNavigation").innerHTML = renderPageNavigation(page);
+  getElement("pageNavigation").innerHTML = renderPageNavigation(page, state);
   const content = getElement("content");
   stopScanner();
   captureSession++;

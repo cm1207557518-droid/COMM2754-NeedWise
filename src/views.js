@@ -5,6 +5,7 @@ import { renderLookup } from "./lookup-view.js";
 import { renderConsumptionCalendar } from "./calendar-view.js";
 export { renderLookupResult } from "./lookup-view.js";
 import { renderMissionHome, renderMissionSetup } from "./mission-view.js";
+import { missionSummary } from "./mission.js";
 import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js";
 import { renderAssistantSupport } from "./assistant-ui.js";
 // Page templates are grouped by task. app.js handles saves and navigation.
@@ -20,7 +21,7 @@ export const pageLabels = {
   settings: "Household preferences",
   about: "Shopping assistant",
 };
-export function renderPageNavigation(page) {
+export function renderPageNavigation(page, state) {
   const steps = [
     ["settings", "Household preferences"],
     ["inventory", "Check your stock"],
@@ -30,10 +31,22 @@ export function renderPageNavigation(page) {
   const index = steps.findIndex(([route]) => route === page);
   if (index === -1) return "";
   const next = steps[index + 1];
+  const summary = page === "shop-setup" && state ? missionSummary(state) : null;
+  const blockedReason = !summary
+    ? ""
+    : summary.stage === "idle"
+      ? "Start this shop first"
+      : summary.stage === "checking" || summary.checks.length
+        ? "Finish the checks first"
+        : "";
   return `<nav class="setup-page-nav" aria-label="Manual setup navigation">
     <button class="text-button" type="button" data-go="dashboard">← Back to setup steps</button>
     <span>Step ${index + 1} of ${steps.length}</span>
-    ${next ? `<button class="secondary" type="button" data-go="${next[0]}">Next: ${next[1]}</button>` : ""}
+    ${next
+      ? blockedReason
+        ? `<span class="setup-page-next-locked">${blockedReason}</span>`
+        : `<button class="secondary" type="button" data-go="${next[0]}">Next: ${next[1]}</button>`
+      : ""}
   </nav>`;
 }
 export function renderPage(page, state, lookupId, calendarOptions) {

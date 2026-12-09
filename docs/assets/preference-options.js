@@ -1,4 +1,4 @@
-import { catalogue } from "./household.js?v=0.4.8";
+import { catalogue } from "./household.js?v=0.4.9";
 
 // Keep saved choices when a product is later removed from the catalogue.
 function choiceValues(values, saved) {
