@@ -1,10 +1,10 @@
-# NeedWise v0.4.12 · 家庭采买 Agent
+# NeedWise v0.4.13 · 家庭采买 Agent
 
 NeedWise 帮家庭完成一次采买：**先核对家里还剩什么，再确认清单，记录实际买到的东西，最后回看计划与结果。** 库存、预算和消耗预测是做决定的依据，用户始终负责核对和确认。
 
 [打开网页](https://cm1207557518-droid.github.io/COMM2754-NeedWise/) · [中文使用说明](START-HERE-ZH.md) · [产品需求](PRD-V1.1.md) · [检查范围](TEST-REPORT.md)
 
-v0.4.12 把 Plan this shop 的三步进度条恢复到页面顶部，并让状态跟随实际流程变化：核对用品时高亮第 2 步，清单待确认时高亮第 3 步，开始采购或完成后三步都显示已完成。原来的购物日期和预算表单继续常驻页面顶部，改完点 **Update this shop** 即可重算；所有待核对用品一次列出，逐项接受后解锁 **Build my list**；未完成核对时顶部 **Next: Review & shop** 不再跳到死路。全量自动检查结果、浏览器与未重测范围见 [TEST-REPORT.md](TEST-REPORT.md)，线上部署状态另行核对。
+v0.4.13 把 Plan this shop 顶部的三步改为真正可点击的 Tab：点哪一项，就在当前页面显示对应内容。绿色高亮表示正在查看的 Tab，勾号单独表示步骤已完成；切换不会保存或丢失未保存的日期、预算与备注。所有待核对用品在第二个 Tab 一次列出，逐项接受后解锁 **Build my list**，不能靠切换到第三个 Tab 跳过核对。日期与预算仍可在第一个 Tab 用 **Update this shop** 更新。全量自动检查结果、浏览器与未重测范围见 [TEST-REPORT.md](TEST-REPORT.md)，线上部署状态另行核对。
 
 ## 产品围绕一次采买工作
 

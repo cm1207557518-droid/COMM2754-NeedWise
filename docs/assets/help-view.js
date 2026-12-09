@@ -11,8 +11,8 @@ const guides = {
   ],
   "shop-setup": [
     "Plan this shop · step 3",
-    "Choose a shopping date and budget, then start this shop. The date and budget stay visible at the top: change them and click Update this shop. All highlighted essentials are listed on the same page; accept each estimate or record an actual amount. Missing daily usage must be entered first.",
-    "When every check is accepted, Build my list unlocks and the page shows the products, quantities and cost. Review the list, then start shopping. The task resumes on this device; checking stock does not record a purchase.",
+    "Click one of the three tabs to choose a date and budget, check what is left, or review the list. Only the selected section is shown; switching tabs keeps unsaved date and budget entries. The highlighted tab is the one you are viewing, while ticks mark completed steps. Change the date or budget in the first tab and click Update this shop to save.",
+    "All highlighted essentials appear together in Check what is left. Accept each estimate or record an actual amount; missing daily usage must be entered first. Opening Review the list does not bypass unfinished checks. When every check is accepted, Build my list unlocks. The task resumes on this device; checking stock does not record a purchase.",
   ],
   inventory: [
     "Check your stock · step 2",

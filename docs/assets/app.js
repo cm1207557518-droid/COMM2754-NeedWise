@@ -1,8 +1,8 @@
-import { installExperience } from "./experience.js?v=0.4.12";
-import { installAssistant } from "./assistant-ui.js?v=0.4.12";
-import { installMission } from "./mission-ui.js?v=0.4.12";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.12";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.12";
+import { installExperience } from "./experience.js?v=0.4.13";
+import { installAssistant } from "./assistant-ui.js?v=0.4.13";
+import { installMission } from "./mission-ui.js?v=0.4.13";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.13";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.13";
 import {
   catalogue,
   currentPlan,
@@ -10,13 +10,13 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.4.12";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.12";
-import { sameBarcode } from "./lookup-view.js?v=0.4.12";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.12";
-import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.12";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.12";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.12";
+} from "./household.js?v=0.4.13";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.13";
+import { sameBarcode } from "./lookup-view.js?v=0.4.13";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.13";
+import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.13";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.13";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.13";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -253,6 +253,7 @@ function render(animatePage = false) {
   experience?.stop();
   content.innerHTML = renderPage(page, state, lookupId, calendarOptions) + renderCaptureDialogs(state, lookupId);
   assistant?.render();
+  mission?.render();
   lastRenderedDate = todayISO();
   formDirty = false;
   document.querySelectorAll("button[data-page]").forEach((button) => {

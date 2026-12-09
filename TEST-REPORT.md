@@ -1,19 +1,22 @@
-# NeedWise v0.4.12 verification
+# NeedWise v0.4.13 verification
 
 Date: 9 December 2026
 
-This release restores the three-step planning tracker at the top of Plan this shop and derives its state from the saved shop stage. While stock checks are outstanding, step 2 is current; once checks are complete, step 3 is current; after shopping starts or the shop is completed, all three steps are marked done. The original shopping-date and budget form stays visible at the top of the page, every stock check is shown together, Build my list stays locked until all checks are accepted, and the shared header no longer offers a premature Next jump. The complete Node suite passed **202 tests with 0 failures and 0 skipped**.
+This release turns the planning tracker into three clickable, in-page tabs. Only the selected panel is visible, with the existing green highlight indicating selection and separate ticks indicating completed steps. Tabs support clicks, arrow keys, Home and End; switching does not save household data or destroy unsaved date, budget or note inputs. The date form is available in the first tab, all stock checks are grouped in the second, and the saved list, active purchases or completed result appear in the third. Opening the review tab cannot bypass unfinished checks. The complete Node suite passed **207 tests with 0 failures and 0 skipped**.
 
-This small release removes the two redundant Household stock and Shopping list buttons from the bottom of Plan this shop, together with their unused divider styling. Sidebar and shared-header navigation remain. Date, budget, notes, stock checks, list preparation and purchase recording are unchanged.
+The 13 mission UI cases include five new tab regressions and expanded saved-stage/conflict assertions. They cover ARIA tab/panel relationships, a single visible panel, keyboard focus, draft preservation across clicks and saves, selection independent of completion, invalidated stock checks and updated-list confirmation. The GUI testing entry was loaded, but the current runtime does not expose the execution agent required by that workflow. No real-browser visual or mobile-layout pass is claimed for v0.4.13; the checks below remain historical evidence only.
+
+The earlier v0.4.7 release removed the two redundant Household stock and Shopping list buttons from the bottom of Plan this shop, together with their unused divider styling. Sidebar and shared-header navigation remain.
 
 The retained v0.4.6 interface has one main stock table with one Update button per essential. The duplicate stock-card grid and three external action shortcuts are removed. Update opens a card-style editor whose action dropdown selects purchase, low-stock estimate or recount; advanced settings, use/disposal and deletion sit inside More options. Scan a product and Record a receipt open native dialogs over the current page. The Product & receipt hub has two clear launch cards and a catalogue. The essential editor and both capture dialogs have a top-right close control. Business pages use one shared title and compact step navigation instead of repeated headings and dividing lines. The homepage's large illustrated welcome area, palette, planning rules, barcode decoder and receipt OCR remain.
 
 ## Automated checks
 
-The final production build and complete Node suite passed **201 tests with 0 failures and 0 skipped**. The seven cases introduced in v0.4.6 continue to cover capture dialogs, resource cleanup, draft preservation and shared page headings. The retained stock-update case also checks one table, one row action, the card summary, internal mode switching and correct purchase/recount writes. Existing capture/navigation cases remain in the suite.
+The final production build and complete Node suite passed **207 tests with 0 failures and 0 skipped**. The seven cases introduced in v0.4.6 continue to cover capture dialogs, resource cleanup, draft preservation and shared page headings. The retained stock-update case also checks one table, one row action, the card summary, internal mode switching and correct purchase/recount writes. Existing capture/navigation cases remain in the suite.
 
 | Area | Checked behaviour |
 | --- | --- |
+| Planning tabs | Click and keyboard selection, one visible panel, separate completion status, retained form drafts, blocked premature preparation/shopping and saved-date reconfirmation |
 | Capture dialogs | Opening scanner/receipt keeps the current route and writes nothing; closing/reopening keeps edited receipt rows; lookup, photo and manual fallbacks remain |
 | Resource lifecycle | Close and Escape stop fake camera tracks and OCR workers; late recognition results cannot change retained text or product details |
 | Save and drafts | Reviewed receipts save atomically; unsent assistant questions remain; changed background preference fields, checkboxes, draft budget and range/output values survive refresh without being applied as saved preferences |

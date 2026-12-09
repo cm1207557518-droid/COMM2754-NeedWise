@@ -4064,24 +4064,56 @@ dialog.assistant-conversation-dialog[open] {
   margin: 0;
   list-style: none;
 }
-.mission-progress li {
+.mission-progress .mission-stage {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
   padding: 12px 14px;
+  border: 0;
   border-bottom: 3px solid var(--border);
+  border-radius: 9px 9px 0 0;
+  background: transparent;
   color: var(--muted);
+  text-align: left;
+  font-weight: 600;
 }
-.mission-progress li[aria-current="step"] {
+.mission-progress .mission-stage:hover {
+  background: var(--cream);
+}
+.mission-progress .mission-stage[aria-selected="true"] {
   background: var(--leaf);
   border-color: var(--green);
-  border-radius: 9px 9px 0 0;
   color: var(--green-dark);
 }
-.mission-progress li.done {
+.mission-progress .mission-stage.done {
   border-color: var(--green);
   color: var(--green-dark);
 }
 .mission-step-number {
-  margin-right: 8px;
+  flex: 0 0 auto;
   font-weight: 750;
+}
+.mission-tab-copy small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.mission-tab-panel {
+  min-width: 0;
+}
+.mission-tab-panel:focus-visible {
+  outline: 3px solid #aa671b;
+  outline-offset: 4px;
+}
+.mission-tab-panel > .panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .mission-progress-note {
   margin: 8px 0 0;
@@ -4095,7 +4127,7 @@ dialog.assistant-conversation-dialog[open] {
 .mission-setup-main {
   min-width: 0;
 }
-.mission-setup-card--idle .mission-setup-layout {
+.mission-setup-layout--idle {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.75fr);
   gap: 32px;
@@ -4210,11 +4242,10 @@ dialog.assistant-conversation-dialog[open] {
   padding-top: 24px;
   border-top: 1px solid var(--border);
 }
-.mission-setup-card > .mission-setup-layout > .mission-setup-main > .mission-date-panel {
-  margin: 0 0 28px;
-  padding: 0 0 26px;
+.mission-setup-main > .mission-date-panel {
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-bottom: 1px solid var(--border);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -4300,12 +4331,14 @@ dialog.assistant-conversation-dialog[open] {
 }
 @media (max-width: 650px) {
   .mission-progress {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 4px;
   }
-  .mission-progress li {
-    padding: 10px;
-    font-size: 14px;
+  .mission-progress .mission-stage {
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 8px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
   }
   .workspace-intro {
     gap: 20px;
@@ -4601,7 +4634,7 @@ dialog.capture-receipt-dialog {
   #pageNavigation .setup-page-nav > .secondary {
     margin-left: auto;
   }
-  .mission-setup-card--idle .mission-setup-layout {
+  .mission-setup-layout--idle {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }

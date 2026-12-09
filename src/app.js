@@ -253,6 +253,7 @@ function render(animatePage = false) {
   experience?.stop();
   content.innerHTML = renderPage(page, state, lookupId, calendarOptions) + renderCaptureDialogs(state, lookupId);
   assistant?.render();
+  mission?.render();
   lastRenderedDate = todayISO();
   formDirty = false;
   document.querySelectorAll("button[data-page]").forEach((button) => {

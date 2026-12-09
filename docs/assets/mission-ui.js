@@ -1,4 +1,4 @@
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.12";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.13";
 import {
   confirmMissionCheck,
   finishMission,
@@ -6,10 +6,56 @@ import {
   setMissionUnavailable,
   startMission,
   startMissionShopping,
-} from "./mission.js?v=0.4.12";
+} from "./mission.js?v=0.4.13";
 
 // The page prepares a draft. app.persist owns the revision-checked save.
 export function installMission(app) {
+  let selection = null;
+
+  function selectTab(value, focus = false) {
+    const tabs = [...document.querySelectorAll('.mission-progress [role="tab"]')];
+    const selected = tabs.find((tab) => tab.dataset.missionTab === value);
+    if (!selected) return;
+    const current = app.getState().mission;
+    selection = { id: current?.id, stage: current?.stage, value };
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+    }
+    document.querySelectorAll("[data-mission-panel]").forEach((panel) => {
+      panel.hidden = panel.dataset.missionPanel !== value;
+    });
+    if (focus) selected.focus({ preventScroll: true });
+  }
+
+  function render() {
+    const current = app.getState().mission;
+    if (selection && selection.id === current?.id && selection.stage === current?.stage) {
+      selectTab(selection.value);
+    } else {
+      const selected = document.querySelector('.mission-progress [aria-selected="true"]');
+      if (selected) selectTab(selected.dataset.missionTab);
+      else selection = null;
+    }
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const tab = event.target.closest('.mission-progress [role="tab"]');
+    if (!tab || tab.disabled) return;
+    const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
+    const index = tabs.indexOf(tab);
+    let next;
+    if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    selectTab(tabs[next].dataset.missionTab, true);
+  });
+
   function showTask() {
     const task = document.getElementById("workspaceTask");
     if (!task) return;
@@ -113,6 +159,12 @@ export function installMission(app) {
       showTask();
       return;
     }
+    if (data.missionTab) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      selectTab(data.missionTab, true);
+      return;
+    }
     if (!Object.keys(data).some((key) => key.startsWith("mission"))) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -121,9 +173,10 @@ export function installMission(app) {
       if (data.missionCheckStock) {
         app.openQuickStock(data.missionCheckStock);
       } else if ("missionChecks" in data) {
+        selectTab("checks");
         const title = document.getElementById("missionChecksTitle");
-        title.focus();
-        title.scrollIntoView({ block: "start" });
+        title?.focus();
+        title?.scrollIntoView?.({ block: "start" });
       } else if (data.missionEdit) {
         app.openTask(data.missionEdit);
       } else if (data.missionConfirm) {
@@ -141,5 +194,5 @@ export function installMission(app) {
     }
   });
 
-  return { showTask };
+  return { showTask, render };
 }

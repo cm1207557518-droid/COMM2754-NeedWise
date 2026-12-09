@@ -1,8 +1,8 @@
-import { assistantReply } from "./assistant.js?v=0.4.12";
-import { availableBudget, currentPlan } from "./household.js?v=0.4.12";
-import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.12";
-import { startMission } from "./mission.js?v=0.4.12";
-import { escapeHtml } from "./ui.js?v=0.4.12";
+import { assistantReply } from "./assistant.js?v=0.4.13";
+import { availableBudget, currentPlan } from "./household.js?v=0.4.13";
+import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.13";
+import { startMission } from "./mission.js?v=0.4.13";
+import { escapeHtml } from "./ui.js?v=0.4.13";
 
 const prompts = [
   ["Help me set up a shop", "Help me set up a shop"],
