@@ -1,5 +1,5 @@
-import { daysBetween, isISODate, predict, todayISO } from "./engine.js?v=0.4.13";
-import { catalogue, nextShoppingDate, taskList } from "./household.js?v=0.4.13";
+import { daysBetween, isISODate, predict, todayISO } from "./engine.js?v=0.4.14";
+import { catalogue, nextShoppingDate, taskList } from "./household.js?v=0.4.14";
 
 // A mission keeps one shopping trip together. Stock and spending still belong
 // to the existing ledger; the plan is a snapshot for a useful comparison later.
@@ -161,13 +161,18 @@ export function confirmMissionCheck(state, categoryId) {
   return mission;
 }
 
-export function prepareMission(state, asOf = todayISO()) {
-  const mission = requireMission(state, ["checking", "ready"]);
+export function previewMissionPlan(state, asOf = todayISO()) {
+  requireMission(state, ["checking", "ready"]);
   if (missionChecks(state, asOf).length)
     throw new Error(
       "Review the highlighted stock checks or explicitly keep their estimates first.",
     );
-  const plan = tripPlan(state, asOf);
+  return tripPlan(state, asOf);
+}
+
+export function prepareMission(state, asOf = todayISO()) {
+  const plan = previewMissionPlan(state, asOf);
+  const mission = state.mission;
   mission.plan = plan;
   mission.shoppingDate = nextShoppingDate(state, asOf);
   mission.unavailableCategoryIds = [];

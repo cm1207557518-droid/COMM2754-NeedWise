@@ -1,6 +1,14 @@
-# NeedWise v0.4.13 verification
+# NeedWise v0.4.14 verification
 
 Date: 9 December 2026
+
+## Current release scope
+
+v0.4.14 applies targeted review-report fixes: capture planning focus before controls are disabled and restore it after saving, show the confirmed shopping date read-only while shopping, reject stale date-form submissions, and preview the candidate list using the same calculation as confirmation. The three clickable tabs were already present in the v0.4.13 published assets and remain intact. The three new fixes passed source-and-diff semantic recheck; the tab finding was confirmed already resolved. Nine regression cases were added but not executed. This review-driven repair did not run tests, compilation or lint commands. Release assets are copied from source with the release import version; this packaging step is not a test result.
+
+## Previous release evidence
+
+The results below belong to v0.4.13 or older releases, not to the new v0.4.14 fixes.
 
 This release turns the planning tracker into three clickable, in-page tabs. Only the selected panel is visible, with the existing green highlight indicating selection and separate ticks indicating completed steps. Tabs support clicks, arrow keys, Home and End; switching does not save household data or destroy unsaved date, budget or note inputs. The date form is available in the first tab, all stock checks are grouped in the second, and the saved list, active purchases or completed result appear in the third. Opening the review tab cannot bypass unfinished checks. The complete Node suite passed **207 tests with 0 failures and 0 skipped**.
 

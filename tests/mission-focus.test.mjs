@@ -1,0 +1,103 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { IDBDatabase, IDBFactory } from "fake-indexeddb";
+import { todayISO } from "../src/engine.js";
+import { confirmMissionCheck, missionChecks, startMission } from "../src/mission.js";
+import { initialState } from "../src/storage.js";
+import { mount, rawState } from "./dom-helper.mjs";
+
+function checkingShop() {
+  const state = initialState();
+  state.setupCompleted = true;
+  state.prefs.nextShoppingDate = todayISO();
+  startMission(state);
+  return state;
+}
+
+function blurDisabledButtons(window) {
+  const prototype = window.HTMLButtonElement.prototype;
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, "disabled");
+  Object.defineProperty(prototype, "disabled", {
+    ...descriptor,
+    set(value) {
+      descriptor.set.call(this, value);
+      if (value && window.document.activeElement === this) this.blur();
+    },
+  });
+}
+
+test("accepting a keyboard-focused stock check restores focus to the selected tab", async (t) => {
+  const factory = new IDBFactory();
+  const state = checkingShop();
+  await rawState(factory, state);
+  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  const button = ui.get('#missionPanel-checks [data-mission-confirm]');
+  const categoryId = button.dataset.missionConfirm;
+  button.focus();
+  assert.equal(ui.document.activeElement, button);
+  button.click();
+  assert.equal(ui.document.activeElement, ui.document.body);
+  await ui.settled();
+  assert.equal(
+    ui.document.querySelector(`[data-mission-confirm="${categoryId}"]`),
+    null,
+  );
+  assert.equal(ui.document.activeElement, ui.get("#missionTab-checks"));
+  assert.equal(ui.get("#missionPanel-checks").hidden, false);
+});
+
+test("building a list moves keyboard focus to its newly selected review tab", async (t) => {
+  const factory = new IDBFactory();
+  const state = checkingShop();
+  for (const item of missionChecks(state)) confirmMissionCheck(state, item.categoryId);
+  await rawState(factory, state);
+  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  const button = ui.get('#missionPanel-checks [data-mission-action="prepare"]');
+  button.focus();
+  button.click();
+  assert.equal(ui.document.activeElement, ui.document.body);
+  await ui.settled();
+  assert.equal((await rawState(factory)).mission.stage, "ready");
+  assert.equal(ui.document.activeElement, ui.get("#missionTab-review"));
+  assert.equal(ui.get("#missionPanel-checks").hidden, true);
+  assert.equal(ui.get("#missionPanel-review").hidden, false);
+});
+
+test("saving an unchanged date form restores its stable submit control", async (t) => {
+  const factory = new IDBFactory();
+  await rawState(factory, checkingShop());
+  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  ui.get("#missionTab-date").click();
+  const button = ui.get('#weeklyPlanForm button[type="submit"]');
+  button.focus();
+  button.click();
+  assert.equal(ui.document.activeElement, ui.document.body);
+  await ui.settled();
+  const restored = ui.get('#weeklyPlanForm button[type="submit"]');
+  assert.notEqual(restored, button);
+  assert.equal(ui.document.activeElement, restored);
+  assert.equal(ui.get("#missionPanel-date").hidden, false);
+});
+
+test("a failed stock-check save returns focus only to a visible available control", async (t) => {
+  const factory = new IDBFactory();
+  const state = checkingShop();
+  await rawState(factory, state);
+  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  const transaction = IDBDatabase.prototype.transaction;
+  t.mock.method(IDBDatabase.prototype, "transaction", function (...args) {
+    const result = transaction.apply(this, args);
+    if (args[1] === "readwrite") queueMicrotask(() => result.abort());
+    return result;
+  });
+  const button = ui.get('#missionPanel-checks [data-mission-confirm]');
+  button.focus();
+  button.click();
+  assert.equal(ui.document.activeElement, ui.document.body);
+  await ui.settled();
+  assert.match(ui.status(), /Save failed/);
+  assert.equal(ui.document.activeElement, button);
+  assert.equal(button.disabled, false);
+  assert.equal(ui.get("#missionPanel-checks").hidden, false);
+  assert.deepEqual(await rawState(factory), state);
+});

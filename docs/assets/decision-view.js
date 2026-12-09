@@ -1,5 +1,5 @@
-import { money } from "./engine.js?v=0.4.13";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.13";
+import { money } from "./engine.js?v=0.4.14";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.14";
 
 export function renderTaskComparison(preview, unit = "units") {
   if (!preview) return "";

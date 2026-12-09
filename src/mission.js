@@ -161,13 +161,18 @@ export function confirmMissionCheck(state, categoryId) {
   return mission;
 }
 
-export function prepareMission(state, asOf = todayISO()) {
-  const mission = requireMission(state, ["checking", "ready"]);
+export function previewMissionPlan(state, asOf = todayISO()) {
+  requireMission(state, ["checking", "ready"]);
   if (missionChecks(state, asOf).length)
     throw new Error(
       "Review the highlighted stock checks or explicitly keep their estimates first.",
     );
-  const plan = tripPlan(state, asOf);
+  return tripPlan(state, asOf);
+}
+
+export function prepareMission(state, asOf = todayISO()) {
+  const plan = previewMissionPlan(state, asOf);
+  const mission = state.mission;
   mission.plan = plan;
   mission.shoppingDate = nextShoppingDate(state, asOf);
   mission.unavailableCategoryIds = [];

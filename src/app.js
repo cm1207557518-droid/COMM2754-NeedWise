@@ -306,6 +306,7 @@ async function persist(
   const expectedRevision = state.revision ?? 0;
   const replaceInvalidData = explicitReset && !storageReady;
   const drafts = explicitReset ? [] : workspaceDrafts(submittedForm);
+  const planningFocus = mission?.captureFocus();
   savePending = true;
   message = "Saving changes…";
   error = false;
@@ -322,6 +323,7 @@ async function persist(
       .forEach((dialog) => dialog.close());
     render();
     restoreWorkspaceDrafts(drafts);
+    mission?.restoreFocus(planningFocus);
     try {
       updateChannel?.postMessage({ revision: state.revision });
     } catch {
@@ -332,12 +334,14 @@ async function persist(
     savePending = false;
     if (saveError instanceof StorageConflictError) {
       markConflict();
+      mission?.restoreFocus(planningFocus);
       return false;
     }
     message =
       "Save failed. Your previous saved data is unchanged. Please try again; your form entries are still here.";
     error = true;
     showStatus();
+    mission?.restoreFocus(planningFocus);
     return false;
   }
 }

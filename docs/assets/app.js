@@ -1,8 +1,8 @@
-import { installExperience } from "./experience.js?v=0.4.13";
-import { installAssistant } from "./assistant-ui.js?v=0.4.13";
-import { installMission } from "./mission-ui.js?v=0.4.13";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.13";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.13";
+import { installExperience } from "./experience.js?v=0.4.14";
+import { installAssistant } from "./assistant-ui.js?v=0.4.14";
+import { installMission } from "./mission-ui.js?v=0.4.14";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.14";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.14";
 import {
   catalogue,
   currentPlan,
@@ -10,13 +10,13 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.4.13";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.13";
-import { sameBarcode } from "./lookup-view.js?v=0.4.13";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.13";
-import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.13";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.13";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.13";
+} from "./household.js?v=0.4.14";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.14";
+import { sameBarcode } from "./lookup-view.js?v=0.4.14";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.14";
+import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.14";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.14";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.14";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -306,6 +306,7 @@ async function persist(
   const expectedRevision = state.revision ?? 0;
   const replaceInvalidData = explicitReset && !storageReady;
   const drafts = explicitReset ? [] : workspaceDrafts(submittedForm);
+  const planningFocus = mission?.captureFocus();
   savePending = true;
   message = "Saving changes…";
   error = false;
@@ -322,6 +323,7 @@ async function persist(
       .forEach((dialog) => dialog.close());
     render();
     restoreWorkspaceDrafts(drafts);
+    mission?.restoreFocus(planningFocus);
     try {
       updateChannel?.postMessage({ revision: state.revision });
     } catch {
@@ -332,12 +334,14 @@ async function persist(
     savePending = false;
     if (saveError instanceof StorageConflictError) {
       markConflict();
+      mission?.restoreFocus(planningFocus);
       return false;
     }
     message =
       "Save failed. Your previous saved data is unchanged. Please try again; your form entries are still here.";
     error = true;
     showStatus();
+    mission?.restoreFocus(planningFocus);
     return false;
   }
 }

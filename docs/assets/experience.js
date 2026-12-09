@@ -1,23 +1,23 @@
-import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.13";
-import { catalogue, recordStock, taskList } from "./household.js?v=0.4.13";
+import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.14";
+import { catalogue, recordStock, taskList } from "./household.js?v=0.4.14";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
   renderQuickStockSummary,
-} from "./quick-entry.js?v=0.4.13";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.13";
+} from "./quick-entry.js?v=0.4.14";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.14";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.13";
+} from "./decision-view.js?v=0.4.14";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.13";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.13";
+} from "./capture.js?v=0.4.14";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.14";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {
@@ -380,6 +380,10 @@ export function installExperience(app) {
       return;
     }
     if (id === "weeklyPlanForm") {
+      if (app.getState().mission?.stage === "shopping")
+        throw new Error(
+          "This shop has already started. Its confirmed date and list cannot be changed here. Finish this shop before planning another date or budget.",
+        );
       const date = text(data, "nextShoppingDate");
       const budget = Math.round(number(data, "budget") * 100);
       if (

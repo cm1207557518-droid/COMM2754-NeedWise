@@ -40,6 +40,48 @@ export function installMission(app) {
     }
   }
 
+  function captureFocus() {
+    const focused = document.activeElement;
+    if (!(focused instanceof Element) || !focused.closest(".mission-setup-page"))
+      return null;
+    const identity = [
+      "missionConfirm", "missionAction", "missionEdit", "missionCheckStock",
+      "missionAvailable", "missionUnavailable", "missionChecks", "missionTab",
+      "edit", "go", "openCapture",
+    ].find((key) => key in focused.dataset);
+    return {
+      id: focused.id,
+      panel: focused.closest("[data-mission-panel]")?.dataset.missionPanel,
+      form: focused.form?.id,
+      name: focused.getAttribute("name"),
+      type: focused.type,
+      identity,
+      value: identity ? focused.dataset[identity] : undefined,
+    };
+  }
+
+  function restoreFocus(saved) {
+    if (!saved) return;
+    const root = document.querySelector(".mission-setup-page");
+    if (!root) return;
+    const target = saved.id
+      ? document.getElementById(saved.id)
+      : [...root.querySelectorAll("button, input, select, textarea")].find((control) => {
+        if (control.closest("[data-mission-panel]")?.dataset.missionPanel !== saved.panel)
+          return false;
+        if (saved.identity) return control.dataset[saved.identity] === saved.value;
+        if (!saved.form || control.form?.id !== saved.form) return false;
+        return saved.name ? control.getAttribute("name") === saved.name :
+          saved.type === "submit" && control.type === "submit";
+      });
+    const available = (control) => control && root.contains(control) &&
+      !control.disabled && control.getAttribute("aria-disabled") !== "true" &&
+      !control.closest("[hidden], [inert], details:not([open])");
+    const selected = root.querySelector('.mission-progress [aria-selected="true"]');
+    const next = available(target) ? target : available(selected) ? selected : null;
+    next?.focus({ preventScroll: true });
+  }
+
   document.addEventListener("keydown", (event) => {
     if (!(event.target instanceof Element)) return;
     const tab = event.target.closest('.mission-progress [role="tab"]');
@@ -194,5 +236,5 @@ export function installMission(app) {
     }
   });
 
-  return { showTask, render };
+  return { showTask, render, captureFocus, restoreFocus };
 }

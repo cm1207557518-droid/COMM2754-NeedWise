@@ -5,7 +5,7 @@ import {
   nextShoppingDate,
   taskList,
 } from "./household.js";
-import { missionChecks, missionSummary } from "./mission.js";
+import { missionChecks, missionSummary, previewMissionPlan } from "./mission.js";
 import { weeklyDecisions } from "./planning.js";
 import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js";
 
@@ -142,6 +142,31 @@ function startForm(state, completed = false) {
 }
 
 function datePanel(state, summary) {
+  if (summary.stage === "shopping") {
+    return /* HTML */ `<section
+      class="panel mission-start-panel mission-date-panel"
+      aria-labelledby="missionDateTitle"
+    >
+      <h2 id="missionDateTitle">Shopping date for this shop</h2>
+      <p class="muted">This shop has already started. Its confirmed date and list are saved for this visit.</p>
+      <dl class="mission-setup-facts">
+        <div>
+          <dt>Confirmed shopping date</dt>
+          <dd>${escapeHtml(shopDateLabel(summary.mission.shoppingDate))}</dd>
+        </div>
+        <div>
+          <dt>Remaining household budget</dt>
+          <dd>${money(availableBudget(state))}</dd>
+        </div>
+      </dl>
+      <p class="field-hint">To use a different date or budget, finish this shop and plan the next one. Recorded purchases and this shop's confirmed list stay unchanged.</p>
+      <div class="actions">
+        <button class="primary" type="button" data-mission-tab="review">
+          Continue this shop
+        </button>
+      </div>
+    </section>`;
+  }
   return /* HTML */ `<section
     class="panel mission-start-panel mission-date-panel"
     aria-labelledby="missionDateTitle"
@@ -291,9 +316,35 @@ function previewItems(summary) {
   </ul>`;
 }
 
-function readyPanel(summary) {
+function reviewPreview(state, summary) {
+  if (!summary.planChanged || summary.checks.length) {
+    return { items: summary.items, error: "" };
+  }
+  try {
+    return { items: previewMissionPlan(state), error: "" };
+  } catch (cause) {
+    return {
+      items: [],
+      error: cause instanceof Error
+        ? cause.message
+        : "The updated list could not be prepared. Review your shopping plan.",
+    };
+  }
+}
+
+function reviewPreviewMarkup(preview, changed) {
+  if (preview.error) {
+    return `<p class="warning-text" role="alert">${escapeHtml(preview.error)} The updated list has not been confirmed.</p>`;
+  }
+  return `${changed ? '<p class="field-hint">Updated list to confirm</p>' : ""}${previewItems(preview)}${changed
+    ? `<p class="field-hint"><strong>Updated list total: ${money(preview.items.reduce((sum, item) => sum + item.cost, 0))}</strong></p>`
+    : ""}`;
+}
+
+function readyPanel(state, summary) {
   const needsChecks = summary.checks.length > 0;
   const changed = summary.planChanged;
+  const preview = reviewPreview(state, summary);
   return /* HTML */ `<section class="panel mission-next-step">
     <span class="pill ${changed || needsChecks ? "warn" : ""}"
       >${changed || needsChecks ? "Review needed" : "Your list is ready"}</span
@@ -310,10 +361,12 @@ function readyPanel(summary) {
           ? "A date, quantity or product changed since you prepared this list. Review and save an updated list first."
           : "Review the products and quantities, then start recording the purchases you actually make."}
     </p>
-    ${previewItems(summary)}
+    ${reviewPreviewMarkup(preview, changed && !needsChecks)}
     <div class="actions">
       ${needsChecks
         ? '<button class="primary" type="button" data-mission-checks>Finish stock checks</button>'
+        : preview.error
+          ? '<button class="primary" type="button" data-go="inventory">Review household stock</button>'
         : changed
           ? '<button class="primary" type="button" data-mission-action="prepare">Confirm the updated list</button>'
           : summary.items.length
@@ -685,7 +738,7 @@ function reviewPanel(state, summary) {
       </button>
     </section>`;
   }
-  if (summary.stage === "ready") return readyPanel(summary);
+  if (summary.stage === "ready") return readyPanel(state, summary);
   if (summary.stage === "shopping") return shoppingPanel(summary, true, state);
   return completedPanel(summary);
 }
@@ -865,6 +918,7 @@ export function renderMissionShopping(state) {
   if (summary.stage === "completed") return completedPanel(summary);
   if (summary.stage === "ready") {
     const needsReview = summary.planChanged || summary.checks.length > 0;
+    const preview = reviewPreview(state, summary);
     return /* HTML */ `<section class="panel mission-next-step">
       <span class="pill ${needsReview ? "warn" : ""}"
         >${needsReview ? "Review needed" : "Saved for this visit"}</span
@@ -881,9 +935,12 @@ export function renderMissionShopping(state) {
             ? "Review the products below, then confirm the updated list."
             : "Check the products and quantities below. Start shopping when you are ready to record actual purchases."}
       </p>
+      ${reviewPreviewMarkup(preview, summary.planChanged && !summary.checks.length)}
       <div class="actions">
         ${summary.checks.length
           ? '<button class="primary" type="button" data-go="shop-setup">Finish stock checks</button>'
+          : preview.error
+            ? '<button class="primary" type="button" data-go="inventory">Review household stock</button>'
           : summary.planChanged
             ? '<button class="primary" type="button" data-mission-action="prepare">Confirm the updated list</button>'
             : summary.items.length

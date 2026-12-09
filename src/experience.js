@@ -380,6 +380,10 @@ export function installExperience(app) {
       return;
     }
     if (id === "weeklyPlanForm") {
+      if (app.getState().mission?.stage === "shopping")
+        throw new Error(
+          "This shop has already started. Its confirmed date and list cannot be changed here. Finish this shop before planning another date or budget.",
+        );
       const date = text(data, "nextShoppingDate");
       const budget = Math.round(number(data, "budget") * 100);
       if (
