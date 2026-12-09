@@ -1,4 +1,4 @@
-import { products } from "./data.js?v=0.4.20";
+import { products } from "./data.js?v=0.4.21";
 import {
   addDays,
   choices,
@@ -8,7 +8,7 @@ import {
   optimise,
   predict,
   todayISO,
-} from "./engine.js?v=0.4.20";
+} from "./engine.js?v=0.4.21";
 function uniqueId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -27,6 +27,19 @@ export function catalogue(state) {
     available.set(product.id, product);
   return [...available.values()].filter((product) =>
     state.categories.some((category) => category.id === product.category),
+  );
+}
+// Real, user-confirmed data replaces demo choices category by category. A
+// blocked snapshot must never cause an automatic fallback to teaching prices.
+export function recommendationCatalogue(state) {
+  const allProducts = catalogue(state);
+  const realCategories = new Set(
+    allProducts.filter((product) => product.priceType === "snapshot")
+      .map((product) => product.category),
+  );
+  return allProducts.filter(
+    (product) => !realCategories.has(product.category) ||
+      product.priceType === "snapshot",
   );
 }
 function taskId(state, categoryId) {
@@ -152,7 +165,7 @@ export function currentPlan(state, asOf = todayISO()) {
   }
   const automatic = optimise(
     state.categories.filter((category) => !fixed.has(category.id)),
-    allProducts,
+    recommendationCatalogue(state),
     { ...state.prefs, budget: remaining },
     asOf,
   );

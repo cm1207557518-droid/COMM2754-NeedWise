@@ -1,23 +1,23 @@
-import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.20";
-import { catalogue, recordStock, taskList } from "./household.js?v=0.4.20";
+import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.21";
+import { catalogue, recordStock, taskList } from "./household.js?v=0.4.21";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
   renderQuickStockSummary,
-} from "./quick-entry.js?v=0.4.20";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.20";
+} from "./quick-entry.js?v=0.4.21";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.21";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.20";
+} from "./decision-view.js?v=0.4.21";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.20";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.20";
+} from "./capture.js?v=0.4.21";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.21";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {
@@ -111,7 +111,7 @@ export function installExperience(app) {
     }
   }
 
-  function openTask(id, action = "edit") {
+  function openTask(id, action = "edit", proposed = null) {
     const state = app.getState();
     const task = taskList(state).find((item) => item.id === id);
     if (!task) return;
@@ -129,9 +129,9 @@ export function installExperience(app) {
     app.setFormValues("taskForm", {
       taskId: id,
       taskAction: action,
-      productId: task.productId,
-      count: task.count,
-      date: task.date,
+      productId: proposed?.productId ?? task.productId,
+      count: proposed?.count ?? task.count,
+      date: proposed?.date ?? task.date,
     });
     get("taskEditFields").hidden = action !== "edit";
     get("taskEditFields").disabled = action !== "edit";

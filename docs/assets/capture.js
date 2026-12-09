@@ -1,4 +1,4 @@
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.20";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.21";
 
 let receiptLibrary = null;
 let receiptSession = null;
@@ -457,6 +457,7 @@ export function parseRoutineSentence(text, referenceDate = todayISO()) {
   const dates = scenarioDates(sentence, referenceDate);
   return {
     label: travel ? "Travel / away" : guests ? "Visitors" : "Routine change",
+    scenarioType: travel && multiplier === 0 ? "away" : guests && !travel ? "visitors" : "custom",
     ...dates,
     multiplier,
     reason:

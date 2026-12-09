@@ -1,13 +1,13 @@
-import { renderInventory } from "./inventory-view.js?v=0.4.20";
-import { renderPreferences } from "./preferences-view.js?v=0.4.20";
-import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.20";
-import { renderLookup } from "./lookup-view.js?v=0.4.20";
-import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.20";
-export { renderLookupResult } from "./lookup-view.js?v=0.4.20";
-import { renderMissionHome, renderMissionSetup } from "./mission-view.js?v=0.4.20";
-import { missionSummary } from "./mission.js?v=0.4.20";
-import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.20";
-import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.20";
+import { renderInventory } from "./inventory-view.js?v=0.4.21";
+import { renderPreferences } from "./preferences-view.js?v=0.4.21";
+import { renderShopping, taskDialog } from "./shopping-view.js?v=0.4.21";
+import { renderLookup } from "./lookup-view.js?v=0.4.21";
+import { renderConsumptionCalendar } from "./calendar-view.js?v=0.4.21";
+export { renderLookupResult } from "./lookup-view.js?v=0.4.21";
+import { renderMissionHome, renderMissionSetup } from "./mission-view.js?v=0.4.21";
+import { missionSummary } from "./mission.js?v=0.4.21";
+import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js?v=0.4.21";
+import { renderAssistantSupport } from "./assistant-ui.js?v=0.4.21";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
   dashboard: "Shopping assistant",

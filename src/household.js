@@ -29,6 +29,19 @@ export function catalogue(state) {
     state.categories.some((category) => category.id === product.category),
   );
 }
+// Real, user-confirmed data replaces demo choices category by category. A
+// blocked snapshot must never cause an automatic fallback to teaching prices.
+export function recommendationCatalogue(state) {
+  const allProducts = catalogue(state);
+  const realCategories = new Set(
+    allProducts.filter((product) => product.priceType === "snapshot")
+      .map((product) => product.category),
+  );
+  return allProducts.filter(
+    (product) => !realCategories.has(product.category) ||
+      product.priceType === "snapshot",
+  );
+}
 function taskId(state, categoryId) {
   const cycle = (state.tasks ?? []).filter(
     (task) => task.categoryId === categoryId && task.status === "completed",
@@ -152,7 +165,7 @@ export function currentPlan(state, asOf = todayISO()) {
   }
   const automatic = optimise(
     state.categories.filter((category) => !fixed.has(category.id)),
-    allProducts,
+    recommendationCatalogue(state),
     { ...state.prefs, budget: remaining },
     asOf,
   );

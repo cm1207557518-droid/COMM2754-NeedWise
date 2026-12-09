@@ -157,7 +157,7 @@ for (const formType of ['stock record', 'shopping task', 'local product', 'routi
       draft.fill(field, expected, form);
     } else if (formType === 'local product') {
       form = '#productForm'; field = 'productName'; expected = 'Draft product';
-      for (const [name, value] of Object.entries({ barcode: 'stale-product', productName: expected, category: 'toothpaste', pack: 100, price: '1.20', source: 'My receipt' })) draft.fill(name, value, form);
+      for (const [name, value] of Object.entries({ barcode: 'stale-product', productName: expected, category: 'toothpaste', pack: 100, price: '1.20', source: 'My receipt', detailsConfirmed: true })) draft.fill(name, value, form);
     } else {
       form = '#adjustmentForm'; field = 'label'; expected = 'Draft visitors';
       draft.fill(field, expected, form);

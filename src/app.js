@@ -3,6 +3,10 @@ import { installAssistant } from "./assistant-ui.js";
 import { installMission } from "./mission-ui.js";
 import { installInventory } from "./inventory-ui.js";
 import { installPreferences } from "./preferences-ui.js";
+import { installProductLookup } from "./lookup-ui.js";
+import { installScenarios, syncScenarioType } from "./scenarios-ui.js";
+import { readScenario } from "./scenarios.js";
+import { renderScenarioDialog } from "./calendar-view.js";
 import { buildTaskCalendar } from "./calendar.js";
 import { addDays, todayISO, money, totals } from "./engine.js";
 import {
@@ -16,7 +20,7 @@ import {
 import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js";
 import { sameBarcode } from "./lookup-view.js";
 import { initialState, load, save, StorageConflictError } from "./storage.js";
-import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js";
+import { pageLabels, renderPage, renderPageNavigation } from "./views.js";
 import { renderCaptureDialogs } from "./lookup-view.js";
 import { readPreferenceSelections } from "./preference-options.js";
 let state = initialState();
@@ -35,6 +39,7 @@ let assistant = null;
 let mission = null;
 let inventory = null;
 let preferences = null;
+let productLookup = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
 let captureSession = 0;
@@ -123,6 +128,7 @@ function restoreWorkspaceDrafts(drafts) {
     if (draft.id === "weeklyPlanForm") experience.updateWeeklyPreview();
     if (draft.id !== "assistantForm") formDirty = true;
   }
+  preferences?.updateImpact();
 }
 function updatePreferenceSummary(picker) {
   const selected = [...picker.querySelectorAll("input:checked")].map((input) => input.value);
@@ -175,7 +181,7 @@ function showStatus() {
   });
   getElement("content").setAttribute("aria-busy", String(savePending));
   const dataForms =
-    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #setupForm, #quickStockForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm, #assistantSetupForm, #missionForm, #weeklyPlanForm";
+    "#inventoryForm, #settingsForm, #recordForm, #taskForm, #productForm, #adjustmentForm, #scenarioForm, #setupForm, #quickStockForm, #receiptReviewForm, #receiptTextForm, #routineSentenceForm, #assistantForm, #assistantBudgetForm, #assistantSetupForm, #missionForm, #weeklyPlanForm";
   document.querySelectorAll("button").forEach((button) => {
     const closesDialog = button.hasAttribute("data-close") || button.hasAttribute("data-close-capture");
     const changesData =
@@ -193,6 +199,10 @@ function showStatus() {
         "rejectTask",
         "restoreTask",
         "removeAdjustment",
+        "addScenario",
+        "editScenario",
+        "useScan",
+        "queryPublic",
         "quickStock",
         "setupHousehold",
         "undoPlan",
@@ -259,9 +269,10 @@ function render(animatePage = false) {
   getElement("pageNavigation").innerHTML = renderPageNavigation(page, state);
   const content = getElement("content");
   stopScanner();
+  productLookup?.stop();
   captureSession++;
   experience?.stop();
-  content.innerHTML = renderPage(page, state, lookupId, calendarOptions) + renderCaptureDialogs(state, lookupId);
+  content.innerHTML = renderPage(page, state, lookupId, calendarOptions) + renderCaptureDialogs(state, lookupId) + (page === "calendar" ? "" : renderScenarioDialog(calendarOptions.date));
   assistant?.render();
   mission?.render();
   preferences?.render();
@@ -448,20 +459,7 @@ function calendar() {
 }
 function showLookup(id) {
   lookupId = id.trim();
-  getElement("lookupResult").innerHTML = renderLookupResult(lookupId, state);
-  const field = document.querySelector('#lookupForm input[name="barcode"]');
-  if (field) field.value = lookupId;
-  const productBarcode = document.querySelector(
-    '#productForm [name="barcode"]',
-  );
-  if (productBarcode) productBarcode.value = lookupId;
-  if (
-    !catalogue(state).some(
-      (product) =>
-        sameBarcode(product.barcode, lookupId) || product.id === lookupId,
-    )
-  )
-    getElement("manualProduct").open = true;
+  productLookup.showLookup(lookupId);
 }
 function showError(text) {
   message = text;
@@ -497,6 +495,7 @@ function setFormValues(formId, values) {
     const field = form.elements.namedItem(name);
     if (field) field.value = String(value ?? "");
   }
+  syncScenarioType(form);
 }
 function editEssential(id) {
   if (page !== "inventory") go("inventory");
@@ -602,10 +601,24 @@ mission = installMission({
   },
 });
 inventory = installInventory({ canNavigate: () => !savePending });
-preferences = installPreferences({ canNavigate: () => !savePending });
+preferences = installPreferences({ canNavigate: () => !savePending, getState: () => state });
+productLookup = installProductLookup({
+  getState: () => state,
+  canQuery: () => storageReady && !savePending && !conflictPending,
+  markDirty: () => { formDirty = true; },
+  notify: showError,
+  closeScanner: () => closeCapture(getElement("barcodeDialog")),
+  openTask: (id, action, proposed) => experience.openTask(id, action, proposed),
+});
+installScenarios({
+  getState: () => state, getDate: () => calendarOptions.date,
+  canSave: () => storageReady && !savePending && !conflictPending,
+  persist, openDialog,
+});
 
 function stopCapture(id) {
   if (id === "barcodeDialog") {
+    productLookup?.stop();
     captureSession++;
     stopScanner();
     const video = getElement("scannerVideo");
@@ -753,22 +766,12 @@ document.addEventListener("submit", (event) => {
       return;
     }
     if (id === "adjustmentForm") {
-      if (
-        !text("start") ||
-        text("start") > text("end") ||
-        !validNumber(number("multiplier"), 0, 5)
-      )
-        throw new Error(
-          "Choose a valid date range and a multiplier between 0 and 5.",
-        );
+      const scenario = readScenario(Object.fromEntries(data));
       next.prefs.adjustments = [
         ...(next.prefs.adjustments || []),
         {
-          id: "routine-" + Date.now().toString(36),
-          start: text("start"),
-          end: text("end"),
-          multiplier: number("multiplier"),
-          label: text("label"),
+          ...scenario,
+          id: "routine-" + crypto.randomUUID(),
         },
       ];
       void persist(
@@ -780,6 +783,7 @@ document.addEventListener("submit", (event) => {
       return;
     }
     if (id === "productForm") {
+      if (!data.has("detailsConfirmed")) throw new Error("Check the essential, unit, pack amount, GBP price and label before saving.");
       if (
         !next.categories.some((category) => category.id === text("category")) ||
         !validNumber(number("pack"), 0.01, 100000) ||
@@ -788,14 +792,16 @@ document.addEventListener("submit", (event) => {
         throw new Error("Check the essential, pack amount and price.");
       if (
         catalogue(next).some((product) =>
-          sameBarcode(product.barcode, text("barcode")),
+          product.id !== text("productId") && sameBarcode(product.barcode, text("barcode")),
         )
       )
         throw new Error(
           "This barcode already has a local product. Look it up to review its details.",
         );
+      const existing = next.customProducts.find((item) => item.id === text("productId"));
+      if (text("productId") && !existing) throw new Error("This local product changed. Look it up again before editing.");
       const product = {
-        id: "local-" + Date.now().toString(36),
+        id: existing?.id || "local-" + crypto.randomUUID(),
         category: text("category"),
         name: text("productName"),
         pack: number("pack"),
@@ -811,12 +817,17 @@ document.addEventListener("submit", (event) => {
         priceDate: todayISO(),
         priceType: "snapshot",
       };
-      next.customProducts.push(product);
+      if (existing) next.customProducts[next.customProducts.indexOf(existing)] = product;
+      else next.customProducts.push(product);
       lookupId = product.barcode;
       void persist(
         next,
-        "Local product saved. Your recommendations now include it.",
-      );
+        "Local product saved. Checked local prices now drive this essential's suggestions.",
+      ).then((saved) => {
+        if (!saved) return;
+        openCapture("barcode");
+        showLookup(product.barcode);
+      });
       return;
     }
     const budget = Math.round(number("budget") * 100);

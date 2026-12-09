@@ -9,6 +9,44 @@ import {
 import { catalogue, taskList } from "./household.js";
 import { escapeHtml, formatNumber } from "./ui.js";
 import { taskActions, taskDialog } from "./shopping-view.js";
+import {
+  renderScenarioFields,
+  scenarioMultiplier,
+  scenariosOn,
+  scenarioType,
+} from "./scenarios.js";
+
+const scenarioLabels = { visitors: "Visitors", away: "Away", custom: "Custom" };
+
+function scenarioTag(item) {
+  const type = scenarioType(item);
+  return /* HTML */ `<span class="scenario-tag scenario-${type}" data-scenario-type="${type}"
+    title="${escapeHtml(item.label)}"><span class="scenario-swatch" aria-hidden="true"></span>${scenarioLabels[type]}</span>`;
+}
+
+function calendarScenarioTags(items) {
+  if (!items.length) return "";
+  if (items.length === 1) return scenarioTag(items[0]);
+  const types = [...new Set(items.map(scenarioType))];
+  return /* HTML */ `<span class="calendar-scenario-summary"
+    title="${escapeHtml(items.map((item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`).join("; "))}">
+    ${types.map((type) => `<span class="scenario-swatch scenario-${type}" aria-hidden="true"></span>`).join("")}
+    <span>${items.length} scenarios</span></span>`;
+}
+
+export function renderScenarioDialog(date) {
+  return /* HTML */ `<dialog id="scenarioDialog" aria-labelledby="scenarioTitle">
+    <form id="scenarioForm" novalidate>
+      <h2 id="scenarioTitle">Add a scenario</h2>
+      <div id="scenarioFields" class="formgrid">${renderScenarioFields({ start: date, end: date, scenarioType: "visitors" })}</div>
+      <p class="field-hint">Away pauses use. Visitors starts at 4 times normal use and can be edited. Start and end dates are included; overlapping scenarios multiply.</p>
+      <p id="scenarioError" class="notice" role="alert" hidden></p>
+      <div class="actions"><button class="primary" type="submit">Save scenario</button>
+        <button class="secondary" type="button" data-close>Cancel</button></div>
+    </form>
+  </dialog>`;
+}
+
 // Future purchases remain a scenario until the user confirms they happened.
 function calendarAmount(category, state, date, includePlan, tasks, products) {
   const today = todayISO();
@@ -64,6 +102,8 @@ export function renderConsumptionCalendar(state, options) {
     (task) => task.date === selected && task.status !== "cancelled",
   );
   const forecast = category ? predict(category, state.prefs) : null;
+  const selectedScenarios = scenariosOn(state.prefs, selected);
+  const selectedUse = category ? estimateDemand(category, state.prefs, 1, selected) : null;
   const selectedAmount =
     category && selected >= today
       ? calendarAmount(
@@ -140,13 +180,13 @@ export function renderConsumptionCalendar(state, options) {
             type="checkbox"
             ${options.includePlan ? "checked" : ""}
           /><span>Show planned refills</span></label
-        ><button class="secondary" data-go="settings">
-          Add travel / visitors
+        ><button class="secondary" data-add-scenario>
+          Add scenario
         </button>
       </div>
       <p class="field-hint">
-        ■ Recorded · ! Refill soon · 0 Empty · + Planned. Future amounts are
-        estimates in ${escapeHtml(category?.unit || "stock units")}.
+        Small labels show scenarios, recorded stock, low stock, empty stock and planned refills.
+        Future amounts are estimates in ${escapeHtml(category?.unit || "stock units")}.
       </p>
       <div class="consumption-grid ${options.view === "day" ? "day-view" : ""}">
         ${options.view === "day"
@@ -172,9 +212,13 @@ export function renderConsumptionCalendar(state, options) {
               : null;
           const dayTasks = tasks.filter(
             (task) =>
+              options.includePlan &&
+              task.categoryId === category?.id &&
+              !task.issue &&
               task.date === date &&
               ["planned", "postponed"].includes(task.status),
           );
+          const dayScenarios = scenariosOn(state.prefs, date);
           const low =
             amount !== null &&
             forecast &&
@@ -183,53 +227,28 @@ export function renderConsumptionCalendar(state, options) {
                 category?.safetyStock || 0,
                 forecast.rate * state.prefs.lead,
               );
-          const fill =
-            amount === null || !category
-              ? 0
-              : Math.min(
-                  100,
-                  (amount /
-                    Math.max(
-                      1,
-                      category.stock,
-                      estimateDemand(
-                        category,
-                        state.prefs,
-                        state.prefs.horizon,
-                      ),
-                    )) *
-                    100,
-                );
-          const mark = dayTasks.length
-            ? "+"
-            : category?.stockDate === date
-              ? "■"
-              : amount === 0
-                ? "0"
-                : low
-                  ? "!"
-                  : "";
+          const statuses = [];
+          if (category?.stockDate === date) statuses.push(["recorded", "Recorded"]);
+          if (amount === 0) statuses.push(["empty", "Empty"]);
+          else if (low) statuses.push(["low", "Low stock"]);
+          if (dayTasks.length) statuses.push(["planned", `${dayTasks.length} ${dayTasks.length === 1 ? "refill" : "refills"}`]);
+          const description = [date];
+          if (amount !== null) description.push(`estimated ${formatNumber(amount)} ${category.unit}`);
+          description.push(...statuses.map(([, label]) => label));
+          if (dayScenarios.length) {
+            description.push(`${dayScenarios.length} ${dayScenarios.length === 1 ? "scenario" : "scenarios"}`);
+            description.push(...dayScenarios.map((item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`));
+          }
           return /* HTML */ `<button
             class="calendar-day ${date.slice(0, 7) !== options.month
               ? "outside-month"
-              : ""} ${amount === 0
-              ? "predicted-empty"
-              : low
-                ? "refill-window"
-                : ""} ${dayTasks.length ? "planned-refill" : ""}"
+              : ""}"
             data-calendar-date="${date}"
             aria-pressed="${date === selected}"
-            aria-label="${date}${amount === null
-              ? ""
-              : ", estimated " +
-                formatNumber(amount) +
-                " " +
-                category?.unit}${dayTasks.length
-              ? ", " + dayTasks.length + " purchases"
-              : ""}"
+            aria-label="${escapeHtml(description.join(", "))}"
           >
             <span class="calendar-day-label"
-              >${Number(date.slice(-2))}<span>${mark}</span></span
+              >${Number(date.slice(-2))}</span
             ><span class="calendar-quantity"
               ><span class="calendar-full-amount"
                 >${amount === null
@@ -245,12 +264,10 @@ export function renderConsumptionCalendar(state, options) {
                       maximumFractionDigits: 1,
                     }).format(amount)}</span
               ></span
-            ><span class="track"
-              ><span class="fill" style="width:${fill}%"></span></span
-            ><span class="calendar-count"
-              >${dayTasks.length
-                ? dayTasks.length + " to buy"
-                : date === today
+            ><span class="calendar-tags">${calendarScenarioTags(dayScenarios)}
+              ${statuses.map(([status, label]) => `<span class="calendar-status-tag calendar-status-${status}">${label}</span>`).join("")}
+            </span><span class="calendar-count"
+              >${date === today
                   ? "Today"
                   : ""}</span
             >
@@ -263,8 +280,18 @@ export function renderConsumptionCalendar(state, options) {
         <div class="eyebrow">${selected}</div>
         <h2>${escapeHtml(category?.name || "Add an essential")}</h2>
         ${category && forecast
-          ? `<div class="selected-stock">${selectedAmount === null ? "Past records only" : formatNumber(selectedAmount) + " " + escapeHtml(category.unit)}</div><p class="muted">${selectedAmount === null ? "See the event history for factual changes on this date." : options.includePlan ? "Forecast with planned refills; purchases still need confirmation." : "Forecast from recorded stock, without planned refills."}</p><dl class="product-facts"><div><dt>Last recorded snapshot</dt><dd>${formatNumber(category.stock)} ${escapeHtml(category.unit)} · ${category.stockDate || today} · ${category.stockMethod === "estimated" ? "Approximate" : "Measured / recorded"}</dd></div><div><dt>Estimated depletion without refills</dt><dd>${forecast.depletionDate || "No depletion predicted"}</dd></div><div><dt>Expected use / day · week · month</dt><dd>${formatNumber(forecast.dailyDemand)} · ${formatNumber(forecast.weeklyDemand)} · ${formatNumber(forecast.monthlyDemand)} ${escapeHtml(category.unit)}</dd></div><div><dt>7 / 30 day purchase gap</dt><dd>${formatNumber(forecast.weekNeed)} / ${formatNumber(forecast.monthNeed)} ${escapeHtml(category.unit)} (includes safety stock)</dd></div><div><dt>Data confidence</dt><dd>${forecast.confidence}</dd></div></dl><button class="secondary" data-edit="${escapeHtml(category.id)}">Check actual stock</button>`
+          ? `<div class="selected-stock">${selectedAmount === null ? "Past records only" : formatNumber(selectedAmount) + " " + escapeHtml(category.unit)}</div><p class="muted">${selectedAmount === null ? "See the event history for factual changes on this date." : options.includePlan ? "Forecast with planned refills; purchases still need confirmation." : "Forecast from recorded stock, without planned refills."}</p><dl class="product-facts"><div><dt>Expected use on ${selected}</dt><dd>${formatNumber(selectedUse)} ${escapeHtml(category.unit)}</dd></div><div><dt>Last recorded snapshot</dt><dd>${formatNumber(category.stock)} ${escapeHtml(category.unit)} · ${category.stockDate || today} · ${category.stockMethod === "estimated" ? "Approximate" : "Measured / recorded"}</dd></div><div><dt>Estimated depletion without refills</dt><dd>${forecast.depletionDate || "No depletion predicted"}</dd></div><div><dt>Expected use / day · week · month</dt><dd>${formatNumber(forecast.dailyDemand)} · ${formatNumber(forecast.weeklyDemand)} · ${formatNumber(forecast.monthlyDemand)} ${escapeHtml(category.unit)}</dd></div><div><dt>7 / 30 day purchase gap</dt><dd>${formatNumber(forecast.weekNeed)} / ${formatNumber(forecast.monthNeed)} ${escapeHtml(category.unit)} (includes safety stock)</dd></div><div><dt>Data confidence</dt><dd>${forecast.confidence}</dd></div></dl><button class="secondary" data-edit="${escapeHtml(category.id)}">Check actual stock</button>`
           : "<p>Add an essential in My inventory to start forecasting.</p>"}
+        <div class="calendar-scenario-details">
+          <h3>Scenarios on this date</h3>
+          ${selectedScenarios.length ? `<p class="field-hint">Combined consumption multiplier: ${formatNumber(scenarioMultiplier(state.prefs, selected))} times normal use.</p>` : '<p class="muted">No scenario changes on this date.</p>'}
+          <div class="scenario-detail-list">${selectedScenarios.map((item) => /* HTML */ `<article class="scenario-detail">
+            <div>${scenarioTag(item)}<strong>${escapeHtml(item.label)}</strong>
+              <small>${escapeHtml(item.start)} to ${escapeHtml(item.end)} · ${scenarioType(item) === "away" ? 0 : item.multiplier ?? 4} times normal use</small></div>
+            <button class="secondary" type="button" data-edit-scenario="${escapeHtml(item.id)}">Edit scenario</button>
+          </article>`).join("")}</div>
+          <button class="secondary" type="button" data-add-scenario>Add scenario</button>
+        </div>
       </section>
       <section class="panel">
         <h2>On this day</h2>
@@ -324,5 +351,5 @@ export function renderConsumptionCalendar(state, options) {
         </button>
       </div>
     </section>
-    ${taskDialog()}`;
+    ${taskDialog()}${renderScenarioDialog(selected)}`;
 }

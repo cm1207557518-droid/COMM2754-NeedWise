@@ -1,19 +1,20 @@
-import { renderMissionShopping } from "./mission-view.js?v=0.4.20";
-import { candidateDetails, money, totals } from "./engine.js?v=0.4.20";
+import { renderMissionShopping } from "./mission-view.js?v=0.4.21";
+import { candidateDetails, money, totals } from "./engine.js?v=0.4.21";
 import {
   availableBudget,
   catalogue,
+  recommendationCatalogue,
   currentPlan,
   taskList,
-} from "./household.js?v=0.4.20";
-import { unitPrice } from "./format.js?v=0.4.20";
+} from "./household.js?v=0.4.21";
+import { unitPrice } from "./format.js?v=0.4.21";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   metricCard,
   modeOptions,
-} from "./ui.js?v=0.4.20";
+} from "./ui.js?v=0.4.21";
 export function taskActions(task) {
   if (task.status === "completed") return '<span class="pill">Purchased</span>';
   if (task.status === "cancelled")
@@ -134,7 +135,7 @@ export function renderShopping(state) {
           );
           const details = candidateDetails(
             item.forecast,
-            allProducts,
+            recommendationCatalogue(state),
             state.prefs,
           );
           const choice = item.choice;
@@ -171,7 +172,7 @@ export function renderShopping(state) {
               <summary>Compare candidates & scoring</summary>
               <p class="field-hint">
                 Metric contributions use your normalised weights. Coverage,
-                urgency and the selected mode determine the final basket.
+                urgency and the selected mode determine the final basket. Checked local prices replace demo candidates for the same essential.
                 Product scores are not safety ratings.
               </p>
               <label

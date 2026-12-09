@@ -3,6 +3,7 @@ import { candidateDetails, money, totals } from "./engine.js";
 import {
   availableBudget,
   catalogue,
+  recommendationCatalogue,
   currentPlan,
   taskList,
 } from "./household.js";
@@ -134,7 +135,7 @@ export function renderShopping(state) {
           );
           const details = candidateDetails(
             item.forecast,
-            allProducts,
+            recommendationCatalogue(state),
             state.prefs,
           );
           const choice = item.choice;
@@ -171,7 +172,7 @@ export function renderShopping(state) {
               <summary>Compare candidates & scoring</summary>
               <p class="field-hint">
                 Metric contributions use your normalised weights. Coverage,
-                urgency and the selected mode determine the final basket.
+                urgency and the selected mode determine the final basket. Checked local prices replace demo candidates for the same essential.
                 Product scores are not safety ratings.
               </p>
               <label

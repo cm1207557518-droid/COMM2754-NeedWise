@@ -183,7 +183,7 @@ function assertState(value) {
     return invalid();
   if (
     prefs.mode !== undefined &&
-    !["lowest-cost", "preference-first", "minimal-waste"].includes(
+    !["lowest-cost", "preference-first", "minimal-waste", "balanced"].includes(
       String(prefs.mode),
     )
   )
@@ -196,6 +196,8 @@ function assertState(value) {
           isRecord(item) &&
           typeof item.id === "string" &&
           typeof item.label === "string" &&
+          (item.scenarioType === undefined || ["visitors", "away", "custom"].includes(item.scenarioType)) &&
+          (item.scenarioType !== "away" || item.multiplier === 0) &&
           validDate(item.start) &&
           validDate(item.end) &&
           String(item.start) <= String(item.end) &&

@@ -111,7 +111,7 @@ export function installExperience(app) {
     }
   }
 
-  function openTask(id, action = "edit") {
+  function openTask(id, action = "edit", proposed = null) {
     const state = app.getState();
     const task = taskList(state).find((item) => item.id === id);
     if (!task) return;
@@ -129,9 +129,9 @@ export function installExperience(app) {
     app.setFormValues("taskForm", {
       taskId: id,
       taskAction: action,
-      productId: task.productId,
-      count: task.count,
-      date: task.date,
+      productId: proposed?.productId ?? task.productId,
+      count: proposed?.count ?? task.count,
+      date: proposed?.date ?? task.date,
     });
     get("taskEditFields").hidden = action !== "edit";
     get("taskEditFields").disabled = action !== "edit";

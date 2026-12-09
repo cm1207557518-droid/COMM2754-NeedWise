@@ -239,7 +239,8 @@ export function predict(c, p, asOf = todayISO()) {
             : "In stock",
   };
 }
-const clean = (value) => value.trim().toLocaleLowerCase("en-GB");
+const clean = (value) =>
+  typeof value === "string" ? value.trim().toLocaleLowerCase("en-GB") : "";
 export function productCheck(product, p) {
   const conflicts = [];
   const unknowns = [];
@@ -255,13 +256,13 @@ export function productCheck(product, p) {
   if (p.fragranceFree) {
     if (product.fragrance === "yes")
       conflicts.push("Conflicts with the fragrance-free requirement.");
-    else if (product.fragrance === "unknown")
+    else if (product.fragrance !== "no")
       unknowns.push("Fragrance attribute is unknown.");
     else matches.push("Marked fragrance-free in this catalogue.");
   }
   const excludedBrands = (p.excludedBrands ?? []).map(clean).filter(Boolean);
   if (excludedBrands.length) {
-    if (!product.brand?.trim())
+    if (!clean(product.brand))
       unknowns.push("Brand is unknown; brand exclusions cannot be checked.");
     else if (excludedBrands.includes(clean(product.brand)))
       conflicts.push(`Excluded brand: ${product.brand}.`);
@@ -271,13 +272,20 @@ export function productCheck(product, p) {
     .map(clean)
     .filter(Boolean);
   if (excludedIngredients.length) {
-    const known = product.ingredientsKnown ?? product.ingredients.length > 0;
+    const validList =
+      Array.isArray(product.ingredients) &&
+      product.ingredients.every((value) => typeof value === "string");
+    const ingredients = validList ? product.ingredients : [];
+    const known =
+      validList &&
+      (product.ingredientsKnown === true ||
+        (product.ingredientsKnown == null && ingredients.length > 0));
     if (!known)
       unknowns.push(
         "Ingredient data is unknown; exclusions cannot be checked.",
       );
     else {
-      const listed = product.ingredients.map(clean);
+      const listed = ingredients.map(clean);
       const found = excludedIngredients.filter((ingredient) =>
         listed.some((value) => value.includes(ingredient)),
       );
@@ -333,7 +341,7 @@ function choiceMetrics(f, product, count, maxUnit, p) {
   const fragranceFit =
     product.fragrance === "no"
       ? 1
-      : product.fragrance === "unknown"
+      : product.fragrance !== "yes"
         ? 0.25
         : 0.5;
   const metrics = {
@@ -349,7 +357,7 @@ function choiceMetrics(f, product, count, maxUnit, p) {
     price: weights.price * metrics.price,
     need: weights.need * metrics.need,
     preference: weights.preference * metrics.preference,
-    eco: weights.eco * metrics.eco,
+    eco: p.ecoPackaging ? weights.eco * metrics.eco : 0,
   };
   const quality =
     contributions.price +
@@ -369,6 +377,7 @@ function objective(f, cost, coverage, metrics, quality, p) {
       metrics.preference * 0.8 +
       metrics.eco * (p.ecoPackaging ? 0.2 : 0) +
       quality * 0.0001;
+  if (mode === "balanced") secondary = quality;
   // Stock coverage and urgency dominate the mode's tie-break. The score is reproducible.
   return urgency * (coverage * 1000000 + secondary);
 }
@@ -421,46 +430,93 @@ export function choices(f, products, p) {
   }
   return options;
 }
-export function candidateDetails(f, products, p) {
-  const candidates = products.filter(
-    (product) => product.category === f.category.id,
-  );
-  const eligible = candidates.filter(
+// Describe an exact task quantity using the same forecast and catalogue scale
+// as the optimiser. Quality remains a percentage; objectiveScore ranks modes.
+export function choiceDetails(f, product, count, products, p) {
+  const check = productCheck(product, p);
+  const eligible = products.filter(
+    (item) => item.category === f.category.id,
+  ).filter(
     (product) => productCheck(product, p).status === "Match",
   );
   const maxUnit = Math.max(
     0.0001,
     ...eligible.map((product) => product.price / product.pack),
   );
+  const validQuantity = Number.isInteger(count) && count >= 0 && count <= 100;
+  const validProduct =
+    Number.isFinite(product.pack) && product.pack > 0 &&
+    Number.isSafeInteger(product.price) && product.price > 0;
+  const quantity = validQuantity ? count : 0;
+  const cost = validProduct ? quantity * product.price : 0;
+  const coverage = f.need > 0 && validProduct
+    ? Math.min(1, quantity * product.pack / f.need)
+    : f.need === 0 ? 1 : 0;
+  const detail = validProduct
+    ? choiceMetrics(f, product, quantity, maxUnit, p)
+    : {
+        extra: 0,
+        metrics: { price: 0, need: 0, preference: 0, eco: 0 },
+        contributions: { price: 0, need: 0, preference: 0, eco: 0 },
+        quality: 0,
+      };
+  return {
+    product,
+    check,
+    count: quantity,
+    cost,
+    coverage,
+    extra: detail.extra,
+    unitPrice: validProduct ? product.price / product.pack : null,
+    metrics: detail.metrics,
+    contributions: detail.contributions,
+    quality: detail.quality,
+    score: check.status === "Match"
+      ? Math.round(detail.quality * 10000) / 100 : 0,
+    objectiveScore: check.status === "Match" && quantity > 0 && f.need > 0
+      ? objective(f, cost, coverage, detail.metrics, detail.quality, p) : 0,
+    affordable: validProduct && validQuantity && quantity > 0 && cost <= p.budget,
+  };
+}
+export function candidateDetails(f, products, p) {
+  const candidates = products.filter(
+    (product) => product.category === f.category.id,
+  );
+  const best = new Map();
+  for (const option of choices(f, products, p)) {
+    if (!option.product) continue;
+    const old = best.get(option.product.id);
+    if (!old || option.score > old.score + 1e-9 ||
+        (Math.abs(option.score - old.score) <= 1e-9 && option.cost < old.cost))
+      best.set(option.product.id, option);
+  }
   return candidates
     .map((product) => {
-      const check = productCheck(product, p);
-      const count = Math.max(
-        1,
-        Math.min(100, Math.ceil(f.need / Math.max(0.0001, product.pack))),
-      );
-      const detail = choiceMetrics(f, product, count, maxUnit, p);
+      const referenceCount = f.need > 0 && Number.isFinite(product.pack) && product.pack > 0
+        ? Math.max(1, Math.min(100, Math.ceil(f.need / product.pack))) : 0;
+      const count = best.get(product.id)?.count ?? referenceCount;
+      const detail = choiceDetails(f, product, count, products, p);
       return {
-        product,
-        check,
-        metrics: detail.metrics,
-        contributions: detail.contributions,
-        score:
-          check.status === "Match"
-            ? Math.round(detail.quality * 10000) / 100
-            : 0,
+        ...detail,
+        recommended: best.has(product.id),
         reason:
-          check.status !== "Match"
-            ? check.reasons.join(" ")
-            : `Reference option: ${count} pack${count === 1 ? "" : "s"}, ${money(count * product.price)}, ${Number(detail.extra.toFixed(2))} ${f.category.unit} extra. ${product.eco === "unknown" || !product.eco ? "Packaging evidence unknown; eco score is zero." : "Packaging attribute is a labelled catalogue field."}`,
+          detail.check.status !== "Match"
+            ? detail.check.reasons.join(" ")
+            : f.need === 0
+              ? "Current stock covers the planning period and safety stock. No purchase is needed."
+              : !detail.affordable
+                ? "No pack fits the remaining budget after other shopping items."
+                : `Reference option: ${count} pack${count === 1 ? "" : "s"}, ${money(detail.cost)}, ${Number(detail.extra.toFixed(2))} ${f.category.unit} extra. ${p.mode ?? "minimal-waste"} mode. ${!p.ecoPackaging ? "Packaging preference is off; eco contribution is zero." : product.eco !== "yes" ? "No positive packaging evidence; eco contribution is zero." : "Packaging attribute is a labelled catalogue field."}`,
       };
     })
     .sort(
       (a, b) =>
         Number(b.check.status === "Match") -
           Number(a.check.status === "Match") ||
+        Number(b.recommended) - Number(a.recommended) ||
+        b.objectiveScore - a.objectiveScore ||
+        a.cost - b.cost ||
         b.score - a.score ||
-        a.product.price - b.product.price ||
         a.product.id.localeCompare(b.product.id),
     );
 }

@@ -1,8 +1,16 @@
-# NeedWise v0.4.20 verification
+# NeedWise v0.4.21 verification
 
 Date: 9 December 2026
 
 ## Current release scope
+
+v0.4.21 新增小标签日历情境、日历内新增和编辑、主动公开商品草稿、扫码与当前清单比较、真实目录优先，以及自定义权重排序。保留三个偏好 Tab、原三种优化目标、硬排除、预算、库存和购物确认流程。公开资料没有价格，也不自动证明成分完整性；只有核对并保存才进入本地商品目录。
+
+串行构建通过；完整 Node 回归 **262/262 通过、0 失败、0 跳过**。新增及修改的单测报告登记 **28 项通过**，针对性执行含受影响旧用例 **46/46 通过**。覆盖情境端点与重叠、旧类型兼容、标签开关、焦点、GTIN、固定无凭据 API、资料缺失和错误、取消迟到响应、权重生效、包装开关、真实目录优先、冻结购物价格、扫码替换预览及购买无副作用。旧用例增加标签核对声明和最终显式模式选择，未删除原预算或状态断言。
+
+CSS 全部解析成功；36 个发布 JavaScript 模块按构建版本转换后与源码逐一一致，静态入口指向 0.4.21。未采集代码覆盖率，不声称覆盖率达标。以上为 Node/JSDOM/fake-indexeddb 与样式语法验证；未执行真实浏览器视觉、实体摄像头或手机扫码验收。公开 API 只读探测验证了实际 JSON 与 CORS，运行期网络不可用时保留手工补录。
+
+## Previous release scope
 
 v0.4.20 merges five preference tabs into three: Household & shopping, Product choices, and Routine changes. The first tab combines household/budget and shopping rhythm; the second combines brand/ingredient filters and recommendation weights. Both show related groups together instead of requiring another tab click. Routine forms remain independent. All 18 preference field names, default values, enabled fields and validation rules are retained; the existing tab controller reveals invalid controls in their new parent panel. Five illustrations now serve as small group-header accents rather than large side columns. Desktop groups sit side by side, narrow layouts stack, and the previous viewport-filling flex rules are removed.
 

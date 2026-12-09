@@ -1,7 +1,9 @@
-import { renderRoutineShortcut } from "./capture-view.js?v=0.4.20";
-import { todayISO } from "./engine.js?v=0.4.20";
-import { preferenceOptions } from "./preference-options.js?v=0.4.20";
-import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.20";
+import { renderRoutineShortcut } from "./capture-view.js?v=0.4.21";
+import { todayISO } from "./engine.js?v=0.4.21";
+import { preferenceOptions } from "./preference-options.js?v=0.4.21";
+import { renderScenarioFields, scenarioType } from "./scenarios.js?v=0.4.21";
+import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.21";
+import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.21";
 
 function preferenceGroup(topic, title, content) {
   return /* HTML */ `<section class="preference-group" aria-labelledby="preference-group-${topic}">
@@ -96,17 +98,12 @@ export function renderPreferences(state) {
         <input id="${name}" name="${name}" type="range" min="0" max="100" step="1" value="${value}" />
       </label>`).join("")}
     </div>
-    <p class="field-hint">Higher values give more priority. Urgent essentials still come first.</p>`);
+    <p id="weightModeHint" class="field-hint">Editing a slider uses Custom weights. Firm filters, budget and stock coverage still come first. Packaging weight needs the packaging option switched on.</p>`);
   const routines = preferenceGroup("routines", "Travel & visitors", /* HTML */ `
     ${renderRoutineShortcut()}
     <p id="routineDraft" class="notice" role="status" hidden></p>
     <form id="adjustmentForm" class="formgrid">
-      ${field("Scenario name", "label", "",
-        'type="text" maxlength="60" placeholder="Holiday / guests" required')}
-      ${field("Start date", "start", todayISO(), 'type="date" required')}
-      ${field("End date", "end", todayISO(), 'type="date" required')}
-      ${field("Consumption multiplier", "multiplier", 0,
-        'type="number" min="0" max="5" step="0.1" required')}
+      ${renderScenarioFields({ start: todayISO(), end: todayISO(), scenarioType: "custom", multiplier: 1 })}
       <button class="primary" type="submit">Add scenario</button>
     </form>
     <p class="field-hint">0 pauses use; 1 is normal; 1.5 is 50% more. Overlapping changes multiply.</p>
@@ -114,7 +111,8 @@ export function renderPreferences(state) {
       <summary>Saved changes <span class="pill">${(prefs.adjustments || []).length}</span></summary>
       <div class="scenario-list">
         ${(prefs.adjustments || []).map((item) => /* HTML */ `<div class="line">
-          <div><strong>${escapeHtml(item.label)}</strong><small>${item.start} – ${item.end} · ×${item.multiplier}</small></div>
+          <div><strong>${escapeHtml(item.label)}</strong><small>${item.start} – ${item.end} · ${scenarioType(item)} · ×${item.multiplier}</small></div>
+          <button class="secondary" data-edit-scenario="${escapeHtml(item.id)}">Edit</button>
           <button class="secondary" data-remove-adjustment="${escapeHtml(item.id)}">Remove</button>
         </div>`).join("")}
       </div>
@@ -136,6 +134,7 @@ export function renderPreferences(state) {
         <div class="preference-groups">${products}${weights}</div>
       </section>
       <div class="preference-save" id="preferenceSave">
+        <div id="preferenceImpact" class="preference-impact" aria-live="polite">${renderPreferenceImpact(state)}</div>
         <button class="primary" type="submit">Save preferences</button>
       </div>
     </form>

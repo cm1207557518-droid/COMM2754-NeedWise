@@ -220,7 +220,6 @@ test("negative inventory cannot be created by recording more usage than the reco
 test("household preferences, exclusions, four weights and all optimisation modes persist", async (t) => {
   const ui = await mount(t, new IDBFactory(), "#settings");
   for (const mode of ["lowest-cost", "preference-first", "minimal-waste"]) {
-    ui.fill("mode", mode, "#settingsForm");
     ui.fill("householdSize", 2, "#settingsForm");
     ui.fill("shoppingDay", 5, "#settingsForm");
     ui.fill("shoppingFrequency", 14, "#settingsForm");
@@ -236,6 +235,7 @@ test("household preferences, exclusions, four weights and all optimisation modes
       "ecoWeight",
     ])
       ui.fill(weight, 0, "#settingsForm");
+    ui.fill("mode", mode, "#settingsForm");
     ui.submit("#settingsForm");
     await ui.settled();
     const saved = await rawState(ui.factory);
@@ -385,6 +385,7 @@ test("unknown scanned text can become a reviewed local product without treating 
     fragrance: "unknown",
     eco: "unknown",
     source: "Checked local shop",
+    detailsConfirmed: true,
   };
   for (const [name, value] of Object.entries(fields))
     ui.fill(name, value, "#productForm");
