@@ -7,6 +7,7 @@ import { installProductLookup } from "./lookup-ui.js";
 import { installScenarios, syncScenarioType } from "./scenarios-ui.js";
 import { readScenario } from "./scenarios.js";
 import { renderScenarioDialog } from "./calendar-view.js";
+import { installCalendarDetails } from "./calendar-ui.js";
 import { buildTaskCalendar } from "./calendar.js";
 import { addDays, todayISO, money, totals } from "./engine.js";
 import {
@@ -40,6 +41,7 @@ let mission = null;
 let inventory = null;
 let preferences = null;
 let productLookup = null;
+let calendarDetails = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
 let captureSession = 0;
@@ -137,7 +139,7 @@ function updatePreferenceSummary(picker) {
 }
 function hasOpenEditor() {
   return (
-    Boolean(document.querySelector("dialog[open]")) ||
+    Boolean(document.querySelector("dialog[open]:not(#calendarDateDialog)")) ||
     formDirty ||
     workspaceDrafts().length > 0 ||
     Boolean(experience?.hasDraft()) ||
@@ -286,6 +288,7 @@ function render(animatePage = false) {
   });
   showStatus();
   inventory?.render();
+  calendarDetails?.render();
   const reduceMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -602,6 +605,10 @@ mission = installMission({
 });
 inventory = installInventory({ canNavigate: () => !savePending });
 preferences = installPreferences({ canNavigate: () => !savePending, getState: () => state });
+calendarDetails = installCalendarDetails({
+  getPage: () => page, getOptions: () => calendarOptions,
+  canInteract: () => !savePending, render,
+});
 productLookup = installProductLookup({
   getState: () => state,
   canQuery: () => storageReady && !savePending && !conflictPending,
@@ -960,9 +967,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (button.hasAttribute("data-calendar-date")) {
-    calendarOptions.date = button.dataset.calendarDate;
-    calendarOptions.month = calendarOptions.date.slice(0, 7);
-    render();
+    calendarDetails.open(button);
     return;
   }
   if (button.hasAttribute("data-calendar-view")) {

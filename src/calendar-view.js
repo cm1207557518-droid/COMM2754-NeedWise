@@ -245,6 +245,8 @@ export function renderConsumptionCalendar(state, options) {
               : ""}"
             data-calendar-date="${date}"
             aria-pressed="${date === selected}"
+            aria-haspopup="dialog"
+            aria-controls="calendarDateDialog"
             aria-label="${escapeHtml(description.join(", "))}"
           >
             <span class="calendar-day-label"
@@ -275,14 +277,22 @@ export function renderConsumptionCalendar(state, options) {
         }).join("")}
       </div>
     </section>
-    <div class="grid2">
-      <section class="panel">
-        <div class="eyebrow">${selected}</div>
-        <h2>${escapeHtml(category?.name || "Add an essential")}</h2>
+    <dialog id="calendarDateDialog" class="calendar-date-dialog" aria-labelledby="calendarDateTitle" aria-describedby="calendarDateLabel">
+      <header class="dialog-header">
+        <div><div id="calendarDateLabel" class="eyebrow">${selected}</div>
+          <h2 id="calendarDateTitle">${escapeHtml(category?.name || "Add an essential")}</h2></div>
+        <button class="dialog-close" type="button" data-close-calendar aria-label="Close date details"><span aria-hidden="true">&times;</span></button>
+      </header>
+      <div class="segmented calendar-detail-tabs" role="tablist" aria-label="Date details">
+        ${[["stock", "Stock"], ["scenarios", "Scenarios"], ["purchases", "Purchases"]].map(([id, label]) => /* HTML */ `<button type="button" id="calendarTab-${id}" role="tab" data-calendar-tab="${id}" aria-selected="${id === "stock"}" aria-controls="calendarPanel-${id}" tabindex="${id === "stock" ? 0 : -1}">${label}</button>`).join("")}
+      </div>
+      <div class="calendar-date-body">
+      <section id="calendarPanel-stock" role="tabpanel" aria-labelledby="calendarTab-stock" tabindex="0">
         ${category && forecast
           ? `<div class="selected-stock">${selectedAmount === null ? "Past records only" : formatNumber(selectedAmount) + " " + escapeHtml(category.unit)}</div><p class="muted">${selectedAmount === null ? "See the event history for factual changes on this date." : options.includePlan ? "Forecast with planned refills; purchases still need confirmation." : "Forecast from recorded stock, without planned refills."}</p><dl class="product-facts"><div><dt>Expected use on ${selected}</dt><dd>${formatNumber(selectedUse)} ${escapeHtml(category.unit)}</dd></div><div><dt>Last recorded snapshot</dt><dd>${formatNumber(category.stock)} ${escapeHtml(category.unit)} · ${category.stockDate || today} · ${category.stockMethod === "estimated" ? "Approximate" : "Measured / recorded"}</dd></div><div><dt>Estimated depletion without refills</dt><dd>${forecast.depletionDate || "No depletion predicted"}</dd></div><div><dt>Expected use / day · week · month</dt><dd>${formatNumber(forecast.dailyDemand)} · ${formatNumber(forecast.weeklyDemand)} · ${formatNumber(forecast.monthlyDemand)} ${escapeHtml(category.unit)}</dd></div><div><dt>7 / 30 day purchase gap</dt><dd>${formatNumber(forecast.weekNeed)} / ${formatNumber(forecast.monthNeed)} ${escapeHtml(category.unit)} (includes safety stock)</dd></div><div><dt>Data confidence</dt><dd>${forecast.confidence}</dd></div></dl><button class="secondary" data-edit="${escapeHtml(category.id)}">Check actual stock</button>`
           : "<p>Add an essential in My inventory to start forecasting.</p>"}
-        <div class="calendar-scenario-details">
+      </section>
+      <section id="calendarPanel-scenarios" role="tabpanel" aria-labelledby="calendarTab-scenarios" tabindex="0" hidden>
           <h3>Scenarios on this date</h3>
           ${selectedScenarios.length ? `<p class="field-hint">Combined consumption multiplier: ${formatNumber(scenarioMultiplier(state.prefs, selected))} times normal use.</p>` : '<p class="muted">No scenario changes on this date.</p>'}
           <div class="scenario-detail-list">${selectedScenarios.map((item) => /* HTML */ `<article class="scenario-detail">
@@ -291,9 +301,8 @@ export function renderConsumptionCalendar(state, options) {
             <button class="secondary" type="button" data-edit-scenario="${escapeHtml(item.id)}">Edit scenario</button>
           </article>`).join("")}</div>
           <button class="secondary" type="button" data-add-scenario>Add scenario</button>
-        </div>
       </section>
-      <section class="panel">
+      <section id="calendarPanel-purchases" role="tabpanel" aria-labelledby="calendarTab-purchases" tabindex="0" hidden>
         <h2>On this day</h2>
         ${dateTasks
           .map(
@@ -326,14 +335,15 @@ export function renderConsumptionCalendar(state, options) {
               </article>`,
           )
           .join("") ||
-        '<p class="muted">No purchases scheduled for this date. Open the shopping plan to review suggestions.</p>'}<button
+        '<p class="muted">No purchases scheduled for this date.</p>'}<button
           class="secondary"
           data-go="shopping"
         >
           Review full plan
         </button>
       </section>
-    </div>
+      </div>
+    </dialog>
     <section class="panel">
       <h2>Upcoming & overdue</h2>
       ${tasks

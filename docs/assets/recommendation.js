@@ -3,14 +3,14 @@ import {
   choiceDetails,
   isISODate,
   todayISO,
-} from "./engine.js?v=0.4.21";
+} from "./engine.js?v=0.4.22";
 import {
   availableBudget,
   catalogue,
   currentPlan,
   recommendationCatalogue,
   taskList,
-} from "./household.js?v=0.4.21";
+} from "./household.js?v=0.4.22";
 
 function dataSource(product) {
   return {

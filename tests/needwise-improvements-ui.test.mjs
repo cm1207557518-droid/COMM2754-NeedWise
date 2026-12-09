@@ -24,6 +24,8 @@ test("calendar scenario saves and edits in place and restores a stable keyboard 
   const saved = await rawState(factory);
   assert.equal(saved.prefs.adjustments[0].scenarioType, "visitors");
   assert.ok(ui.document.activeElement.hasAttribute("data-add-scenario"));
+  ui.get(`.calendar-day[data-calendar-date="${todayISO()}"]`).click();
+  ui.get('[data-calendar-tab="scenarios"]').click();
   ui.get("[data-edit-scenario]").click();
   ui.fill("scenarioType", "away", "#scenarioForm");
   assert.equal(ui.get('#scenarioForm [name="multiplier"]').value, "0");

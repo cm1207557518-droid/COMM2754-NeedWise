@@ -1,14 +1,15 @@
-import { installExperience } from "./experience.js?v=0.4.21";
-import { installAssistant } from "./assistant-ui.js?v=0.4.21";
-import { installMission } from "./mission-ui.js?v=0.4.21";
-import { installInventory } from "./inventory-ui.js?v=0.4.21";
-import { installPreferences } from "./preferences-ui.js?v=0.4.21";
-import { installProductLookup } from "./lookup-ui.js?v=0.4.21";
-import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.21";
-import { readScenario } from "./scenarios.js?v=0.4.21";
-import { renderScenarioDialog } from "./calendar-view.js?v=0.4.21";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.21";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.21";
+import { installExperience } from "./experience.js?v=0.4.22";
+import { installAssistant } from "./assistant-ui.js?v=0.4.22";
+import { installMission } from "./mission-ui.js?v=0.4.22";
+import { installInventory } from "./inventory-ui.js?v=0.4.22";
+import { installPreferences } from "./preferences-ui.js?v=0.4.22";
+import { installProductLookup } from "./lookup-ui.js?v=0.4.22";
+import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.22";
+import { readScenario } from "./scenarios.js?v=0.4.22";
+import { renderScenarioDialog } from "./calendar-view.js?v=0.4.22";
+import { installCalendarDetails } from "./calendar-ui.js?v=0.4.22";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.22";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.22";
 import {
   catalogue,
   currentPlan,
@@ -16,13 +17,13 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.4.21";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.21";
-import { sameBarcode } from "./lookup-view.js?v=0.4.21";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.21";
-import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.21";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.21";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.21";
+} from "./household.js?v=0.4.22";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.22";
+import { sameBarcode } from "./lookup-view.js?v=0.4.22";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.22";
+import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.22";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.22";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.22";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -40,6 +41,7 @@ let mission = null;
 let inventory = null;
 let preferences = null;
 let productLookup = null;
+let calendarDetails = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
 let captureSession = 0;
@@ -137,7 +139,7 @@ function updatePreferenceSummary(picker) {
 }
 function hasOpenEditor() {
   return (
-    Boolean(document.querySelector("dialog[open]")) ||
+    Boolean(document.querySelector("dialog[open]:not(#calendarDateDialog)")) ||
     formDirty ||
     workspaceDrafts().length > 0 ||
     Boolean(experience?.hasDraft()) ||
@@ -286,6 +288,7 @@ function render(animatePage = false) {
   });
   showStatus();
   inventory?.render();
+  calendarDetails?.render();
   const reduceMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -602,6 +605,10 @@ mission = installMission({
 });
 inventory = installInventory({ canNavigate: () => !savePending });
 preferences = installPreferences({ canNavigate: () => !savePending, getState: () => state });
+calendarDetails = installCalendarDetails({
+  getPage: () => page, getOptions: () => calendarOptions,
+  canInteract: () => !savePending, render,
+});
 productLookup = installProductLookup({
   getState: () => state,
   canQuery: () => storageReady && !savePending && !conflictPending,
@@ -960,9 +967,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (button.hasAttribute("data-calendar-date")) {
-    calendarOptions.date = button.dataset.calendarDate;
-    calendarOptions.month = calendarOptions.date.slice(0, 7);
-    render();
+    calendarDetails.open(button);
     return;
   }
   if (button.hasAttribute("data-calendar-view")) {

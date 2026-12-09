@@ -1,13 +1,13 @@
-import { addDays, money, todayISO } from "./engine.js?v=0.4.21";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.22";
 import {
   availableBudget,
   catalogue,
   nextShoppingDate,
   taskList,
-} from "./household.js?v=0.4.21";
-import { missionChecks, missionSummary, previewMissionPlan } from "./mission.js?v=0.4.21";
-import { weeklyDecisions } from "./planning.js?v=0.4.21";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.21";
+} from "./household.js?v=0.4.22";
+import { missionChecks, missionSummary, previewMissionPlan } from "./mission.js?v=0.4.22";
+import { weeklyDecisions } from "./planning.js?v=0.4.22";
+import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.22";
 
 // All three planning steps happen on the Plan this shop page. Recording
 // purchases and seeing the result belong to the separate Review & shop page.

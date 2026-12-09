@@ -2866,6 +2866,87 @@ dialog {
 .calendar-task .actions button {
   font-size: 13px;
 }
+/* Date details stay over the calendar, using the shared dialog visual language. */
+dialog.calendar-date-dialog {
+  width: calc(100% - 32px);
+  max-width: 720px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--paper);
+}
+dialog.calendar-date-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.calendar-date-dialog > .dialog-header {
+  flex-shrink: 0;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.calendar-date-dialog .eyebrow {
+  margin-bottom: 8px;
+}
+.calendar-detail-tabs {
+  flex-shrink: 0;
+  margin: 16px 24px 0;
+}
+.calendar-detail-tabs button {
+  flex: 1;
+}
+.calendar-detail-tabs [aria-selected="true"] {
+  background: var(--green);
+  color: white;
+}
+.calendar-date-body {
+  min-height: 0;
+  padding: 18px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.calendar-date-body [role="tabpanel"][hidden] {
+  display: none;
+}
+.calendar-date-body .selected-stock {
+  margin-top: 0;
+  font-size: 36px;
+}
+.calendar-date-body .product-facts {
+  margin: 18px 0;
+  font-size: 13px;
+}
+.calendar-date-body .product-facts > div {
+  padding: 10px 0;
+}
+.calendar-date-dialog > .dialog-status {
+  flex-shrink: 0;
+  margin: 12px 24px 0;
+}
+html:has(.calendar-date-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+@media (max-width: 560px) {
+  .calendar-date-dialog > .dialog-header {
+    padding: 18px 16px 14px;
+  }
+  .calendar-detail-tabs {
+    margin: 14px 16px 0;
+  }
+  .calendar-detail-tabs button {
+    padding: 9px 5px;
+  }
+  .calendar-date-body {
+    padding: 16px;
+  }
+  .calendar-date-body .product-facts > div {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .calendar-date-body .product-facts dd {
+    max-width: 55%;
+    overflow-wrap: anywhere;
+  }
+}
 @media (max-width: 1120px) {
   .calendar-day {
     min-height: 90px;

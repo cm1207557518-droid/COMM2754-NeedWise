@@ -1,4 +1,4 @@
-import { readScenario, renderScenarioFields } from "./scenarios.js?v=0.4.21";
+import { readScenario, renderScenarioFields } from "./scenarios.js?v=0.4.22";
 
 export function syncScenarioType(form, setDefault = false) {
   const type = form?.elements.namedItem("scenarioType")?.value;
@@ -16,7 +16,9 @@ export function installScenarios(app) {
   const get = (id) => document.getElementById(id);
 
   function restoreFocus(id = editing) {
-    const buttons = [...document.querySelectorAll("[data-edit-scenario], [data-add-scenario]")];
+    const scope = origin?.closest("#calendarDateDialog")
+      ? get("calendarDateDialog") || document : document;
+    const buttons = [...scope.querySelectorAll("[data-edit-scenario], [data-add-scenario]")];
     const target = origin?.isConnected ? origin : buttons.find((button) => id ? button.dataset.editScenario === id : button.hasAttribute("data-add-scenario"));
     const details = target?.closest("details");
     if (details) details.open = true;
