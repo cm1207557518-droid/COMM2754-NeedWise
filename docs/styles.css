@@ -3528,7 +3528,7 @@ dialog.assistant-conversation-dialog[open] {
 /* A saved shopping task uses the existing household colours and cards. */
 .mission-progress {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   padding: 0;
   margin: 25px 0;
@@ -4226,21 +4226,23 @@ dialog.assistant-conversation-dialog[open] {
 .mission-setup-card .mission-progress {
   margin: 0;
 }
-.mission-setup-card > .mission-plan-settings {
-  margin: 0 0 22px;
-  padding: 0;
+.mission-setup-card > .mission-setup-layout > .mission-setup-main > .mission-date-panel {
+  margin: 0 0 28px;
+  padding: 0 0 26px;
   border: 0;
+  border-bottom: 1px solid var(--border);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
-.mission-setup-card > .mission-plan-settings > summary {
-  color: var(--green);
-  font-size: 12px;
-  font-weight: 650;
+.mission-date-panel h2 {
+  margin: 4px 0 0;
 }
-.mission-setup-card > .mission-plan-settings > .mission-start-form {
-  margin-top: 16px;
+.mission-date-panel > .muted {
+  margin: 6px 0 18px;
+}
+.mission-date-panel .mission-start-form > button {
+  justify-self: start;
 }
 .mission-plan-next {
   display: flex;

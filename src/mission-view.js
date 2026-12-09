@@ -9,9 +9,10 @@ import { missionChecks, missionSummary } from "./mission.js";
 import { weeklyDecisions } from "./planning.js";
 import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js";
 
-// Only these two steps happen on the Plan this shop page. Recording purchases
-// and seeing the result belong to the separate Review & shop page.
+// All three planning steps happen on the Plan this shop page. Recording
+// purchases and seeing the result belong to the separate Review & shop page.
 const planStages = [
+  ["date", "When are you shopping?"],
   ["checks", "Check what is left"],
   ["review", "Review the list"],
 ];
@@ -68,8 +69,8 @@ function progress(summary) {
         .join("")}
     </ol>
     <p class="mission-progress-note">
-      Both planning steps happen on this page. Recording purchases and seeing
-      the result come after you start shopping.
+      All three planning steps happen on this page. Recording purchases and
+      seeing the result come after you start shopping.
     </p>
   </div>`;
 }
@@ -115,35 +116,45 @@ function startForm(state, completed = false) {
   </section>`;
 }
 
-function planningFields(state) {
-  return /* HTML */ `<details class="panel mission-plan-settings">
-    <summary>Change the shopping date or budget</summary>
+function datePanel(state, summary) {
+  return /* HTML */ `<section
+    class="panel mission-start-panel mission-date-panel"
+    aria-labelledby="missionDateTitle"
+  >
+    <h2 id="missionDateTitle">When are you shopping?</h2>
+    <p class="muted">
+      Choose a date and the amount you have left to spend. Change them here and
+      the list recalculates.
+    </p>
     <form id="weeklyPlanForm" class="mission-start-form">
       ${field(
-        "Next shopping date",
+        "Shopping date",
         "nextShoppingDate",
         nextShoppingDate(state),
         `type="date" min="${todayISO()}" max="${addDays(todayISO(), 90)}" required`,
       )}
       ${field(
-        "Remaining planning budget (£)",
+        "Remaining shopping budget (£)",
         "budget",
         state.prefs.budget / 100,
         'type="number" min="0" max="200" step="0.01" required',
       )}
       <button class="secondary" type="submit">Update this shop</button>
     </form>
+    ${summary.planChanged
+      ? '<p class="field-hint warning-text">The plan changed after this edit. Confirm the updated list below before shopping.</p>'
+      : ""}
     <p class="field-hint">
-      Your monthly limit still applies. Review the updated list before you start
-      shopping.
+      Your monthly limit still applies. Changing this date does not record a
+      purchase.
     </p>
-  </details>`;
+  </section>`;
 }
 
 function stockChecks(summary, state) {
   if (!summary.checks.length) {
     return /* HTML */ `<section class="panel mission-next-step">
-      <span class="eyebrow">STEP 1 COMPLETE · STOCK CHECKS</span>
+      <span class="eyebrow">STEP 2 COMPLETE · STOCK CHECKS</span>
       <h2 id="missionChecksTitle" tabindex="-1">Stock checks are done.</h2>
       <p>
         Build this shop’s list to see what you are buying, what it costs and
@@ -164,7 +175,7 @@ function stockChecks(summary, state) {
   >
     <div class="section-heading">
       <div>
-        <div class="eyebrow">STEP 1 OF 2 · CHECK WHAT IS LEFT</div>
+        <div class="eyebrow">STEP 2 OF 3 · CHECK WHAT IS LEFT</div>
         <h2 id="missionChecksTitle" tabindex="-1">
           Check the amounts that matter most.
         </h2>
@@ -254,7 +265,7 @@ function readyPanel(summary) {
   const needsChecks = summary.checks.length > 0;
   const changed = summary.planChanged;
   return /* HTML */ `<section class="panel mission-next-step">
-    <span class="eyebrow">STEP 2 OF 2 · REVIEW THE LIST</span>
+    <span class="eyebrow">STEP 3 OF 3 · REVIEW THE LIST</span>
     <span class="pill ${changed || needsChecks ? "warn" : ""}"
       >${changed || needsChecks ? "Review needed" : "Your list is ready"}</span
     >
@@ -581,17 +592,13 @@ function setupPreview(state) {
   </div>`;
 }
 
-function householdContext(state, summary, showPlanningFields = true) {
+function householdContext(state, summary) {
   return /* HTML */ `<details class="workspace-context">
     <summary>Household details &amp; setup</summary>
     ${!state.setupCompleted
       ? `<p class="field-hint">You are using example stock. Try it first, or enter three essentials from your own home.</p><button class="secondary" type="button" data-setup-household>Set up my cupboard</button>`
       : ""}
     ${householdSnapshot(state)}
-    ${showPlanningFields &&
-    (summary.stage === "checking" || summary.stage === "ready")
-      ? planningFields(state)
-      : ""}
     ${summary.mission?.note
       ? `<p class="field-hint">Your note: ${escapeHtml(summary.mission.note)}</p>`
       : ""}
@@ -741,7 +748,7 @@ export function renderMissionHome(state, assistantSupport = "") {
               : "Continue this shop"}
         </button>
       </div>
-      ${householdContext(state, summary, false)}
+      ${householdContext(state, summary)}
     </section>`;
 }
 
@@ -759,13 +766,11 @@ export function renderMissionSetup(state) {
         : ""}"
     >
       ${idle ? "" : progress(summary)}
-      ${active
-        ? `<div class="mission-context-line"><span>Shop on <strong>${escapeHtml(shopDateLabel(summary.stage === "shopping" ? summary.mission.shoppingDate : nextShoppingDate(state)))}</strong></span><span><strong>${money(availableBudget(state))}</strong> available</span></div>${planningFields(state)}`
-        : ""}
       <div class="mission-setup-layout">
         <div class="mission-setup-main">
+          ${active ? datePanel(state, summary) : ""}
           ${currentTask(state, summary)}
-          ${householdContext(state, summary, !active)}
+          ${householdContext(state, summary)}
         </div>
         ${idle ? setupPreview(state) : ""}
       </div>
