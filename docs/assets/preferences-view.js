@@ -1,7 +1,7 @@
-import { renderRoutineShortcut } from "./capture-view.js?v=0.4.18";
-import { todayISO } from "./engine.js?v=0.4.18";
-import { preferenceOptions } from "./preference-options.js?v=0.4.18";
-import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.18";
+import { renderRoutineShortcut } from "./capture-view.js?v=0.4.19";
+import { todayISO } from "./engine.js?v=0.4.19";
+import { preferenceOptions } from "./preference-options.js?v=0.4.19";
+import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.19";
 
 function preferenceArtwork(topic) {
   return /* HTML */ `<figure class="preference-art" aria-hidden="true">

@@ -1396,6 +1396,50 @@ input[type="range"] {
   }
 }
 
+/* Let the desktop workspace grow with the viewport, never clip its contents. */
+@media (min-width: 1001px) and (min-height: 700px) {
+  main:has(#preferencesWorkspace) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  #content:has(> #preferencesWorkspace) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  #preferencesWorkspace {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  #preferencesWorkspace > .preference-tabs {
+    flex-shrink: 0;
+  }
+  #preferencesWorkspace > #settingsForm {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  #settingsForm > .preference-tabpanel,
+  #preferencesWorkspace > .preference-tabpanel {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 34%);
+    gap: clamp(24px, 3vw, 40px);
+  }
+  .preferences-panel .preference-art {
+    max-width: 380px;
+  }
+  .preferences-panel .formgrid,
+  .preferences-panel .weight-grid {
+    gap: 24px;
+  }
+  .preference-save {
+    flex-shrink: 0;
+  }
+}
+
 /* Comparison charts and methodology. */
 .comparison-grid {
   margin-top: 0;

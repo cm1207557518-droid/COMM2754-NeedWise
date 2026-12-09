@@ -1,8 +1,16 @@
-# NeedWise v0.4.18 verification
+# NeedWise v0.4.19 verification
 
 Date: 9 December 2026
 
 ## Current release scope
+
+v0.4.19 balances the desktop preference workspace instead of adding more content. For viewports at least 1001 pixels wide and 700 pixels tall, the main area has a minimum viewport height and uses a vertical flex layout. The preference card grows into the remaining space, the active tab centers the form alongside a larger illustration, and the save region remains in normal flow at the bottom. Intrinsic content minimums are retained; no fixed height, maximum height, absolute footer or overflow clipping is introduced. Compact layouts remain unchanged below the desktop width or height thresholds. No JavaScript, form, validation or saving behavior changed.
+
+The production build and complete Node suite passed **237 tests with 0 failures and 0 skipped**. The full stylesheet parsed successfully, and all 30 generated JavaScript modules matched their source with the 0.4.19 import version. Existing tab, illustration, focus, independent-save and draft regressions remain passing.
+
+These checks do not measure native-browser layout. The viewport fill and responsive overflow behavior have not been visually retested in a real browser or on a physical device this round.
+
+## Previous release scope
 
 v0.4.18 adds five local SVG illustrations to the preference tabs: a home and savings jar, a shopping calendar and tote, household products, a balancing scale, and a travel suitcase. All use the existing soft green, blue and cream palette, rounded strokes, gentle gradients and ground shadows. Each tab places its illustration alongside the unchanged form on desktop and uses a compact 126-by-108 illustration above the form on narrow screens. Images have intrinsic dimensions, an empty alt attribute, and an aria-hidden noninteractive wrapper. No preference, validation, tab selection or saving logic changed.
 

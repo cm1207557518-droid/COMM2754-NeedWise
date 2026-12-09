@@ -1,11 +1,11 @@
-import { predict, todayISO, money } from "./engine.js?v=0.4.18";
-import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js?v=0.4.18";
+import { predict, todayISO, money } from "./engine.js?v=0.4.19";
+import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js?v=0.4.19";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   field,
-} from "./ui.js?v=0.4.18";
+} from "./ui.js?v=0.4.19";
 export function renderInventory(state) {
   return /* HTML */ `<div class="toolbar inventory-toolbar">
       <span class="inventory-count">
