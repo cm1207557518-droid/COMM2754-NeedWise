@@ -11,6 +11,7 @@ import {
 // The page prepares a draft. app.persist owns the revision-checked save.
 export function installMission(app) {
   let selection = null;
+  let quickStockFocus = null;
 
   function selectTab(value, focus = false) {
     const tabs = [...document.querySelectorAll('.mission-progress [role="tab"]')];
@@ -30,6 +31,7 @@ export function installMission(app) {
   }
 
   function render() {
+    quickStockFocus = null;
     const current = app.getState().mission;
     if (selection && selection.id === current?.id && selection.stage === current?.stage) {
       selectTab(selection.value);
@@ -40,10 +42,24 @@ export function installMission(app) {
     }
   }
 
-  function captureFocus() {
-    const focused = document.activeElement;
-    if (!(focused instanceof Element) || !focused.closest(".mission-setup-page"))
-      return null;
+  function captureFocus(focused = document.activeElement) {
+    if (!(focused instanceof Element)) return null;
+    if (!focused.closest(".mission-setup-page")) {
+      const source = quickStockFocus;
+      const current = app.getState().mission;
+      if (!source || source.id !== current?.id || source.stage !== current?.stage ||
+        document.querySelector(".mission-setup-page") !== source.root ||
+        document.getElementById("quickStockDialog") !== source.dialog ||
+        !source.dialog.open || focused.closest("#quickStockDialog") !== source.dialog ||
+        source.dialog.querySelector('#quickStockForm [name="categoryId"]')?.value !== source.focus.value)
+        return null;
+      return {
+        ...source.focus,
+        dialog: source.dialog,
+        dialogControl: focused,
+        missionId: source.id,
+      };
+    }
     const identity = [
       "missionConfirm", "missionAction", "missionEdit", "missionCheckStock",
       "missionAvailable", "missionUnavailable", "missionChecks", "missionTab",
@@ -62,6 +78,16 @@ export function installMission(app) {
 
   function restoreFocus(saved) {
     if (!saved) return;
+    if (saved.dialog) {
+      if (saved.missionId !== app.getState().mission?.id) return;
+      if (saved.dialog.isConnected && saved.dialog.open) {
+        const control = saved.dialogControl;
+        if (saved.dialog.contains(control) && !control.disabled &&
+          !control.closest("[hidden], [inert]"))
+          control.focus({ preventScroll: true });
+        return;
+      }
+    }
     const root = document.querySelector(".mission-setup-page");
     if (!root) return;
     const target = saved.id
@@ -81,6 +107,17 @@ export function installMission(app) {
     const next = available(target) ? target : available(selected) ? selected : null;
     next?.focus({ preventScroll: true });
   }
+
+  document.addEventListener("close", (event) => {
+    if (event.target === quickStockFocus?.dialog) quickStockFocus = null;
+  }, true);
+  document.addEventListener("cancel", (event) => {
+    const source = quickStockFocus;
+    if (event.target !== source?.dialog) return;
+    queueMicrotask(() => {
+      if (!event.defaultPrevented && quickStockFocus === source) quickStockFocus = null;
+    });
+  }, true);
 
   document.addEventListener("keydown", (event) => {
     if (!(event.target instanceof Element)) return;
@@ -195,6 +232,9 @@ export function installMission(app) {
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
     const data = button.dataset;
+    if (button.hasAttribute("data-close") &&
+      button.closest("#quickStockDialog") === quickStockFocus?.dialog)
+      quickStockFocus = null;
     if (button.hasAttribute("data-manual-start")) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -213,7 +253,17 @@ export function installMission(app) {
     if (!app.canSave()) return;
     try {
       if (data.missionCheckStock) {
+        quickStockFocus = null;
+        const focus = captureFocus(button);
+        const root = button.closest(".mission-setup-page");
+        const current = app.getState().mission;
         app.openQuickStock(data.missionCheckStock);
+        const dialog = document.getElementById("quickStockDialog");
+        if (focus && dialog?.open) {
+          quickStockFocus = {
+            focus, root, dialog, id: current?.id, stage: current?.stage,
+          };
+        }
       } else if ("missionChecks" in data) {
         selectTab("checks");
         const title = document.getElementById("missionChecksTitle");

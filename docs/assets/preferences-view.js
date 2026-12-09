@@ -1,7 +1,7 @@
-import { renderRoutineShortcut } from "./capture-view.js?v=0.4.14";
-import { normalisedWeights, todayISO } from "./engine.js?v=0.4.14";
-import { preferenceOptions } from "./preference-options.js?v=0.4.14";
-import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.14";
+import { renderRoutineShortcut } from "./capture-view.js?v=0.4.15";
+import { normalisedWeights, todayISO } from "./engine.js?v=0.4.15";
+import { preferenceOptions } from "./preference-options.js?v=0.4.15";
+import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.15";
 
 function choiceDropdown(label, name, values, selected) {
   return /* HTML */ `<div class="preference-field">
