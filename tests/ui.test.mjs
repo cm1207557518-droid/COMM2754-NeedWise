@@ -29,7 +29,8 @@ test('inventory submission persists stock and usage after commit and survives a 
   assert.equal(saved.ledger[0].kind, 'correction');
   const reloaded = await mount(t, factory, '#inventory');
   assert.match(reloaded.get('tbody tr').textContent, /12\s+ml/);
-  assert.match(reloaded.get('tbody tr').textContent, /1\s+usage observations/);
+  assert.equal((await rawState(factory)).categories[0].observations.length, 1);
+  assert.doesNotMatch(reloaded.get('tbody tr').textContent, /usage observations/);
 });
 
 test('the home stock entry reaches the matching editor and saves a visible update', async t => {

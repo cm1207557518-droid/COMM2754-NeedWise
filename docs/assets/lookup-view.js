@@ -1,13 +1,13 @@
-import { money, predict, productCheck } from "./engine.js?v=0.4.15";
-import { catalogue } from "./household.js?v=0.4.15";
-import { unitPrice } from "./format.js?v=0.4.15";
-import { renderReceiptPanel } from "./capture-view.js?v=0.4.15";
+import { money, predict, productCheck } from "./engine.js?v=0.4.16";
+import { catalogue } from "./household.js?v=0.4.16";
+import { unitPrice } from "./format.js?v=0.4.16";
+import { renderReceiptPanel } from "./capture-view.js?v=0.4.16";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   field,
-} from "./ui.js?v=0.4.15";
+} from "./ui.js?v=0.4.16";
 export function sameBarcode(left, right) {
   const normalise = (value) =>
     /^\d{12,13}$/.test(value)

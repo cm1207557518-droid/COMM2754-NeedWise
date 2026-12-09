@@ -1,6 +1,7 @@
 import { installExperience } from "./experience.js";
 import { installAssistant } from "./assistant-ui.js";
 import { installMission } from "./mission-ui.js";
+import { installInventory } from "./inventory-ui.js";
 import { buildTaskCalendar } from "./calendar.js";
 import { addDays, todayISO, money, totals } from "./engine.js";
 import {
@@ -31,6 +32,7 @@ let refreshPending = false;
 let experience = null;
 let assistant = null;
 let mission = null;
+let inventory = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
 let captureSession = 0;
@@ -238,7 +240,7 @@ function showStatus() {
   ) {
     getElement("status").insertAdjacentHTML(
       "beforeend",
-      `<div class="due-banner"><span>${reminders.length} purchase${reminders.length === 1 ? "" : "s"} due. Check actual stock before buying.</span><div class="due-actions">${page === "calendar" ? "" : '<button class="text-button" type="button" data-go="calendar">View calendar</button>'}<button class="dismiss-reminders" type="button" data-dismiss-reminders aria-label="Dismiss purchase reminders" title="Dismiss purchase reminders">×</button></div></div>`,
+      `<div class="due-banner"><span>${page === "inventory" ? `${reminders.length} refill${reminders.length === 1 ? "" : "s"} due` : `${reminders.length} purchase${reminders.length === 1 ? "" : "s"} due. Check actual stock before buying.`}</span><div class="due-actions">${page === "calendar" ? "" : '<button class="text-button" type="button" data-go="calendar">View calendar</button>'}<button class="dismiss-reminders" type="button" data-dismiss-reminders aria-label="Dismiss purchase reminders" title="Dismiss purchase reminders">×</button></div></div>`,
     );
   }
 }
@@ -263,6 +265,7 @@ function render(animatePage = false) {
     else button.removeAttribute("aria-current");
   });
   showStatus();
+  inventory?.render();
   const reduceMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -583,6 +586,7 @@ mission = installMission({
     showStatus();
   },
 });
+inventory = installInventory({ canNavigate: () => !savePending });
 
 function stopCapture(id) {
   if (id === "barcodeDialog") {
@@ -712,7 +716,7 @@ document.addEventListener("submit", (event) => {
           { date: text("stockDate"), amount: number("observation"), days: 1 },
         ];
       }
-      void persist(next, "Inventory saved and forecast recalculated.");
+      void persist(next, "Inventory saved.");
       return;
     }
     if (id === "recordForm") {

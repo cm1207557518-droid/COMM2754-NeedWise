@@ -20,8 +20,9 @@ function blurDisabledButtons(window) {
   Object.defineProperty(prototype, "disabled", {
     ...descriptor,
     set(value) {
-      descriptor.set.call(this, value);
+      // JSDOM ignores blur() once the button is disabled.
       if (value && window.document.activeElement === this) this.blur();
+      descriptor.set.call(this, value);
     },
   });
 }

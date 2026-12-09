@@ -4700,44 +4700,169 @@ dialog.capture-receipt-dialog {
 .inventory-panel {
   padding: 0;
   overflow: hidden;
+  container-name: inventory-stock;
+  container-type: inline-size;
 }
 .inventory-panel .tablewrap {
   margin: 0;
   overflow-x: auto;
 }
 .inventory-panel table {
-  min-width: 740px;
+  min-width: 640px;
   margin: 0;
 }
 .inventory-panel th,
 .inventory-panel td {
-  padding: 18px;
+  padding: 12px 16px;
+  vertical-align: middle;
 }
 .inventory-panel th {
   background: #f1f5e9;
+  padding: 12px 16px;
 }
 .inventory-panel th:first-child {
   width: 30%;
 }
 .inventory-panel .table-product {
-  min-width: 170px;
+  min-width: 140px;
+  gap: 10px;
 }
 .inventory-panel .table-product .product-art {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 48px;
-  border-radius: 12px;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 40px;
+  border-radius: 10px;
 }
 .inventory-panel .table-product img {
-  width: 38px;
-  height: 42px;
+  width: 30px;
+  height: 34px;
 }
 .inventory-panel .table-product strong {
   font-size: 14px;
 }
 .inventory-panel td:last-child button {
-  min-height: 38px;
-  padding: 8px 14px;
+  min-height: 34px;
+  padding: 6px 12px;
+}
+.inventory-page-end td {
+  border-bottom: 0;
+}
+.inventory-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+.inventory-page-range {
+  color: var(--muted);
+  font-size: 11px;
+}
+.inventory-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.inventory-page-controls button {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.inventory-page-controls button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+#stockPageStatus {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--leaf);
+  color: var(--green-dark);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#stockPageStatus:focus-visible {
+  outline: 3px solid #aa671b;
+  outline-offset: 3px;
+}
+.inventory-history {
+  margin: 12px 0 0;
+  padding: 10px 0;
+}
+.inventory-history > summary {
+  color: var(--muted);
+  font-size: 12px;
+}
+.inventory-history .tablewrap {
+  margin-top: 12px;
+}
+@container inventory-stock (max-width: 650px) {
+  .inventory-panel table {
+    display: block;
+    min-width: 0;
+  }
+  .inventory-panel thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .inventory-panel tbody {
+    display: block;
+  }
+  .inventory-panel .inventory-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .inventory-panel .inventory-row.inventory-page-end {
+    border-bottom: 0;
+  }
+  .inventory-panel td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .inventory-panel td:first-child {
+    grid-column: 1 / -1;
+  }
+  .inventory-panel .table-product {
+    min-width: 0;
+    padding-right: 84px;
+  }
+  .inventory-panel .table-product strong {
+    overflow-wrap: anywhere;
+  }
+  .inventory-panel td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .inventory-panel td:nth-child(4) {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .inventory-panel td:nth-child(4) small {
+    margin: 0;
+  }
+  .inventory-panel td:last-child {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: end;
+  }
+  .inventory-pagination {
+    justify-content: center;
+    padding: 10px 12px;
+  }
 }
 .quick-stock-dialog .dialog-header {
   padding: 18px 24px;
@@ -4816,10 +4941,6 @@ dialog.capture-receipt-dialog {
   margin-top: 18px;
 }
 @media (max-width: 650px) {
-  .inventory-panel th,
-  .inventory-panel td {
-    padding: 14px;
-  }
   .quick-stock-dialog .dialog-header {
     padding: 16px;
   }

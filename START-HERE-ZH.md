@@ -1,4 +1,4 @@
-# NeedWise v0.4.14 · 一次家庭采买怎么完成
+# NeedWise v0.4.16 · 一次家庭采买怎么完成
 
 NeedWise 是家庭采买助手：先核对家里还剩什么，确认本次清单，再记录实际购买和未买项。你负责核对与决定，网页负责整理资料、计算和保存进度。
 
@@ -59,7 +59,7 @@ NeedWise 是家庭采买助手：先核对家里还剩什么，确认本次清�
 
 确认会保存当时的余量、日期和日均用量；其中任何一项改变，就需要重新核对。进度会保存，离开后可以回来继续。这是优先核对最多三项，不代表所有用品都已经查过。
 
-Check your stock 用一张主表展示用品、余量和补货情况。**Last recorded** 是上次记录，**Estimated today** 是按消耗推算的今日余量。每行点 **Update** 打开这件用品的更新窗口，先看用品与预计余量，再在 **What changed?** 下拉框选择操作：**I bought some** 填实际包装量、包数、日期和可选总价；**It is running low** 更新大约余量；**I checked what is left** 选择剩余比例，也可展开 **I know the exact amount** 填准确量。表单随操作变化，核对后点 **Save cupboard update** 才保存。
+Check your stock 用一张分页主表展示用品、余量和补货情况。桌面默认每页 4 项，小屏自动减少，使用 **Previous / Next** 翻页；翻页不会修改记录，保存后留在当前页，新增用品会自动显示。**Last recorded** 是上次记录，**Estimated today** 是按消耗推算的今日余量，近似库存仍标明 **Approximate**。每行点 **Update** 打开这件用品的更新窗口，先看用品与预计余量，再在 **What changed?** 下拉框选择操作：**I bought some** 填实际包装量、包数、日期和可选总价；**It is running low** 更新大约余量；**I checked what is left** 选择剩余比例，也可展开 **I know the exact amount** 填准确量。表单随操作变化，核对后点 **Save cupboard update** 才保存。
 
 需要修改日均用量、安全库存或用品资料时，在同一窗口展开 **More options**，点 **Edit essential settings**；记录使用或丢弃也从这里进入。单位建立后不能直接更换。页面下方 **Stock history** 可查看库存事件。主界面不再重复显示一套用品卡片和另一张表，每行只保留 Update。
 

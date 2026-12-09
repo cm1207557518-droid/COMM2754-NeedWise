@@ -25,7 +25,7 @@ export function renderInventory(state) {
     </div>
     <section class="panel inventory-panel" aria-label="Household stock overview">
       <div class="tablewrap">
-        <table class="inventory-table">
+        <table id="stockTable" class="inventory-table">
           <thead>
             <tr>
               <th>Essential</th>
@@ -46,17 +46,11 @@ export function renderInventory(state) {
                         ${categoryImage(category)}
                       </div>
                       <div>
-                        <strong>${escapeHtml(category.name)}</strong
-                        ><small class="muted"
-                          >${forecast.confidence} ·
-                          ${category.observations?.length ||
-                          category.history.length}
-                          usage observations</small
-                        >
+                        <strong>${escapeHtml(category.name)}</strong>
                       </div>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Recorded">
                     ${formatNumber(category.stock)}
                     ${escapeHtml(category.unit)}<small class="muted"
                       >${category.stockMethod === "estimated"
@@ -66,23 +60,19 @@ export function renderInventory(state) {
                       )}</small
                     >
                   </td>
-                  <td>
+                  <td data-label="Today">
                     <strong>${formatNumber(forecast.estimatedStock)}</strong>
-                    ${escapeHtml(category.unit)}<small class="muted"
-                      >${formatNumber(forecast.rate)} / day</small
-                    >
+                    ${escapeHtml(category.unit)}
                   </td>
                   <td>
                     <span
-                      class="pill ${forecast.status === "In stock"
+                      class="pill ${forecast.rate > 0 && forecast.status === "In stock"
                         ? ""
                         : "warn"}"
-                      >${forecast.status}</span
-                    ><small class="muted"
-                      >${forecast.depletionDate
-                        ? "Until " + forecast.depletionDate
-                        : "No depletion predicted"}</small
-                    >
+                      >${forecast.rate <= 0 ? "Check usage" : forecast.status}</span>
+                    ${forecast.depletionDate
+                      ? `<small class="muted">Until ${escapeHtml(forecast.depletionDate)}</small>`
+                      : ""}
                   </td>
                   <td>
                     <button
@@ -98,17 +88,27 @@ export function renderInventory(state) {
           </tbody>
         </table>
       </div>
+      <nav class="inventory-pagination" aria-label="Stock pages">
+        <span id="stockPageRange" class="inventory-page-range"></span>
+        <div class="inventory-page-controls">
+          <button class="secondary" type="button" data-stock-page="-1"
+            aria-controls="stockTable" aria-label="Previous stock page">
+            Previous
+          </button>
+          <span id="stockPageStatus" role="status" aria-live="polite"
+            tabindex="-1"></span>
+          <button class="secondary" type="button" data-stock-page="1"
+            aria-controls="stockTable" aria-label="Next stock page">
+            Next
+          </button>
+        </div>
+      </nav>
       ${!state.categories.length
         ? '<div class="empty-state"><h2>Your cupboard is ready.</h2><p>Add your first essential to start a plan.</p></div>'
         : ""}
     </section>
-    <p class="notice">
-      Recorded stock can be a measurement or an approximate proportion, as
-      labelled. Estimated today subtracts predicted usage since that date.
-      Checking the actual amount improves the plan.
-    </p>
-    <details class="panel">
-      <summary>Stock history · ${state.ledger.length} records</summary>
+    <details class="inventory-history" ${state.ledger.length ? "" : "hidden"}>
+      <summary>Stock history · ${state.ledger.length}</summary>
       <div class="tablewrap">
         <table>
           <thead>

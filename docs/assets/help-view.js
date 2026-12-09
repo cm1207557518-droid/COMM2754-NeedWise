@@ -16,7 +16,7 @@ const guides = {
   ],
   inventory: [
     "Check your stock · step 2",
-    "Use the visual cards for quick purchase, low-stock and recount records. A pack size plus a remaining fraction is enough to start; approximate amounts stay labelled as estimates.",
+    "Browse stock with Previous and Next. Page size adapts to the available screen, and paging does not save any data. Update opens purchase, low-stock and recount actions. Approximate stock stays labelled; daily usage details are available inside the editor.",
     "Expand precise editing for units, daily usage, safety stock and dates. Stock history keeps purchases, use, disposal and corrections. Deleting an essential retains its history.",
   ],
   shopping: [

@@ -1,8 +1,9 @@
-import { installExperience } from "./experience.js?v=0.4.15";
-import { installAssistant } from "./assistant-ui.js?v=0.4.15";
-import { installMission } from "./mission-ui.js?v=0.4.15";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.15";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.15";
+import { installExperience } from "./experience.js?v=0.4.16";
+import { installAssistant } from "./assistant-ui.js?v=0.4.16";
+import { installMission } from "./mission-ui.js?v=0.4.16";
+import { installInventory } from "./inventory-ui.js?v=0.4.16";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.16";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.16";
 import {
   catalogue,
   currentPlan,
@@ -10,13 +11,13 @@ import {
   dueTasks,
   recordStock,
   completeTask,
-} from "./household.js?v=0.4.15";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.15";
-import { sameBarcode } from "./lookup-view.js?v=0.4.15";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.15";
-import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.15";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.15";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.15";
+} from "./household.js?v=0.4.16";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.16";
+import { sameBarcode } from "./lookup-view.js?v=0.4.16";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.16";
+import { pageLabels, renderPage, renderPageNavigation, renderLookupResult } from "./views.js?v=0.4.16";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.16";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.16";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -31,6 +32,7 @@ let refreshPending = false;
 let experience = null;
 let assistant = null;
 let mission = null;
+let inventory = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
 let captureSession = 0;
@@ -238,7 +240,7 @@ function showStatus() {
   ) {
     getElement("status").insertAdjacentHTML(
       "beforeend",
-      `<div class="due-banner"><span>${reminders.length} purchase${reminders.length === 1 ? "" : "s"} due. Check actual stock before buying.</span><div class="due-actions">${page === "calendar" ? "" : '<button class="text-button" type="button" data-go="calendar">View calendar</button>'}<button class="dismiss-reminders" type="button" data-dismiss-reminders aria-label="Dismiss purchase reminders" title="Dismiss purchase reminders">×</button></div></div>`,
+      `<div class="due-banner"><span>${page === "inventory" ? `${reminders.length} refill${reminders.length === 1 ? "" : "s"} due` : `${reminders.length} purchase${reminders.length === 1 ? "" : "s"} due. Check actual stock before buying.`}</span><div class="due-actions">${page === "calendar" ? "" : '<button class="text-button" type="button" data-go="calendar">View calendar</button>'}<button class="dismiss-reminders" type="button" data-dismiss-reminders aria-label="Dismiss purchase reminders" title="Dismiss purchase reminders">×</button></div></div>`,
     );
   }
 }
@@ -263,6 +265,7 @@ function render(animatePage = false) {
     else button.removeAttribute("aria-current");
   });
   showStatus();
+  inventory?.render();
   const reduceMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -583,6 +586,7 @@ mission = installMission({
     showStatus();
   },
 });
+inventory = installInventory({ canNavigate: () => !savePending });
 
 function stopCapture(id) {
   if (id === "barcodeDialog") {
@@ -712,7 +716,7 @@ document.addEventListener("submit", (event) => {
           { date: text("stockDate"), amount: number("observation"), days: 1 },
         ];
       }
-      void persist(next, "Inventory saved and forecast recalculated.");
+      void persist(next, "Inventory saved.");
       return;
     }
     if (id === "recordForm") {

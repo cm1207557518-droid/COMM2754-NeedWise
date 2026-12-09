@@ -375,7 +375,7 @@ export function installExperience(app) {
       const next = quickStockChange(app.getState(), input);
       await app.persist(
         next,
-        "Quick stock update saved. Your weekly list and forecast have been recalculated.",
+        "Stock updated.",
       );
       return;
     }

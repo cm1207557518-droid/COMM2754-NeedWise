@@ -1,4 +1,4 @@
-import { money } from "./engine.js?v=0.4.15";
+import { money } from "./engine.js?v=0.4.16";
 export function buyByLabel(days, now = new Date()) {
   if (!Number.isFinite(days)) return "Not predicted";
   if (days <= 0) return "Today";
