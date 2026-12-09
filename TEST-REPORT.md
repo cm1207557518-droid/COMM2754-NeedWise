@@ -1,6 +1,8 @@
-# NeedWise v0.4.7 verification
+# NeedWise v0.4.8 verification
 
-Date: 8 December 2026
+Date: 9 December 2026
+
+This release refreshes the idle Plan this shop page with a planning preview, conditionally describes the stock-check step, removes the header GBP badge, and fixes nested panel styling. The complete Node suite passed **201 tests with 0 failures and 0 skipped**; no new test was added for these presentation and selector updates.
 
 This small release removes the two redundant Household stock and Shopping list buttons from the bottom of Plan this shop, together with their unused divider styling. Sidebar and shared-header navigation remain. Date, budget, notes, stock checks, list preparation and purchase recording are unchanged.
 
@@ -8,7 +10,7 @@ The retained v0.4.6 interface has one main stock table with one Update button pe
 
 ## Automated checks
 
-The final production build and complete Node suite passed **201 tests with 0 failures and 0 skipped**. The seven cases introduced in v0.4.6 continue to cover capture dialogs, resource cleanup, draft preservation and shared page headings. No new test was added solely to mirror this small markup deletion. The retained stock-update case also checks one table, one row action, the card summary, internal mode switching and correct purchase/recount writes. Existing capture/navigation cases were updated for the new entry path.
+The final production build and complete Node suite passed **201 tests with 0 failures and 0 skipped**. The seven cases introduced in v0.4.6 continue to cover capture dialogs, resource cleanup, draft preservation and shared page headings. The retained stock-update case also checks one table, one row action, the card summary, internal mode switching and correct purchase/recount writes. Existing capture/navigation cases remain in the suite.
 
 | Area | Checked behaviour |
 | --- | --- |

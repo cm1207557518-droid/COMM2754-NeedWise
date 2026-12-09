@@ -1,13 +1,13 @@
-import { addDays, money, todayISO } from "./engine.js?v=0.4.7";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.8";
 import {
   availableBudget,
   catalogue,
   nextShoppingDate,
   taskList,
-} from "./household.js?v=0.4.7";
-import { missionSummary } from "./mission.js?v=0.4.7";
-import { weeklyDecisions } from "./planning.js?v=0.4.7";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.7";
+} from "./household.js?v=0.4.8";
+import { missionChecks, missionSummary } from "./mission.js?v=0.4.8";
+import { weeklyDecisions } from "./planning.js?v=0.4.8";
+import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.8";
 
 const stages = [
   ["checking", "Check what is left"],
@@ -15,6 +15,28 @@ const stages = [
   ["shopping", "Record what you buy"],
   ["completed", "See the result"],
 ];
+
+const monthNames = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function shopDateLabel(value) {
+  const [year, month, day] = String(value).split("-");
+  const monthName = monthNames[Number(month) - 1];
+  if (!year || !monthName || !day) return value;
+  return `${Number(day)} ${monthName} ${year}`;
+}
 
 function progress(stage) {
   const current = stages.findIndex(([value]) => value === stage);
@@ -459,6 +481,80 @@ function householdSnapshot(state) {
   </section>`;
 }
 
+function setupPreview(state) {
+  const decisions = weeklyDecisions(state);
+  const checks = missionChecks(state);
+  const checkStep = checks.length
+    ? [
+        "Answer a few checks.",
+        "We only ask about essentials that may run out.",
+      ]
+    : [
+        "Prepare the list.",
+        "No stock check is needed right now, so you can prepare the list straight away.",
+      ];
+  return /* HTML */ `<div
+    class="mission-setup-preview"
+    role="complementary"
+    aria-labelledby="missionSetupPreviewTitle"
+  >
+    <div class="mission-setup-preview-head">
+      <span class="eyebrow">THIS SHOP AT A GLANCE</span>
+      <h2 id="missionSetupPreviewTitle">Before you start</h2>
+      <p class="muted">
+        Your saved household details shape this list. Nothing is recorded until
+        you start the shop.
+      </p>
+    </div>
+    <dl class="mission-setup-facts">
+      <div>
+        <dt>Next shopping date</dt>
+        <dd>${escapeHtml(shopDateLabel(nextShoppingDate(state)))}</dd>
+      </div>
+      <div>
+        <dt>Available to spend</dt>
+        <dd>${money(availableBudget(state))}</dd>
+      </div>
+      <div>
+        <dt>Needs attention</dt>
+        <dd>${decisions.urgent.length}</dd>
+      </div>
+      <div>
+        <dt>Already enough</dt>
+        <dd>${decisions.enough.length}</dd>
+      </div>
+    </dl>
+    <div class="mission-setup-next">
+      <h3>What happens next</h3>
+      <ol>
+        <li>
+          <span class="mission-setup-next-number" aria-hidden="true">1</span>
+          <p>
+            <strong>Start the shop.</strong> Choose the date and amount that fit
+            this visit.
+          </p>
+        </li>
+        <li>
+          <span class="mission-setup-next-number" aria-hidden="true">2</span>
+          <p>
+            <strong>${checkStep[0]}</strong> ${checkStep[1]}
+          </p>
+        </li>
+        <li>
+          <span class="mission-setup-next-number" aria-hidden="true">3</span>
+          <p>
+            <strong>Review the list.</strong> Adjust products or quantities
+            before you shop.
+          </p>
+        </li>
+      </ol>
+    </div>
+    <button class="text-button" type="button" data-go="inventory">
+      Review household stock
+    </button>
+  </div>`;
+}
+
 function householdContext(state, summary, showPlanningFields = true) {
   return /* HTML */ `<details class="workspace-context">
     <summary>Household details &amp; setup</summary>
@@ -626,16 +722,26 @@ export function renderMissionHome(state, assistantSupport = "") {
 export function renderMissionSetup(state) {
   const summary = missionSummary(state);
   const active = summary.stage !== "idle" && summary.stage !== "completed";
+  const idle = summary.stage === "idle";
   return /* HTML */ `<section
     class="mission-setup-page"
     aria-labelledby="crumb"
   >
-    <div class="panel mission-setup-card">
-      ${summary.stage === "idle" ? "" : progress(summary.stage)}
+    <div
+      class="panel mission-setup-card ${idle
+        ? "mission-setup-card--idle"
+        : ""}"
+    >
+      ${idle ? "" : progress(summary.stage)}
       ${active
-        ? `<div class="mission-context-line"><span>Shop on <strong>${escapeHtml(summary.stage === "shopping" ? summary.mission.shoppingDate : nextShoppingDate(state))}</strong></span><span><strong>${money(availableBudget(state))}</strong> available</span></div>`
+        ? `<div class="mission-context-line"><span>Shop on <strong>${escapeHtml(shopDateLabel(summary.stage === "shopping" ? summary.mission.shoppingDate : nextShoppingDate(state)))}</strong></span><span><strong>${money(availableBudget(state))}</strong> available</span></div>`
         : ""}
-      ${currentTask(state, summary)} ${householdContext(state, summary)}
+      <div class="mission-setup-layout">
+        <div class="mission-setup-main">
+          ${currentTask(state, summary)} ${householdContext(state, summary)}
+        </div>
+        ${idle ? setupPreview(state) : ""}
+      </div>
     </div>
   </section>`;
 }

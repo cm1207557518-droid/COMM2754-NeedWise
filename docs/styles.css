@@ -226,7 +226,7 @@ main {
 }
 .workspace-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 18px;
   min-height: 100px;
@@ -249,11 +249,6 @@ main {
   line-height: 1.2;
   font-weight: 650;
   letter-spacing: -0.7px;
-}
-.demo {
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 1px;
 }
 #pageNavigation:empty {
   display: none;
@@ -4085,10 +4080,113 @@ dialog.assistant-conversation-dialog[open] {
 .mission-setup-card {
   padding: 26px;
 }
-.mission-setup-card > .mission-start-panel,
-.mission-setup-card > .mission-next-step,
-.mission-setup-card > .mission-summary,
-.mission-setup-card > .mission-shopping-panel {
+.mission-setup-layout,
+.mission-setup-main {
+  min-width: 0;
+}
+.mission-setup-card--idle .mission-setup-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.75fr);
+  gap: 32px;
+  align-items: start;
+}
+.mission-setup-preview {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      circle at 100% 0,
+      rgba(212, 231, 174, 0.75),
+      transparent 52%
+    ),
+    var(--cream);
+}
+.mission-setup-preview-head h2 {
+  margin: 5px 0 0;
+  color: var(--green-dark);
+  font-size: 20px;
+  letter-spacing: -0.4px;
+}
+.mission-setup-preview-head .muted {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mission-setup-facts {
+  display: grid;
+  gap: 0;
+  margin: 18px 0 0;
+  padding: 0;
+}
+.mission-setup-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.mission-setup-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.mission-setup-facts dd {
+  margin: 0;
+  color: var(--green-dark);
+  font-size: 18px;
+  font-weight: 650;
+  text-align: right;
+}
+.mission-setup-next {
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid var(--border);
+}
+.mission-setup-next h3 {
+  margin: 0;
+  color: var(--green-dark);
+  font-size: 13px;
+}
+.mission-setup-next ol {
+  display: grid;
+  gap: 12px;
+  margin: 13px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.mission-setup-next li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.mission-setup-next-number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--green-dark);
+  font-size: 11px;
+  font-weight: 750;
+}
+.mission-setup-next p {
+  margin: 1px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.mission-setup-next strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.mission-setup-main > .mission-start-panel,
+.mission-setup-main > .mission-next-step,
+.mission-setup-main > .mission-summary,
+.mission-setup-main > .mission-shopping-panel {
   margin: 0;
   padding: 0;
   border: 0;
@@ -4096,7 +4194,7 @@ dialog.assistant-conversation-dialog[open] {
   background: transparent;
   box-shadow: none;
 }
-.mission-setup-card > .mission-summary + .mission-start-panel {
+.mission-setup-main > .mission-summary + .mission-start-panel {
   margin-top: 28px;
   padding-top: 24px;
   border-top: 1px solid var(--border);
@@ -4206,6 +4304,9 @@ dialog.assistant-conversation-dialog[open] {
   }
   .setup-page-nav > .secondary {
     margin-left: 0;
+  }
+  .mission-setup-preview {
+    padding: 18px;
   }
   .mission-setup-card .mission-check-card {
     display: block;
@@ -4447,15 +4548,15 @@ dialog.capture-receipt-dialog {
     gap: 14px;
     min-height: 0;
   }
-  .workspace-header .demo {
-    grid-column: 2;
-    grid-row: 1;
-  }
   #pageNavigation {
     grid-column: 1 / -1;
   }
   #pageNavigation .setup-page-nav > .secondary {
     margin-left: auto;
+  }
+  .mission-setup-card--idle .mission-setup-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
 }
 @media (max-width: 700px) {
