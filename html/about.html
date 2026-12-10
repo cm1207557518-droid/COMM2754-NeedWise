@@ -1,0 +1,81 @@
+<template id="about-dialog">
+  <dialog
+    id="aboutDialog"
+    class="workspace-detail-dialog about-dialog"
+    aria-labelledby="aboutTitle"
+    aria-describedby="aboutLead"
+  >
+    <div class="about-header">
+      <span class="eyebrow">THE IDEA BEHIND NEEDWISE</span>
+      <button
+        class="dialog-close"
+        type="button"
+        data-about-close
+        aria-label="Close about NeedWise"
+        autofocus
+      >&#215;</button>
+    </div>
+    <div class="about-body">
+      <div class="about-hero">
+        <div>
+          <h2 id="aboutTitle">Know what you have.<br /> Buy what you need.</h2>
+          <p id="aboutLead">A household refill planner, not a shop. NeedWise starts with your cupboard, your routines and your budget.</p>
+        </div>
+        <img
+          src="./images/preference-household.svg"
+          width="280"
+          height="240"
+          alt=""
+        />
+      </div>
+      <div class="about-principles">
+        <section class="about-principle">
+          <span class="about-icon about-icon-stock" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 4h14v16H5zM5 12h14M9 7v2m6 6v2" />
+            </svg>
+          </span>
+          <div>
+            <h3>Less to remember</h3>
+            <p>Keep stock and refill timing in one place, instead of remembering every item.</p>
+          </div>
+        </section>
+        <section class="about-principle">
+          <span class="about-icon about-icon-basket" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h18l-3 11H6L3 9zm4 0 5-6 5 6M9 13v3m6-3v3" />
+            </svg>
+          </span>
+          <div>
+            <h3>A thoughtful basket</h3>
+            <p>Compare packs and prices within your budget. Enough stock means no need to buy.</p>
+          </div>
+        </section>
+        <section class="about-principle">
+          <span class="about-icon about-icon-choice" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6l-8-3zm-4 9 3 3 5-6" />
+            </svg>
+          </span>
+          <div>
+            <h3>Your choice, always</h3>
+            <p>Use the assistant or plan by hand. Review suggestions and receipt drafts before saving.</p>
+          </div>
+        </section>
+      </div>
+      <section class="about-example">
+        <h3>Guests for the weekend?</h3>
+        <p>Add a guest scenario, check what is left, then review a refill list that reflects the extra use.</p>
+      </section>
+      <section class="about-future">
+        <h3>Where we're heading</h3>
+        <p>More proactive planning; ordering only with separate permission. This version does not place orders.</p>
+      </section>
+      <div class="about-research">
+        <span>Design inspiration</span>
+        <a href="https://journals.sagepub.com/doi/10.1177/0003122419859007" target="_blank" rel="noopener noreferrer">Household mental load</a>
+        <a href="https://dl.acm.org/doi/10.1109/3468.844354" target="_blank" rel="noopener noreferrer">Human-centred automation</a>
+      </div>
+    </div>
+  </dialog>
+</template>

@@ -54,7 +54,7 @@ writeFileSync(
 );
 
 // Preserve cascade order while keeping source styles in readable groups.
-const styles = ["base", "shell", "components", "responsive", "pages"]
+const styles = ["base", "shell", "components", "responsive", "pages", "about"]
   .map((name) =>
     readFileSync(new URL(`./css/${name}.css`, import.meta.url), "utf8"),
   )

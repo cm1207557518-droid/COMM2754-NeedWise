@@ -4,12 +4,12 @@ import {
   renderTemplate,
   replaceText,
   setValue,
-} from "./dom.js?v=0.4.33";
-import { addDays, money, todayISO } from "./engine.js?v=0.4.33";
-import { availableBudget, nextShoppingDate } from "./household.js?v=0.4.33";
+} from "./dom.js?v=0.4.34";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.34";
+import { availableBudget, nextShoppingDate } from "./household.js?v=0.4.34";
 
-import { workspacePager } from "./workspace-view.js?v=0.4.33";
-import { categoryImage, formatNumber, modeOptions } from "./ui.js?v=0.4.33";
+import { workspacePager } from "./workspace-view.js?v=0.4.34";
+import { categoryImage, formatNumber, modeOptions } from "./ui.js?v=0.4.34";
 
 export const planStages = [
   ["date", "When are you shopping?"],

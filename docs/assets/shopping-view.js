@@ -1,5 +1,5 @@
-import { renderMissionSetup } from "./mission-view.js?v=0.4.33";
-import { renderTemplate } from "./dom.js?v=0.4.33";
+import { renderMissionSetup } from "./mission-view.js?v=0.4.34";
+import { renderTemplate } from "./dom.js?v=0.4.34";
 
 export function taskActions(task) {
   return renderTemplate(

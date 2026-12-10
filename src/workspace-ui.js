@@ -208,5 +208,5 @@ export function installWorkspace(app) {
       app.onLayout?.();
     }
   }, true);
-  return { render, reveal, paginate, details };
+  return { render, reveal, paginate, details, menu };
 }

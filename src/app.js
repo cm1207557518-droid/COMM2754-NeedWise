@@ -4,6 +4,7 @@ import { installAssistant } from "./assistant-ui.js";
 import { installMission } from "./mission-ui.js";
 import { installInventory } from "./inventory-ui.js";
 import { installWorkspace } from "./workspace-ui.js";
+import { installAbout } from "./about-ui.js";
 import { installPreferences } from "./preferences-ui.js";
 import { installProductLookup } from "./lookup-ui.js";
 import { installScenarios, syncScenarioType } from "./scenarios-ui.js";
@@ -216,7 +217,7 @@ function showStatus() {
           );
         })
       : "") + statusMessage;
-  document.querySelectorAll("dialog").forEach((dialog) => {
+  document.querySelectorAll("dialog:not(#aboutDialog)").forEach((dialog) => {
     let dialogStatus = dialog.querySelector(
       ".dialog-status, #inventorySaveStatus",
     );
@@ -626,6 +627,10 @@ workspace = installWorkspace({
   getPage: () => page,
   canNavigate: () => !savePending,
   onLayout: () => inventory?.render(false),
+});
+installAbout({
+  canOpen: () => !savePending,
+  menu: (open, focus) => workspace.menu(open, focus),
 });
 experience = installExperience({
   getState: () => state,
