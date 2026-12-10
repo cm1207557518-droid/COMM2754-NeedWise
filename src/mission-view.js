@@ -4,6 +4,7 @@ import {
   catalogue,
   nextShoppingDate,
   taskList,
+  taskPurchase,
 } from "./household.js";
 import { missionChecks, missionSummary, previewMissionPlan } from "./mission.js";
 import { weeklyDecisions } from "./planning.js";
@@ -391,7 +392,7 @@ function outcomeLabel(item) {
   return "Still to buy";
 }
 
-function outcomeActions(item, task) {
+function outcomeActions(item, task, selectionIssue = "") {
   if (item.status === "purchased") {
     return '<span class="field-hint">Stock and budget updated</span>';
   }
@@ -399,7 +400,7 @@ function outcomeActions(item, task) {
     return `<button class="text-button" type="button" data-mission-available="${escapeHtml(item.categoryId)}">Put back on my list</button>`;
   }
   const canRecord =
-    item.status === "pending" && Boolean(item.taskId);
+    item.status === "pending" && Boolean(item.taskId) && !selectionIssue;
   return /* HTML */ `<div class="actions">
     <button
       class="primary"
@@ -443,14 +444,30 @@ function resultTable(summary, controls = false, state = null) {
         ${summary.items
           .map((item) => {
             const task = tasks.find((entry) => entry.id === item.taskId);
-            const product = products.find(
-              (entry) => entry.id === task?.productId,
-            );
+            const savedSelection =
+              controls && item.status === "pending" &&
+              task?.missionSelection?.missionId === state.mission.id;
+            let selection = null;
+            let selectionIssue = "";
+            if (savedSelection) {
+              try {
+                selection = taskPurchase(state, item.taskId, todayISO(), "mission");
+              } catch (cause) {
+                selectionIssue = cause.message;
+              }
+            }
+            const product = savedSelection
+              ? selection && { name: selection.productName }
+              : products.find((entry) => entry.id === task?.productId);
             const changed =
               task &&
               (task.productId !== item.productId ||
                 task.count !== item.count ||
-                task.date !== item.date);
+                task.date !== item.date ||
+                (selection &&
+                  (selection.cost !== item.cost ||
+                    selection.pack !== item.pack ||
+                    selection.productName !== item.productName)));
             return /* HTML */ `<tr data-page-item>
               <th scope="row">
                 <div class="mission-item-name">
@@ -465,9 +482,9 @@ function resultTable(summary, controls = false, state = null) {
                     changed &&
                     item.status === "pending" &&
                     product
-                      ? `<small class="mission-current-choice">Current selection: ${task.count} × ${escapeHtml(product.name)} · ${money(task.count * product.price)} on ${escapeHtml(task.date)}</small>`
-                      : ""}${controls && task?.issue
-                      ? `<small class="warning-text">${escapeHtml(task.issue)}</small>`
+                      ? `<small class="mission-current-choice">Current selection: ${task.count} × ${escapeHtml(product.name)} · ${money(selection ? selection.cost : task.count * product.price)} on ${escapeHtml(task.date)}</small>`
+                      : ""}${controls && (selectionIssue || (!savedSelection && task?.issue))
+                      ? `<small class="warning-text">${escapeHtml(selectionIssue || task.issue)}</small>`
                       : ""}</span
                   >
                 </div>
@@ -488,7 +505,7 @@ function resultTable(summary, controls = false, state = null) {
                 ${item.status === "purchased" ? money(item.actualCost) : "—"}
               </td>
               ${controls
-                ? `<td data-label="Next step">${outcomeActions(item, task)}</td>`
+                ? `<td data-label="Next step">${outcomeActions(item, task, selectionIssue)}</td>`
                 : ""}
             </tr>`;
           })

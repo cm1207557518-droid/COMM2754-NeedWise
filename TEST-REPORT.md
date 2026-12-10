@@ -1,8 +1,16 @@
-# NeedWise v0.4.27 verification
+# NeedWise v0.4.28 verification
 
 Date: 10 December 2026
 
 ## Current release scope
+
+v0.4.28 fixes saved product/quantity selections during shopping. The real task-form save path stores a validated choice snapshot; Current selection, the purchase confirmation and the stock/budget entry share it, while the original plan remains unchanged. Targeted semantic recheck passed. No purchase tests, compilation, lint or regression suite were run in this repair workflow.
+
+Product & receipt now shows compact scanner/receipt tools above an always-visible, paginated catalogue without top-level tabs. Browser previews at 2000x1047, 1366x900, 768x1024, 390x844 and 360x640 showed no main-content scrolling or off-screen buttons. Mobile pagination and both native tool dialogs were exercised. The catalogue regression assertions were updated for the requested no-tab layout but were not run.
+
+Existing edits saved before choice snapshots were introduced need to be saved again in Change product / quantity. Direct low-level task mutations, physical phones, native apps, cameras, keyboards and enlarged text were not verified. These browser previews are not a formal GUI test pipeline. Earlier test totals below belong to their original releases, not v0.4.28.
+
+## Previous release: v0.4.27
 
 v0.4.27 仅调整页面空间利用与英文界面。Tab 使用紧凑按钮组，主要面板利用剩余高度，库存和通用列表按真实可用空间分页；英文覆盖主 Tab、菜单、分页、空状态、辅助标签、扫码及商品查询错误。用户输入内容和中文识别规则保留，不改变库存、预算、购买来源或存储逻辑。此前未通过语义复检的采购补丁单独保留，不包含在本次发布中。
 

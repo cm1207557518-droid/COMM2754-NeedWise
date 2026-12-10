@@ -1,23 +1,23 @@
-import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.27";
-import { catalogue, recordStock, taskList } from "./household.js?v=0.4.27";
+import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.28";
+import { catalogue, recordStock, saveMissionSelection, taskList } from "./household.js?v=0.4.28";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
   renderQuickStockSummary,
-} from "./quick-entry.js?v=0.4.27";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.27";
+} from "./quick-entry.js?v=0.4.28";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.28";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.27";
+} from "./decision-view.js?v=0.4.28";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.27";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.27";
+} from "./capture.js?v=0.4.28";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.28";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {
@@ -276,8 +276,15 @@ export function installExperience(app) {
     }
   }
 
-  async function savePlan(preview) {
+  async function savePlan(preview, edit = null) {
     if (!preview.valid) throw new Error(preview.issue);
+    const mission = app.getState().mission;
+    if (
+      edit &&
+      mission?.stage === "shopping" &&
+      mission.plan.some((item) => item.taskId === edit.id)
+    )
+      saveMissionSelection(preview.nextState, edit.id, mission.id);
     const previousTasks = structuredClone(app.getState().tasks);
     const saved = await app.persist(
       preview.nextState,
@@ -407,7 +414,11 @@ export function installExperience(app) {
       return;
     }
     if (id === "taskForm") {
-      await savePlan(previewTaskChange(app.getState(), taskEdit()));
+      const edit = taskEdit();
+      await savePlan(
+        previewTaskChange(app.getState(), edit),
+        taskAction === "edit" ? edit : null,
+      );
       return;
     }
     if (id === "receiptReviewForm") {

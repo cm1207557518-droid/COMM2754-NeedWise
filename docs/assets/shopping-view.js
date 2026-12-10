@@ -1,21 +1,21 @@
-import { renderMissionShopping } from "./mission-view.js?v=0.4.27";
-import { candidateDetails, money, totals } from "./engine.js?v=0.4.27";
+import { renderMissionShopping } from "./mission-view.js?v=0.4.28";
+import { candidateDetails, money, totals } from "./engine.js?v=0.4.28";
 import {
   availableBudget,
   catalogue,
   recommendationCatalogue,
   currentPlan,
   taskList,
-} from "./household.js?v=0.4.27";
-import { unitPrice } from "./format.js?v=0.4.27";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.27";
+} from "./household.js?v=0.4.28";
+import { unitPrice } from "./format.js?v=0.4.28";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.28";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   metricCard,
   modeOptions,
-} from "./ui.js?v=0.4.27";
+} from "./ui.js?v=0.4.28";
 export function taskActions(task) {
   if (task.status === "completed") return '<span class="pill">Purchased</span>';
   if (task.status === "cancelled")

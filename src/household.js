@@ -448,6 +448,53 @@ export function restoreTask(next, id) {
     );
   next.tasks = next.tasks.filter((item) => item.id !== id);
 }
+export function saveMissionSelection(next, id, missionId, date = todayISO()) {
+  const mission = next.mission;
+  const plannedItem = mission?.plan.find((item) => item.taskId === id);
+  if (
+    mission?.id !== missionId ||
+    mission?.stage !== "shopping" ||
+    !plannedItem
+  )
+    throw new Error("This confirmed shopping item is no longer active.");
+  if (mission.unavailableCategoryIds.includes(plannedItem.categoryId))
+    throw new Error("Put this item back on your list before recording a purchase.");
+  const purchase = taskPurchase(next, id, date);
+  const task = next.tasks.find((item) => item.id === id);
+  if (!task || task.categoryId !== plannedItem.categoryId)
+    throw new Error("This saved shopping selection no longer matches its task.");
+  if (
+    typeof purchase.productName !== "string" ||
+    !purchase.productName.trim() ||
+    typeof purchase.unit !== "string" ||
+    !purchase.unit.trim() ||
+    !Number.isInteger(purchase.cost) ||
+    purchase.cost < 0 ||
+    !Number.isFinite(purchase.pack) ||
+    purchase.pack <= 0 ||
+    !Number.isFinite(purchase.quantity) ||
+    purchase.quantity <= 0 ||
+    purchase.quantity > 100000
+  )
+    throw new Error("This shopping selection needs a valid purchase quantity and cost.");
+  // Keep the submitted choice separate from the original plan and later
+  // catalogue edits. The caller persists this validated task clone atomically.
+  task.missionSelection = {
+    missionId,
+    task: {
+      id: task.id,
+      categoryId: task.categoryId,
+      productId: task.productId,
+      count: task.count,
+      date: task.date,
+    },
+    productName: purchase.productName,
+    pack: purchase.pack,
+    unit: purchase.unit,
+    quantity: purchase.quantity,
+    cost: purchase.cost,
+  };
+}
 export function taskPurchase(next, id, date = todayISO(), source = "task") {
   const mission = next.mission;
   const plannedItem =
@@ -477,6 +524,50 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
       throw new Error("This confirmed shopping item is no longer active.");
     if (mission.unavailableCategoryIds.includes(plannedItem.categoryId))
       throw new Error("Put this item back on your list before recording a purchase.");
+    const savedTask = (next.tasks ?? []).find((task) => task.id === id);
+    const selection = savedTask?.missionSelection;
+    if (selection?.missionId === mission.id) {
+      const selectedTask = selection.task;
+      const category = next.categories.find(
+        (item) => item.id === plannedItem.categoryId,
+      );
+      if (
+        !["planned", "postponed"].includes(savedTask.status) ||
+        selectedTask?.id !== id ||
+        selectedTask.categoryId !== plannedItem.categoryId ||
+        selectedTask.categoryId !== savedTask.categoryId ||
+        typeof selectedTask.productId !== "string" ||
+        !selectedTask.productId.trim() ||
+        selectedTask.productId !== savedTask.productId ||
+        selectedTask.count !== savedTask.count ||
+        !Number.isInteger(selectedTask.count) ||
+        selectedTask.count < 1 ||
+        selectedTask.count > 100 ||
+        !isISODate(selectedTask.date) ||
+        !isISODate(savedTask.date) ||
+        typeof selection.productName !== "string" ||
+        !selection.productName.trim() ||
+        typeof selection.unit !== "string" ||
+        !selection.unit.trim() ||
+        selection.unit !== category?.unit ||
+        !Number.isFinite(selection.pack) ||
+        selection.pack <= 0 ||
+        !Number.isFinite(selection.quantity) ||
+        selection.quantity !== selectedTask.count * selection.pack ||
+        selection.quantity > 100000 ||
+        !Number.isInteger(selection.cost) ||
+        selection.cost < 0
+      )
+        throw new Error("This saved shopping selection no longer matches its task. Edit or restore the task.");
+      return {
+        task: savedTask,
+        productName: selection.productName,
+        pack: selection.pack,
+        unit: selection.unit,
+        quantity: selection.quantity,
+        cost: selection.cost,
+      };
+    }
     return {
       task: {
         id: plannedItem.taskId,

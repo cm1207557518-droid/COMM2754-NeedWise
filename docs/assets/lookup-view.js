@@ -1,16 +1,16 @@
-import { money, predict, productCheck } from "./engine.js?v=0.4.27";
-import { catalogue } from "./household.js?v=0.4.27";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.27";
-import { compareProduct } from "./recommendation.js?v=0.4.27";
-import { isValidGTIN } from "./product-provider.js?v=0.4.27";
-import { unitPrice } from "./format.js?v=0.4.27";
-import { renderReceiptPanel } from "./capture-view.js?v=0.4.27";
+import { money, predict, productCheck } from "./engine.js?v=0.4.28";
+import { catalogue } from "./household.js?v=0.4.28";
+import { workspacePager } from "./workspace-view.js?v=0.4.28";
+import { compareProduct } from "./recommendation.js?v=0.4.28";
+import { isValidGTIN } from "./product-provider.js?v=0.4.28";
+import { unitPrice } from "./format.js?v=0.4.28";
+import { renderReceiptPanel } from "./capture-view.js?v=0.4.28";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   field,
-} from "./ui.js?v=0.4.27";
+} from "./ui.js?v=0.4.28";
 export function sameBarcode(left, right) {
   const normalise = (value) =>
     /^\d{12,13}$/.test(value)
@@ -281,22 +281,26 @@ export function renderLookup(state) {
         <span class="capture-launch-icon" aria-hidden="true">
           <svg viewBox="0 0 48 48"><path d="M5 16V6h10M33 6h10v10M43 32v10H33M15 42H5V32M14 15v18M20 15v18M25 15v18M31 15v18M35 15v18" /></svg>
         </span>
-        <h2>Scan a product</h2>
-        <p>Check a product’s price, pack size and suitability before you buy.</p>
-        <button class="primary" type="button" data-open-capture="barcode">Open product scanner</button>
+        <div class="capture-launch-copy">
+          <h2>Scan a product</h2>
+          <p>Check the label, pack size and price.</p>
+        </div>
+        <button class="primary" type="button" data-open-capture="barcode" aria-label="Open product scanner">Scan product</button>
       </section>
       <section class="capture-launch-card">
         <span class="capture-launch-icon" aria-hidden="true">
           <svg viewBox="0 0 48 48"><path d="M12 5h24v38l-6-4-6 4-6-4-6 4V5ZM18 14h12M18 21h12M18 28h8" /></svg>
         </span>
-        <h2>Record a receipt</h2>
-        <p>Add purchases from a photo or pasted text, then review them together.</p>
-        <button class="primary" type="button" data-open-capture="receipt">Open receipt reader</button>
+        <div class="capture-launch-copy">
+          <h2>Record a receipt</h2>
+          <p>Review purchases from a photo or text.</p>
+        </div>
+        <button class="primary" type="button" data-open-capture="receipt" aria-label="Open receipt reader">Read receipt</button>
       </section>
     </div>`;
-  const productList = /* HTML */ `<section class="catalogue-section">
+  const productList = /* HTML */ `<section class="catalogue-section panel" aria-labelledby="catalogueTitle">
       <div class="section-heading">
-        <h2>Your product catalogue</h2>
+        <h2 id="catalogueTitle">Your product catalogue</h2>
         <span>${products.length} products</span>
       </div>
       <div class="catalogue-grid" data-paged-list="catalogue" data-page-size="4" data-mobile-size="2">
@@ -316,10 +320,8 @@ export function renderLookup(state) {
           </article>`;
         }).join("")}
       </div>
+      ${products.length ? "" : '<p class="notice">No products yet. Scan a product to add its checked details.</p>'}
       ${workspacePager("catalogue", "Product catalogue pagination")}
     </section>`;
-  return workspaceTabs("lookup", [
-    { id: "tools", label: "Scan & receipts", content: tools },
-    { id: "catalogue", label: `Catalogue · ${products.length}`, content: productList },
-  ]);
+  return /* HTML */ `<div class="lookup-workspace">${tools}${productList}</div>`;
 }

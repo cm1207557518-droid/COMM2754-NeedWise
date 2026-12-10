@@ -5,16 +5,16 @@ import {
   predict,
   projectedStock,
   todayISO,
-} from "./engine.js?v=0.4.27";
-import { catalogue, taskList } from "./household.js?v=0.4.27";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.27";
-import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.27";
+} from "./engine.js?v=0.4.28";
+import { catalogue, taskList } from "./household.js?v=0.4.28";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.28";
+import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.28";
 import {
   renderScenarioFields,
   scenarioMultiplier,
   scenariosOn,
   scenarioType,
-} from "./scenarios.js?v=0.4.27";
+} from "./scenarios.js?v=0.4.28";
 
 const scenarioLabels = { visitors: "Visitors", away: "Away", custom: "Custom" };
 

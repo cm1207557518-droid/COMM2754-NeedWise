@@ -1,7 +1,7 @@
-import { isISODate, money, todayISO, totals } from "./engine.js?v=0.4.27";
-import { availableBudget, currentPlan, nextShoppingDate } from "./household.js?v=0.4.27";
-import { weeklyDecisions } from "./planning.js?v=0.4.27";
-import { parseRoutineSentence } from "./capture.js?v=0.4.27";
+import { isISODate, money, todayISO, totals } from "./engine.js?v=0.4.28";
+import { availableBudget, currentPlan, nextShoppingDate } from "./household.js?v=0.4.28";
+import { weeklyDecisions } from "./planning.js?v=0.4.28";
+import { parseRoutineSentence } from "./capture.js?v=0.4.28";
 
 const categoryWords = {
   toothpaste: /tooth\s*paste|牙膏/i,

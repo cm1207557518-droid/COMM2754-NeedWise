@@ -142,7 +142,8 @@ test("an invalid field reveals its hidden preference group before focusing", asy
 
 test("the entire product catalogue is paged and retains its location across navigation", async (t) => {
   const ui = await mount(t, new IDBFactory(), "#lookup");
-  ui.get('[data-workspace="lookup"] [data-workspace-tab="catalogue"]').click();
+  assert.equal(ui.document.querySelector('.lookup-workspace [role="tab"]'), null);
+  assert.equal(ui.document.querySelectorAll('.lookup-workspace [data-open-capture]').length, 2);
   const list = '[data-paged-list="catalogue"]';
   const total = ui.document.querySelectorAll(`${list} > [data-page-item]`).length;
   assert.ok(total > 4);
@@ -151,7 +152,7 @@ test("the entire product catalogue is paged and retains its location across navi
   const names = visible(ui, `${list} > [data-page-item]`).map((item) => item.textContent);
   ui.get('[data-page="inventory"]').click();
   ui.get('[data-page="lookup"]').click();
-  assert.equal(ui.get('[data-workspace="lookup"] [data-workspace-tab="catalogue"]').getAttribute("aria-selected"), "true");
+  assert.equal(ui.get('.catalogue-section').hidden, false);
   assert.deepEqual(visible(ui, `${list} > [data-page-item]`).map((item) => item.textContent), names);
   assert.equal(ui.document.querySelectorAll(`${list} > [data-page-item]`).length, total);
 });
