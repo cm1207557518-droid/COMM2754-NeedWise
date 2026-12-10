@@ -1046,7 +1046,8 @@ document.addEventListener("click", (event) => {
   try {
     if (button.dataset.completeTask) {
       const date = todayISO();
-      const purchase = taskPurchase(next, button.dataset.completeTask, date);
+      const source = button.dataset.purchaseSource ?? "task";
+      const purchase = taskPurchase(next, button.dataset.completeTask, date, source);
       const { task } = purchase;
       if (
         !confirm(
@@ -1054,7 +1055,7 @@ document.addEventListener("click", (event) => {
         )
       )
         return;
-      completeTask(next, task.id, date);
+      completeTask(next, task.id, date, source);
       void persist(
         next,
         "Purchase recorded. Inventory and remaining planning budget updated.",

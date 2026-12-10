@@ -400,12 +400,13 @@ function outcomeActions(item, task) {
     return `<button class="text-button" type="button" data-mission-available="${escapeHtml(item.categoryId)}">Put back on my list</button>`;
   }
   const canRecord =
-    task && ["planned", "postponed"].includes(task.status) && !task.issue;
+    item.status === "pending" && Boolean(item.taskId);
   return /* HTML */ `<div class="actions">
     <button
       class="primary"
       type="button"
       data-complete-task="${escapeHtml(item.taskId)}"
+      data-purchase-source="mission"
       ${canRecord ? "" : "disabled data-unavailable"}
     >
       Record purchased

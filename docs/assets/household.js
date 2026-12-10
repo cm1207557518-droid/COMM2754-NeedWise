@@ -1,4 +1,4 @@
-import { products } from "./data.js?v=0.4.24";
+import { products } from "./data.js?v=0.4.25";
 import {
   addDays,
   choices,
@@ -8,7 +8,7 @@ import {
   optimise,
   predict,
   todayISO,
-} from "./engine.js?v=0.4.24";
+} from "./engine.js?v=0.4.25";
 function uniqueId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -448,7 +448,7 @@ export function restoreTask(next, id) {
     );
   next.tasks = next.tasks.filter((item) => item.id !== id);
 }
-export function taskPurchase(next, id, date = todayISO()) {
+export function taskPurchase(next, id, date = todayISO(), source = "task") {
   const mission = next.mission;
   const plannedItem =
     mission?.stage !== "completed"
@@ -472,7 +472,11 @@ export function taskPurchase(next, id, date = todayISO()) {
     )
   )
     throw new Error("This purchase has already been recorded.");
-  if (plannedItem && mission.stage === "shopping")
+  if (source === "mission") {
+    if (!plannedItem || mission.stage !== "shopping")
+      throw new Error("This confirmed shopping item is no longer active.");
+    if (mission.unavailableCategoryIds.includes(plannedItem.categoryId))
+      throw new Error("Put this item back on your list before recording a purchase.");
     return {
       task: {
         id: plannedItem.taskId,
@@ -487,6 +491,7 @@ export function taskPurchase(next, id, date = todayISO()) {
       quantity: plannedItem.count * plannedItem.pack,
       cost: plannedItem.cost,
     };
+  }
   const task = taskList(next, date).find((item) => item.id === id);
   if (!task || task.status === "cancelled" || task.status === "completed")
     throw new Error("This purchase task is no longer active.");
@@ -502,8 +507,8 @@ export function taskPurchase(next, id, date = todayISO()) {
     cost: task.count * product.price,
   };
 }
-export function completeTask(next, id, date = todayISO()) {
-  const purchase = taskPurchase(next, id, date);
+export function completeTask(next, id, date = todayISO(), source = "task") {
+  const purchase = taskPurchase(next, id, date, source);
   const { task } = purchase;
   recordStock(next, {
     categoryId: task.categoryId,

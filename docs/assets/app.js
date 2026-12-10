@@ -1,15 +1,15 @@
-import { installExperience } from "./experience.js?v=0.4.24";
-import { installAssistant } from "./assistant-ui.js?v=0.4.24";
-import { installMission } from "./mission-ui.js?v=0.4.24";
-import { installInventory } from "./inventory-ui.js?v=0.4.24";
-import { installPreferences } from "./preferences-ui.js?v=0.4.24";
-import { installProductLookup } from "./lookup-ui.js?v=0.4.24";
-import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.24";
-import { readScenario } from "./scenarios.js?v=0.4.24";
-import { renderScenarioDialog } from "./calendar-view.js?v=0.4.24";
-import { installCalendarDetails } from "./calendar-ui.js?v=0.4.24";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.24";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.24";
+import { installExperience } from "./experience.js?v=0.4.25";
+import { installAssistant } from "./assistant-ui.js?v=0.4.25";
+import { installMission } from "./mission-ui.js?v=0.4.25";
+import { installInventory } from "./inventory-ui.js?v=0.4.25";
+import { installPreferences } from "./preferences-ui.js?v=0.4.25";
+import { installProductLookup } from "./lookup-ui.js?v=0.4.25";
+import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.25";
+import { readScenario } from "./scenarios.js?v=0.4.25";
+import { renderScenarioDialog } from "./calendar-view.js?v=0.4.25";
+import { installCalendarDetails } from "./calendar-ui.js?v=0.4.25";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.25";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.25";
 import {
   catalogue,
   currentPlan,
@@ -18,13 +18,13 @@ import {
   recordStock,
   taskPurchase,
   completeTask,
-} from "./household.js?v=0.4.24";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.24";
-import { sameBarcode } from "./lookup-view.js?v=0.4.24";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.24";
-import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.24";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.24";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.24";
+} from "./household.js?v=0.4.25";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.25";
+import { sameBarcode } from "./lookup-view.js?v=0.4.25";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.25";
+import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.25";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.25";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.25";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -1046,7 +1046,8 @@ document.addEventListener("click", (event) => {
   try {
     if (button.dataset.completeTask) {
       const date = todayISO();
-      const purchase = taskPurchase(next, button.dataset.completeTask, date);
+      const source = button.dataset.purchaseSource ?? "task";
+      const purchase = taskPurchase(next, button.dataset.completeTask, date, source);
       const { task } = purchase;
       if (
         !confirm(
@@ -1054,7 +1055,7 @@ document.addEventListener("click", (event) => {
         )
       )
         return;
-      completeTask(next, task.id, date);
+      completeTask(next, task.id, date, source);
       void persist(
         next,
         "Purchase recorded. Inventory and remaining planning budget updated.",

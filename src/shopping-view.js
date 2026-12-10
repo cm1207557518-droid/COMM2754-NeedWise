@@ -28,6 +28,7 @@ export function taskActions(task) {
     <button
       class="primary"
       data-complete-task="${escapeHtml(task.id)}"
+      data-purchase-source="task"
       ${task.issue ? 'data-unavailable="true" disabled' : ""}
     >
       Confirm purchased</button

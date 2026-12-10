@@ -1,20 +1,20 @@
-import { renderMissionShopping } from "./mission-view.js?v=0.4.24";
-import { candidateDetails, money, totals } from "./engine.js?v=0.4.24";
+import { renderMissionShopping } from "./mission-view.js?v=0.4.25";
+import { candidateDetails, money, totals } from "./engine.js?v=0.4.25";
 import {
   availableBudget,
   catalogue,
   recommendationCatalogue,
   currentPlan,
   taskList,
-} from "./household.js?v=0.4.24";
-import { unitPrice } from "./format.js?v=0.4.24";
+} from "./household.js?v=0.4.25";
+import { unitPrice } from "./format.js?v=0.4.25";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   metricCard,
   modeOptions,
-} from "./ui.js?v=0.4.24";
+} from "./ui.js?v=0.4.25";
 export function taskActions(task) {
   if (task.status === "completed") return '<span class="pill">Purchased</span>';
   if (task.status === "cancelled")
@@ -28,6 +28,7 @@ export function taskActions(task) {
     <button
       class="primary"
       data-complete-task="${escapeHtml(task.id)}"
+      data-purchase-source="task"
       ${task.issue ? 'data-unavailable="true" disabled' : ""}
     >
       Confirm purchased</button
