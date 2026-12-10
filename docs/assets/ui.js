@@ -1,3 +1,5 @@
+import { renderTemplate, setText } from "./dom.js?v=0.4.32";
+
 export function escapeHtml(value) {
   const characters = {
     "&": "&amp;",
@@ -26,27 +28,25 @@ export function categoryImage(category, className = "category-image") {
     "bags",
   ];
   const image = illustrated.includes(category.id) ? category.id : "soap";
-  return /* HTML */ `<img
-    class="${className}"
-    src="./images/${image}.svg"
-    alt=""
-    width="112"
-    height="112"
-  />`;
+  return renderTemplate("ui-image", (root) => {
+    const img = root.querySelector("img");
+    img.className = className;
+    img.setAttribute("src", `./images/${image}.svg`);
+  });
 }
 export function pageHeading(label, title, description) {
-  return /* HTML */ `<section class="hero page-heading">
-    <div class="eyebrow">${label}</div>
-    <h1>${title}</h1>
-    <p class="muted">${description}</p>
-  </section>`;
+  return renderTemplate("ui-heading", (root) => {
+    setText(root, ".eyebrow", label);
+    setText(root, "h1", title);
+    setText(root, "p", description);
+  });
 }
 export function metricCard(label, value, description) {
-  return /* HTML */ `<section class="card metric-card">
-    <div class="label">${label}</div>
-    <div class="value">${value}</div>
-    <p class="muted">${description}</p>
-  </section>`;
+  return renderTemplate("ui-metric", (root) => {
+    setText(root, ".label", label);
+    setText(root, ".value", value);
+    setText(root, "p", description);
+  });
 }
 export const modeLabels = {
   "lowest-cost": "Lowest cost",
@@ -56,14 +56,23 @@ export const modeLabels = {
 };
 export function modeOptions(mode = "lowest-cost") {
   return Object.entries(modeLabels)
-    .map(
-      ([value, label]) =>
-        `<option value="${value}" ${mode === value ? "selected" : ""}>${label}</option>`,
+    .map(([value, label]) =>
+      renderTemplate("ui-option", (root) => {
+        const option = root.querySelector("option");
+        option.value = value;
+        option.textContent = label;
+        option.toggleAttribute("selected", mode === value);
+      }),
     )
     .join("");
 }
-export function field(label, name, value = "", attributes = "") {
-  return /* HTML */ `<label
-    >${label}<input name="${name}" value="${escapeHtml(value)}" ${attributes}
-  /></label>`;
+export function field(label, name, value = "", attributes = {}) {
+  return renderTemplate("ui-field", (root) => {
+    const input = root.querySelector("input");
+    input.name = name;
+    input.setAttribute("value", String(value ?? ""));
+    for (const [attribute, content] of Object.entries(attributes))
+      input.setAttribute(attribute, content);
+    input.before(document.createTextNode(label));
+  });
 }

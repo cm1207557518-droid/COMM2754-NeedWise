@@ -1,0 +1,252 @@
+<!-- quick-entry: native page structure. -->
+<template id="quick-entry-quick-stock-dialog-quick-stock-dialog">
+  <dialog
+    id="quickStockDialog"
+    class="quick-stock-dialog"
+    aria-labelledby="quickStockTitle"
+  >
+    <form id="quickStockForm">
+      <div class="dialog-header">
+        <h2 id="quickStockTitle">Update stock</h2>
+        <button
+          class="dialog-close"
+          type="button"
+          data-close=""
+          aria-label="Close stock update"
+          >×</button
+        >
+      </div>
+      <div class="quick-stock-dialog-body">
+        <div id="quickStockSummary" class="quick-stock-summary"></div>
+        <p id="quickStockUnits" class="field-hint"></p>
+        <input type="hidden" name="categoryId" />
+        <label
+          >What changed?<select name="action">
+            <option value="bought">I bought some</option>
+            <option value="low">It is running low</option>
+            <option value="recount">I checked what is left</option>
+          </select></label
+        >
+        <div class="formgrid">
+          <label
+            >Full pack amount<input
+              name="packSize"
+              type="number"
+              min="0.01"
+              max="100000"
+              step="any"
+              required=""
+              value="1" /></label
+          ><label>Date<input name="date" type="date" required="" /></label>
+        </div>
+        <div data-quick-fields="bought">
+          <div class="formgrid">
+            <label
+              >Number of packs<input
+                name="count"
+                type="number"
+                min="1"
+                max="100"
+                value="1" /></label
+            ><label
+              >Total paid (£, optional)<input
+                name="cost"
+                type="number"
+                min="0"
+                max="200"
+                step="0.01"
+            /></label>
+          </div>
+          <p class="field-hint">
+            Adds known purchased units to the last recorded amount. Check the
+            real cupboard if that snapshot is old.
+          </p>
+        </div>
+        <div data-quick-fields="estimate">
+          <label
+            >Approximate amount remaining<select name="remaining">
+              <template data-view="select"></template> </select
+          ></label>
+          <p class="field-hint">
+            This replaces the last snapshot with an estimate of the remaining
+            proportion.
+          </p>
+        </div>
+        <div data-quick-fields="recount">
+          <details>
+            <summary>I know the exact amount</summary>
+            <label
+              >Exact remaining amount (optional)<input
+                name="quantity"
+                type="number"
+                min="0"
+                max="100000"
+                step="any"
+            /></label>
+            <p class="field-hint">
+              An exact amount takes priority over the proportion above.
+            </p>
+          </details>
+        </div>
+        <label
+          >Note (optional)<input name="note" type="text" maxlength="160"
+        /></label>
+        <div class="actions">
+          <button class="primary" type="submit">Save cupboard update</button
+          ><button class="secondary" type="button" data-close="">Cancel</button>
+        </div>
+        <details class="quick-stock-advanced">
+          <summary>More options</summary>
+          <div class="actions">
+            <button
+              class="text-button"
+              type="button"
+              data-quick-edit=""
+              data-edit=""
+              >Edit essential settings</button
+            >
+            <button
+              class="text-button"
+              type="button"
+              data-quick-record=""
+              data-record=""
+              >Record use / disposal</button
+            >
+            <button
+              class="text-button danger-text"
+              type="button"
+              data-quick-delete=""
+              data-delete-item=""
+              >Delete essential</button
+            >
+          </div>
+        </details>
+      </div>
+    </form>
+  </dialog>
+</template>
+
+<template id="quick-entry-quick-stock-summary-quick-stock-illustration">
+  <div class="quick-stock-illustration"
+    ><template data-view="category-image"></template
+  ></div>
+  <div class="quick-stock-summary-copy">
+    <h3><template data-view="name"></template></h3>
+    <span class="small-label">Estimated today</span>
+    <div class="quick-stock-amount"
+      ><template data-view="quick-stock-amount"></template>
+      <span><template data-view="unit"></template></span
+    ></div>
+    <p><template data-view="p"></template></p>
+    <span class="" data-view="span"
+      ><template data-view="status"></template
+    ></span>
+  </div>
+</template>
+
+<template id="quick-entry-setup-dialog-option">
+  <option value="keep" selected="" data-view="option"></option>
+</template>
+
+<template id="quick-entry-setup-dialog-setup-essential">
+  <article class="setup-essential">
+    <label class="checkbox-field"
+      ><input
+        type="checkbox"
+        name="itemIds"
+        value=""
+        data-view="item-ids" /><span
+        ><template data-view="name"></template></span
+    ></label>
+    <div class="product-art mini"
+      ><template data-view="category-image"></template
+    ></div>
+    <template data-view="setup-essential"></template
+    ><label
+      >Roughly how much is left?<select name="" data-view="select">
+        <template data-view="select-2"></template
+        ><template data-view="select-3"></template> </select
+    ></label>
+    <details>
+      <summary>Usage estimate</summary>
+      <p class="field-hint">
+        Leave blank to use the initial household estimate. Actual use records
+        will improve it.
+      </p>
+      <template data-view="details"></template>
+    </details>
+  </article>
+</template>
+
+<template id="quick-entry-setup-dialog-setup-dialog">
+  <dialog id="setupDialog" aria-labelledby="setupTitle">
+    <form id="setupForm" novalidate="">
+      <div class="eyebrow">A SMALL START</div>
+      <h2 id="setupTitle">Make your first weekly plan</h2>
+      <p class="muted">
+        Start with a few essentials and roughly how much is left. You can refine
+        the estimates later.
+      </p>
+      <div class="formgrid">
+        <label
+          >People at home<input
+            name="householdSize"
+            type="number"
+            min="1"
+            max="20"
+            required="" /></label
+        ><label
+          >Remaining planning budget (£)<input
+            name="budget"
+            type="number"
+            min="0"
+            max="200"
+            step="0.01"
+            required="" /></label
+        ><label
+          >Monthly limit (£)<input
+            name="monthlyBudget"
+            type="number"
+            min="0"
+            max="200"
+            step="0.01"
+            required="" /></label
+        ><label
+          >Next shopping date<input
+            name="nextShoppingDate"
+            type="date"
+            required=""
+        /></label>
+      </div>
+      <fieldset>
+        <legend>
+          Choose your essentials · three to five is a useful start
+        </legend>
+        <div class="setup-essential-grid">
+          <template data-view="setup-essential-grid"></template>
+        </div>
+      </fieldset>
+      <label class="checkbox-field"
+        ><input type="checkbox" name="replace" data-view="replace" /><span
+          >Keep only the selected essentials<small
+            >Other essentials, their local products and active tasks are removed
+            after confirmation. Stock history is retained. Leave unchecked to
+            keep them unchanged.</small
+          ></span
+        ></label
+      >
+      <p class="notice">
+        Proportions create approximate snapshots, not measured amounts. Review
+        the selected essentials and budget before saving.
+      </p>
+      <div class="actions">
+        <button class="primary" type="submit">Save my weekly setup</button
+        ><button class="secondary" type="button" data-close="">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</template>
+
+<template id="quick-entry-level-options-option">
+  <option value="" data-view="option"></option>
+</template>

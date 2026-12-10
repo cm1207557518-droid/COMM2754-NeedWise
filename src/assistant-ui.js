@@ -1,204 +1,13 @@
+import {
+  replaceContent,
+  renderTemplate,
+  setAttributes,
+  replaceText,
+} from "./dom.js";
 import { assistantReply } from "./assistant.js";
 import { availableBudget, currentPlan } from "./household.js";
 import { addDays, isISODate, money, todayISO, totals } from "./engine.js";
 import { startMission } from "./mission.js";
-import { escapeHtml } from "./ui.js";
-
-const prompts = [
-  ["Help me set up a shop", "Help me set up a shop"],
-  ["What needs buying?", "What should I buy this week?"],
-  ["Keep it under £10", "I only have £10 for this shop."],
-  ["Why this product?", "Why should I buy laundry detergent?"],
-  ["Plan around travel", "I will be away next week for 7 days."],
-];
-
-function renderConversation() {
-  return /* HTML */ `<section
-    class="panel assistant-chat"
-    aria-labelledby="assistantChatTitle"
-  >
-    <div class="assistant-chat-head">
-      <div class="path-heading">
-        <span class="pill path-label">PATH 1 · ASSISTED SETUP</span>
-        <h2 id="assistantChatTitle">
-          Let the assistant help you set up
-        </h2>
-      </div>
-      <button class="text-button" id="assistantClear" type="button">
-        Clear
-      </button>
-    </div>
-    <p class="assistant-mode-note">
-      Plan from your household settings, stock and budget. Review your draft
-      before saving.
-    </p>
-    <form id="assistantForm">
-      <label for="assistantQuestion"
-        >Tell me what you need
-        <span class="field-hint">Ask in plain language</span></label
-      >
-      <textarea
-        id="assistantQuestion"
-        name="question"
-        rows="2"
-        maxlength="500"
-        required
-        placeholder="For example: Help me set up a shop, or tell me what needs buying this week."
-      ></textarea>
-      <div class="assistant-composer-foot">
-        <span class="field-hint">Review a suggestion before saving.</span
-        ><button class="primary" type="submit" id="assistantSend">
-          Ask assistant
-        </button>
-      </div>
-    </form>
-    <div class="assistant-prompts" aria-label="Suggested questions">
-      ${prompts
-        .map(
-          ([label, question]) =>
-            `<button type="button" class="secondary" data-assistant-prompt="${escapeHtml(question)}">${label}</button>`,
-        )
-        .join("")}
-    </div>
-    <p id="assistantStatus" class="field-hint" role="status"></p>
-    <section
-      id="assistantThread"
-      class="assistant-thread"
-      aria-labelledby="assistantThreadTitle"
-      hidden
-    >
-      <div class="assistant-thread-head">
-        <h3 id="assistantThreadTitle">Conversation</h3>
-        <button
-          class="text-button"
-          type="button"
-          id="assistantExpand"
-          aria-haspopup="dialog"
-          aria-controls="assistantConversationDialog"
-        >
-          Open conversation
-        </button>
-      </div>
-      <div
-        id="assistantMessages"
-        class="assistant-messages"
-        role="log"
-        aria-live="polite"
-        aria-relevant="additions"
-      ></div>
-    </section>
-    <p class="assistant-ocr-note field-hint">
-      Bought something already?
-      <button class="text-button" type="button" data-assistant-receipt>
-        Open receipt reader
-      </button>
-    </p>
-  </section>`;
-}
-
-function renderConversationDialog() {
-  return /* HTML */ `<dialog
-    id="assistantConversationDialog"
-    class="assistant-conversation-dialog"
-    aria-labelledby="assistantConversationTitle"
-  >
-    <div class="assistant-conversation-head">
-      <h2 id="assistantConversationTitle">Conversation</h2>
-      <button class="secondary" type="button" id="assistantConversationClose">
-        Close
-      </button>
-    </div>
-    <div id="assistantFullMessages" class="assistant-full-messages"></div>
-  </dialog>`;
-}
-
-function renderBudgetDialog() {
-  return /* HTML */ `<dialog
-    id="assistantBudgetDialog"
-    aria-labelledby="assistantBudgetTitle"
-  >
-    <form id="assistantBudgetForm">
-      <h2 id="assistantBudgetTitle">Review this budget draft</h2>
-      <p>
-        Compare the proposal with your saved plan. Stock and purchase records
-        stay the same.
-      </p>
-      <div id="assistantBudgetPreview" class="decision-preview"></div>
-      <p class="field-hint">
-        Manual choices and firm exclusions still apply. A lower budget can leave
-        some needs uncovered. The monthly limit is retained.
-      </p>
-      <div class="actions">
-        <button class="primary" type="submit">Save budget &amp; priority</button
-        ><button class="secondary" id="assistantBudgetCancel" type="button">
-          Cancel
-        </button>
-      </div>
-    </form>
-  </dialog>`;
-}
-
-function renderSetupDialog() {
-  return /* HTML */ `<dialog
-    id="assistantSetupDialog"
-    aria-labelledby="assistantSetupTitle"
-  >
-    <form id="assistantSetupForm" novalidate>
-      <h2 id="assistantSetupTitle">Review your shop setup</h2>
-      <p>
-        This draft starts with your saved settings. Change any field
-        before continuing to stock checks.
-      </p>
-      <div class="formgrid">
-        <label
-          >Shopping date<input
-            name="shoppingDate"
-            type="date"
-            min="${todayISO()}"
-            max="${addDays(todayISO(), 90)}"
-            required
-        /></label>
-        <label
-          >Remaining shopping budget (£)<input
-            name="budget"
-            type="number"
-            min="0"
-            max="200"
-            step="0.01"
-            required
-        /></label>
-      </div>
-      <label
-        >Anything to remember?<textarea
-          name="note"
-          rows="2"
-          maxlength="300"
-          placeholder="Optional note for this shop"
-        ></textarea>
-      </label>
-      <p class="field-hint">
-        The monthly limit and firm product exclusions still apply. Saving starts
-        a trip; no purchase or stock change is recorded.
-      </p>
-      <div class="actions">
-        <button class="primary" type="submit">Save &amp; check stock</button
-        ><button
-          class="secondary"
-          type="button"
-          id="assistantSetupCancel"
-          data-close
-        >
-          Cancel
-        </button>
-      </div>
-    </form>
-  </dialog>`;
-}
-
-// Conversation and the current task are shown together in the home workspace.
-export function renderAssistantSupport() {
-  return `<div class="assistant-support assistant-workspace">${renderConversation()}</div>${renderConversationDialog()}${renderBudgetDialog()}${renderSetupDialog()}`;
-}
 
 // This is a front-end preview, not a language-model client. Only reviewed
 // draft actions can reach the existing revision-checked save function.
@@ -217,12 +26,92 @@ export function installAssistant(app) {
           .map((message, index) => {
             const reply = message.reply;
             const stale = reply.revision !== app.getState().revision;
-            return `<section class="assistant-turn"><p class="assistant-question"><span>You</span>${escapeHtml(message.question)}</p><article class="assistant-answer"><div class="assistant-answer-source">${escapeHtml(reply.source)}</div><h3>${escapeHtml(reply.title)}</h3><p>${escapeHtml(reply.summary)}</p>
-        <dl class="assistant-reply-facts">${reply.facts.map((fact) => `<div><dt>${escapeHtml(fact.label)}</dt><dd>${escapeHtml(fact.value)}</dd></div>`).join("")}</dl>
-        ${reply.reasons.length ? `<details class="assistant-reasons"><summary>Why this suggestion?</summary><ul>${reply.reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("")}</ul></details>` : ""}
-        ${stale ? '<p class="notice">Your saved plan has changed since this reply. Ask again for an up-to-date draft.</p>' : ""}
-        <div class="actions">${reply.actions.map((action, actionIndex) => `<button type="button" class="secondary" data-assistant-action="${index}:${actionIndex}" ${stale ? "disabled data-unavailable" : ""}>${escapeHtml(action.label)}</button>`).join("")}</div>
-      </article></section>`;
+            return renderTemplate(
+              "assistant-ui-messages-assistant-turn",
+              (root) => {
+                replaceText(root, '[data-view="question"]', message.question);
+                replaceText(root, '[data-view="source"]', reply.source);
+                replaceText(root, '[data-view="title"]', reply.title);
+                replaceText(root, '[data-view="summary"]', reply.summary);
+                replaceContent(
+                  root,
+                  '[data-view="assistant-reply-facts"]',
+                  reply.facts
+                    .map((fact) =>
+                      renderTemplate("assistant-ui-messages-div", (root) => {
+                        replaceText(root, '[data-view="label"]', fact.label);
+                        replaceText(root, '[data-view="value"]', fact.value);
+                      }),
+                    )
+                    .join(""),
+                );
+                replaceContent(
+                  root,
+                  '[data-view="assistant-answer"]',
+                  reply.reasons.length
+                    ? renderTemplate(
+                        "assistant-ui-messages-assistant-reasons",
+                        (root) => {
+                          replaceContent(
+                            root,
+                            '[data-view="ul"]',
+                            reply.reasons
+                              .map((reason) =>
+                                renderTemplate(
+                                  "assistant-ui-messages-li",
+                                  (root) => {
+                                    replaceText(
+                                      root,
+                                      '[data-view="li"]',
+                                      reason,
+                                    );
+                                  },
+                                ),
+                              )
+                              .join(""),
+                          );
+                        },
+                      )
+                    : "",
+                );
+                replaceContent(
+                  root,
+                  '[data-view="assistant-answer-2"]',
+                  stale ? renderTemplate("assistant-ui-messages-notice") : "",
+                );
+                replaceContent(
+                  root,
+                  '[data-view="actions"]',
+                  reply.actions
+                    .map((action, actionIndex) =>
+                      renderTemplate(
+                        "assistant-ui-messages-secondary",
+                        (root) => {
+                          root
+                            .querySelector('[data-view="secondary"]')
+                            .setAttribute(
+                              "data-assistant-action",
+                              index + ":" + actionIndex,
+                            );
+                          setAttributes(
+                            root,
+                            '[data-view="secondary"]',
+                            stale
+                              ? { disabled: "", "data-unavailable": "" }
+                              : {},
+                          );
+                          replaceText(
+                            root,
+                            '[data-view="label"]',
+                            action.label,
+                          );
+                        },
+                      ),
+                    )
+                    .join(""),
+                );
+              },
+            );
           })
           .join("")
       : "";
@@ -269,8 +158,38 @@ export function installAssistant(app) {
       plan.filter((item) => item.forecast.need > 0 && item.choice.coverage < 1)
         .length;
     budgetDraft = { budget: action.budget, mode: action.mode, revision };
-    get("assistantBudgetPreview").innerHTML =
-      `<table><thead><tr><th>Result</th><th>Current</th><th>Draft</th></tr></thead><tbody><tr><th>Planning allowance</th><td>${money(current.prefs.budget)}</td><td>${money(next.prefs.budget)}</td></tr><tr><th>Available after monthly cap</th><td>${money(availableBudget(current))}</td><td>${money(availableBudget(next))}</td></tr><tr><th>Priority</th><td>${escapeHtml(current.prefs.mode.replaceAll("-", " "))}</td><td>Lowest cost</td></tr><tr><th>Basket cost</th><td>${money(before.cost)}</td><td>${money(after.cost)}</td></tr><tr><th>Demand coverage</th><td>${Math.round(before.coverage * 100)}%</td><td>${Math.round(after.coverage * 100)}%</td></tr><tr><th>Unmet essentials</th><td>${unmet(beforePlan)}</td><td>${unmet(afterPlan)}</td></tr></tbody></table>`;
+    get("assistantBudgetPreview").innerHTML = renderTemplate(
+      "assistant-ui-open-budget-table",
+      (root) => {
+        replaceText(root, '[data-view="td"]', money(current.prefs.budget));
+        replaceText(root, '[data-view="td-2"]', money(next.prefs.budget));
+        replaceText(
+          root,
+          '[data-view="td-3"]',
+          money(availableBudget(current)),
+        );
+        replaceText(root, '[data-view="td-4"]', money(availableBudget(next)));
+        replaceText(
+          root,
+          '[data-view="td-5"]',
+          current.prefs.mode.replaceAll("-", " "),
+        );
+        replaceText(root, '[data-view="td-6"]', money(before.cost));
+        replaceText(root, '[data-view="td-7"]', money(after.cost));
+        replaceText(
+          root,
+          '[data-view="td-8"]',
+          Math.round(before.coverage * 100),
+        );
+        replaceText(
+          root,
+          '[data-view="td-9"]',
+          Math.round(after.coverage * 100),
+        );
+        replaceText(root, '[data-view="td-10"]', unmet(beforePlan));
+        replaceText(root, '[data-view="td-11"]', unmet(afterPlan));
+      },
+    );
     app.openDialog("assistantBudgetDialog");
   }
 

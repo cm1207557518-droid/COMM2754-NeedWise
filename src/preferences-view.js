@@ -1,41 +1,91 @@
+import {
+  replaceContent,
+  renderTemplate,
+  setAttributes,
+  replaceText,
+  setValue,
+} from "./dom.js";
 import { renderRoutineShortcut } from "./capture-view.js";
 import { todayISO } from "./engine.js";
 import { preferenceOptions } from "./preference-options.js";
-import { renderScenarioFields, scenarioType } from "./scenarios.js";
+import { scenarioType } from "./scenarios.js";
+import { renderScenarioFields } from "./scenarios-view.js";
 import { renderPreferenceImpact } from "./preference-impact.js";
-import { escapeHtml, field } from "./ui.js";
+import { escapeHtml } from "./ui.js";
 import { workspaceTabs, workspacePager } from "./workspace-view.js";
 
 function preferenceGroup(topic, title, content) {
-  return /* HTML */ `<section class="preference-group" data-page-item aria-labelledby="preference-group-${topic}">
-    <div class="preference-group-head">
-      <h2 id="preference-group-${topic}">${escapeHtml(title)}</h2>
-      <figure class="preference-art" aria-hidden="true">
-        <img src="./images/preference-${topic}.svg" width="280" height="240"
-          alt="" decoding="async" />
-      </figure>
-    </div>
-    ${content}
-  </section>`;
+  return renderTemplate(
+    "preferences-preference-group-preference-group",
+    (root) => {
+      root
+        .querySelector('[data-view="preference-group"]')
+        .setAttribute("aria-labelledby", "preference-group-" + topic);
+      root
+        .querySelector('[data-view="h2"]')
+        .setAttribute("id", "preference-group-" + topic);
+      root
+        .querySelector('[data-view="img"]')
+        .setAttribute("src", "./images/preference-" + topic + ".svg");
+      replaceText(root, '[data-view="h2-2"]', title);
+      replaceContent(root, '[data-view="preference-group-2"]', content);
+    },
+  );
 }
 
 function choiceDropdown(label, name, values, selected) {
-  return /* HTML */ `<div class="preference-field">
-    <span id="${name}Label">${label}</span>
-    <details class="preference-picker" data-workspace-detail>
-      <summary aria-labelledby="${name}Label ${name}Prompt">
-        <span id="${name}Prompt">${selected.length ? escapeHtml(selected.join(", ")) : "Choose from the list"}</span>
-        <span class="preference-chevron" aria-hidden="true">⌄</span>
-      </summary>
-      <div class="preference-options" role="group" aria-labelledby="${name}Label">
-        ${values.map((value) => /* HTML */ `<label class="preference-option">
-          <input type="checkbox" name="${name}" value="${escapeHtml(value)}"
-            ${selected.some((item) => item.trim().toLowerCase() === value.toLowerCase()) ? "checked" : ""} />
-          <span>${escapeHtml(value)}</span>
-        </label>`).join("") || '<p class="muted">No choices available yet.</p>'}
-      </div>
-    </details>
-  </div>`;
+  return renderTemplate(
+    "preferences-choice-dropdown-preference-field",
+    (root) => {
+      root
+        .querySelector('[data-view="span"]')
+        .setAttribute("id", name + "Label");
+      root
+        .querySelector('[data-view="summary"]')
+        .setAttribute("aria-labelledby", name + "Label " + name + "Prompt");
+      root
+        .querySelector('[data-view="span-2"]')
+        .setAttribute("id", name + "Prompt");
+      root
+        .querySelector('[data-view="preference-options"]')
+        .setAttribute("aria-labelledby", name + "Label");
+      replaceText(root, '[data-view="span-3"]', label);
+      replaceContent(
+        root,
+        '[data-view="span-4"]',
+        selected.length
+          ? escapeHtml(selected.join(", "))
+          : "Choose from the list",
+      );
+      replaceContent(
+        root,
+        '[data-view="preference-options-2"]',
+        values
+          .map((value) =>
+            renderTemplate(
+              "preferences-choice-dropdown-preference-option",
+              (root) => {
+                setAttributes(root, '[data-view="input"]', {
+                  name: name,
+                  value: value,
+                });
+                setAttributes(
+                  root,
+                  '[data-view="input"]',
+                  selected.some(
+                    (item) => item.trim().toLowerCase() === value.toLowerCase(),
+                  )
+                    ? { checked: "" }
+                    : {},
+                );
+                replaceText(root, '[data-view="span"]', value);
+              },
+            ),
+          )
+          .join("") || renderTemplate("preferences-choice-dropdown-muted"),
+      );
+    },
+  );
 }
 
 export function renderPreferences(state) {
@@ -46,90 +96,215 @@ export function renderPreferences(state) {
     ["products", "Products"],
     ["routines", "Scenarios"],
   ];
-  const household = preferenceGroup("household", "Household & budget", /* HTML */ `
-    <div class="formgrid">
-      ${field("Monthly budget limit (£)", "monthlyBudget", (prefs.monthlyBudget ?? 3500) / 100,
-        'type="number" min="0" max="200" step="0.01" required')}
-      ${field("Remaining planning budget (£)", "budget", prefs.budget / 100,
-        'type="number" min="0" max="200" step="0.01" required')}
-      ${field("Household size", "householdSize", prefs.householdSize || 1,
-        'type="number" min="1" max="20" required')}
-    </div>`);
-  const shopping = preferenceGroup("shopping", "Shopping rhythm", /* HTML */ `
-    <div class="formgrid">
-      ${field("Next shopping date", "nextShoppingDate", prefs.nextShoppingDate || todayISO(),
-        `type="date" min="${todayISO()}" required`)}
-      ${field("Shopping interval (days)", "shoppingFrequency", prefs.shoppingFrequency || 7,
-        'type="number" min="1" max="30" required')}
-      ${field("Reminder lead time (days)", "lead", prefs.lead,
-        'type="number" min="0" max="14" required')}
-      <label>Usual shopping day<select name="shoppingDay">
-        <option value="-1" ${prefs.shoppingDay === -1 || prefs.shoppingDay === undefined ? "selected" : ""}>Any day</option>
-        ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-          .map((day, index) => /* HTML */ `<option value="${index}" ${prefs.shoppingDay === index ? "selected" : ""}>${day}</option>`).join("")}
-      </select></label>
-      ${field("Planning horizon (days)", "horizon", prefs.horizon,
-        'type="number" min="1" max="90" required')}
-    </div>`);
-  const products = preferenceGroup("products", "Brands & ingredients", /* HTML */ `
-    <div class="formgrid">
-      ${choiceDropdown("Preferred brands", "preferredBrands", options.preferredBrands, prefs.preferredBrands || [])}
-      ${choiceDropdown("Excluded brands", "excludedBrands", options.excludedBrands, prefs.excludedBrands || [])}
-      ${choiceDropdown("Excluded ingredients", "excludedIngredients", options.excludedIngredients, prefs.excludedIngredients || [])}
-      <label class="checkbox-field">
-        <input type="checkbox" name="fragranceFree" ${prefs.fragranceFree ? "checked" : ""} />
-        <span>Fragrance-free only<small>Unknown fragrance information is excluded.</small></span>
-      </label>
-      <label class="checkbox-field">
-        <input type="checkbox" name="ecoPackaging" ${prefs.ecoPackaging ? "checked" : ""} />
-        <span>Prefer evidenced packaging</span>
-      </label>
-    </div>
-    <p class="field-hint">Ingredient exclusions also leave out products with unknown ingredients.</p>`);
-  const routineForm = /* HTML */ `
-    <p id="routineDraft" class="notice" role="status" hidden></p>
-    <form id="adjustmentForm" class="formgrid">
-      ${renderScenarioFields({ start: todayISO(), end: todayISO(), scenarioType: "custom", multiplier: 1 })}
-      <button class="primary" type="submit">Add scenario</button>
-    </form>
-    <details data-workspace-detail><summary>Describe a scenario</summary>${renderRoutineShortcut()}</details>`;
-  const routineHistory = /* HTML */ `<div class="routine-history" ${(prefs.adjustments || []).length ? "" : "hidden"}>
-      <div class="scenario-list" data-paged-list="routines" data-page-size="5" data-mobile-size="3">
-        ${(prefs.adjustments || []).map((item) => /* HTML */ `<div class="line" data-page-item>
-          <div><strong>${escapeHtml(item.label)}</strong><small>${item.start} – ${item.end} · ${scenarioType(item)} · ×${item.multiplier}</small></div>
-          <button class="secondary" data-edit-scenario="${escapeHtml(item.id)}">Edit</button>
-          <button class="secondary" data-remove-adjustment="${escapeHtml(item.id)}">Remove</button>
-        </div>`).join("")}
-      </div>
-      ${workspacePager("routines", "Scenario pagination")}
-    </div>${(prefs.adjustments || []).length ? "" : '<p class="muted">No scenarios yet. Add one when you travel or have visitors.</p>'}`;
-  const routines = preferenceGroup("routines", "Travel & visitors", workspaceTabs("routines", [
-    { id: "create", label: "Add scenario", content: routineForm },
-    { id: "saved", label: "Saved scenarios", content: routineHistory },
-  ]));
-  return /* HTML */ `<section class="panel preferences-panel" id="preferencesWorkspace">
-    <div class="preference-tabs" role="tablist" aria-label="Preference settings">
-      ${tabs.map(([id, label], index) => /* HTML */ `<button type="button"
-        id="preference-tab-${id}" role="tab" data-preference-tab="${id}"
-        aria-controls="preference-panel-${id}" aria-selected="${index === 0}"
-        tabindex="${index === 0 ? 0 : -1}">${label}</button>`).join("")}
-    </div>
-    <form id="settingsForm" novalidate>
-      <section class="preference-tabpanel" id="preference-panel-household"
-        role="tabpanel" aria-labelledby="preference-tab-household">
-        <div class="preference-groups" data-paged-list="household-settings" data-page-size="2" data-mobile-size="1">${household}${shopping}</div>
-        ${workspacePager("household-settings", "Household and shopping settings pagination")}
-      </section>
-      <section class="preference-tabpanel" id="preference-panel-products" hidden
-        role="tabpanel" aria-labelledby="preference-tab-products">
-        <div class="preference-groups preference-groups-single">${products}</div>
-      </section>
-      <div class="preference-save" id="preferenceSave">
-        <div id="preferenceImpact" class="preference-impact" aria-live="polite">${renderPreferenceImpact(state)}</div>
-        <button class="primary" type="submit">Save preferences</button>
-      </div>
-    </form>
-    <section class="preference-tabpanel" id="preference-panel-routines" hidden
-      role="tabpanel" aria-labelledby="preference-tab-routines">${routines}</section>
-  </section>`;
+  const household = preferenceGroup(
+    "household",
+    "Household & budget",
+    renderTemplate("preferences-preferences-formgrid-3", (root) => {
+      setValue(root, "monthlyBudget", (prefs.monthlyBudget ?? 3500) / 100);
+      setValue(root, "budget", prefs.budget / 100);
+      setValue(root, "householdSize", prefs.householdSize || 1);
+    }),
+  );
+  const shopping = preferenceGroup(
+    "shopping",
+    "Shopping rhythm",
+    renderTemplate("preferences-preferences-formgrid-2", (root) => {
+      setAttributes(
+        root,
+        '[data-view="option"]',
+        prefs.shoppingDay === -1 || prefs.shoppingDay === undefined
+          ? { selected: "" }
+          : {},
+      );
+      setValue(root, "nextShoppingDate", prefs.nextShoppingDate || todayISO());
+      setAttributes(root, '[name="nextShoppingDate"]', { min: todayISO() });
+      setValue(root, "shoppingFrequency", prefs.shoppingFrequency || 7);
+      setValue(root, "lead", prefs.lead);
+      replaceContent(
+        root,
+        '[data-view="select"]',
+        [
+          "Sunday",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+        ]
+          .map((day, index) =>
+            renderTemplate("preferences-preferences-option", (root) => {
+              root
+                .querySelector('[data-view="option"]')
+                .setAttribute("value", index);
+              setAttributes(
+                root,
+                '[data-view="option"]',
+                prefs.shoppingDay === index ? { selected: "" } : {},
+              );
+              root.querySelector('[data-view="option"]').textContent = day;
+            }),
+          )
+          .join(""),
+      );
+      setValue(root, "horizon", prefs.horizon);
+    }),
+  );
+  const products = preferenceGroup(
+    "products",
+    "Brands & ingredients",
+    renderTemplate("preferences-preferences-formgrid", (root) => {
+      setAttributes(
+        root,
+        '[data-view="fragrance-free"]',
+        prefs.fragranceFree ? { checked: "" } : {},
+      );
+      setAttributes(
+        root,
+        '[data-view="eco-packaging"]',
+        prefs.ecoPackaging ? { checked: "" } : {},
+      );
+      replaceContent(
+        root,
+        '[data-view="formgrid"]',
+        choiceDropdown(
+          "Preferred brands",
+          "preferredBrands",
+          options.preferredBrands,
+          prefs.preferredBrands || [],
+        ),
+      );
+      replaceContent(
+        root,
+        '[data-view="formgrid-2"]',
+        choiceDropdown(
+          "Excluded brands",
+          "excludedBrands",
+          options.excludedBrands,
+          prefs.excludedBrands || [],
+        ),
+      );
+      replaceContent(
+        root,
+        '[data-view="formgrid-3"]',
+        choiceDropdown(
+          "Excluded ingredients",
+          "excludedIngredients",
+          options.excludedIngredients,
+          prefs.excludedIngredients || [],
+        ),
+      );
+    }),
+  );
+  const routineForm = renderTemplate(
+    "preferences-preferences-notice",
+    (root) => {
+      replaceContent(
+        root,
+        '[data-view="render-scenario-fields"]',
+        renderScenarioFields({
+          start: todayISO(),
+          end: todayISO(),
+          scenarioType: "custom",
+          multiplier: 1,
+        }),
+      );
+      replaceContent(
+        root,
+        '[data-view="render-routine-shortcut"]',
+        renderRoutineShortcut(),
+      );
+    },
+  );
+  const routineHistory = renderTemplate(
+    "preferences-preferences-routine-history",
+    (root) => {
+      setAttributes(
+        root,
+        '[data-view="routine-history"]',
+        (prefs.adjustments || []).length ? {} : { hidden: "" },
+      );
+      replaceContent(
+        root,
+        '[data-view="scenario-list"]',
+        (prefs.adjustments || [])
+          .map((item) =>
+            renderTemplate("preferences-preferences-line", (root) => {
+              root
+                .querySelector('[data-view="secondary"]')
+                .setAttribute("data-edit-scenario", item.id);
+              root
+                .querySelector('[data-view="secondary-2"]')
+                .setAttribute("data-remove-adjustment", item.id);
+              replaceText(root, '[data-view="label"]', item.label);
+              replaceText(root, '[data-view="start"]', item.start);
+              replaceText(root, '[data-view="end"]', item.end);
+              replaceText(root, '[data-view="small"]', scenarioType(item));
+              replaceText(root, '[data-view="multiplier"]', item.multiplier);
+            }),
+          )
+          .join(""),
+      );
+      replaceContent(
+        root,
+        '[data-view="workspace-pager"]',
+        workspacePager("routines", "Scenario pagination"),
+      );
+      replaceContent(
+        root,
+        '[data-view="content"]',
+        (prefs.adjustments || []).length
+          ? ""
+          : renderTemplate("preferences-preferences-muted"),
+      );
+    },
+  );
+  const routines = preferenceGroup(
+    "routines",
+    "Travel & visitors",
+    workspaceTabs("routines", [
+      { id: "create", label: "Add scenario", content: routineForm },
+      { id: "saved", label: "Saved scenarios", content: routineHistory },
+    ]),
+  );
+  return renderTemplate("preferences-preferences-panel", (root) => {
+    replaceContent(
+      root,
+      '[data-view="preference-tabs"]',
+      tabs
+        .map(([id, label], index) =>
+          renderTemplate(
+            "preferences-preferences-preference-tab-dynamic",
+            (root) => {
+              setAttributes(root, '[data-view="button"]', {
+                id: "preference-tab-" + id,
+                "data-preference-tab": id,
+                "aria-controls": "preference-panel-" + id,
+                "aria-selected": index === 0,
+                tabindex: index === 0 ? 0 : -1,
+              });
+              replaceText(root, '[data-view="button-2"]', label);
+            },
+          ),
+        )
+        .join(""),
+    );
+    replaceContent(root, '[data-view="preference-groups"]', household);
+    replaceContent(root, '[data-view="preference-groups-2"]', shopping);
+    replaceContent(
+      root,
+      '[data-view="workspace-pager"]',
+      workspacePager(
+        "household-settings",
+        "Household and shopping settings pagination",
+      ),
+    );
+    replaceContent(root, '[data-view="preference-groups-3"]', products);
+    replaceContent(
+      root,
+      '[data-view="render-preference-impact"]',
+      renderPreferenceImpact(state),
+    );
+    replaceContent(root, '[data-view="preference-tabpanel"]', routines);
+  });
 }

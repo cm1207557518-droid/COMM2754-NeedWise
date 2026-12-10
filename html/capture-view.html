@@ -1,0 +1,148 @@
+<!-- capture-view: native page structure. -->
+<template id="capture-routine-shortcut-routine-shortcut">
+  <details class="routine-shortcut">
+    <summary>Quick draft from a sentence</summary>
+    <form id="routineSentenceForm">
+      <label
+        >Your sentence<input
+          name="sentence"
+          type="text"
+          maxlength="500"
+          placeholder="Away next week for 7 days / guests next week, 1.5x usage"
+          required=""
+      /></label>
+      <div class="actions">
+        <button class="secondary" type="submit"> Prepare draft </button>
+      </div>
+    </form>
+    <p
+      id="routineSentenceStatus"
+      role="status"
+      aria-live="polite"
+      hidden=""
+    ></p>
+  </details>
+</template>
+
+<template id="capture-receipt-review-option">
+  <option value="" data-view="option"></option>
+</template>
+
+<template id="capture-receipt-review-receipt-row">
+  <fieldset class="receipt-row">
+    <legend>
+      <label class="checkbox-field"
+        ><input
+          type="checkbox"
+          name="selected"
+          value=""
+          data-view="selected"
+        /><span>Record this line</span></label
+      >
+    </legend>
+    <p class="receipt-raw">Read: <template data-view="rawline"></template></p>
+    <div class="formgrid">
+      <template data-view="name-"></template>
+      <label
+        >Essential / stock unit<select name="" data-view="select">
+          <option value="">Choose an essential</option>
+          <template data-view="select-2"></template> </select
+      ></label>
+      <template data-view="pack-"></template>
+      <template data-view="count-"></template>
+      <template data-view="cost-"></template>
+      <template data-view="date-"></template>
+    </div>
+    <p class="field-hint"><template data-view="field-hint"></template></p>
+  </fieldset>
+</template>
+
+<template id="capture-receipt-review-receipt-review-form">
+  <form id="receiptReviewForm" novalidate="">
+    <h3>Check each purchase</h3>
+    <p class="muted">
+      Untick unrelated lines. Enter each pack’s amount in the essential’s unit
+      and the total paid for that line. No product match means the details need
+      your review.
+    </p>
+    <div class="receipt-review-list">
+      <template data-view="receipt-review-list"></template>
+    </div>
+    <p class="notice">
+      Save records already-made purchases, adds stock and deducts the reviewed
+      totals from your budgets. The selected rows are saved together; a
+      validation or storage conflict keeps the previous records unchanged.
+    </p>
+    <label class="checkbox-field"
+      ><input name="rememberProducts" type="checkbox" checked="" /><span
+        >Remember reviewed, evenly priced items as local product options.</span
+      ></label
+    >
+    <label class="checkbox-field"
+      ><input name="reviewConfirmed" type="checkbox" required="" /><span
+        >I checked the selected items, units, dates and GBP totals.</span
+      ></label
+    >
+    <div class="actions">
+      <button class="primary" type="submit">Record selected purchases</button
+      ><button class="secondary" type="button" id="receiptDiscard">
+        Discard this draft
+      </button>
+    </div>
+  </form>
+</template>
+
+<template id="capture-receipt-panel-notice">
+  <p class="notice">Add an essential before linking a receipt item to stock.</p>
+</template>
+
+<template id="capture-receipt-panel-receipt-panel">
+  <section class="receipt-panel" id="receiptCapture">
+    <p class="capture-intro"
+      >Add a clear receipt photo or paste its text. Check each purchase before
+      saving.</p
+    >
+    <div class="receipt-upload">
+      <label class="file-label"
+        >Receipt photo
+        <input id="receiptImage" type="file" accept="image/*" />
+      </label>
+      <div class="actions">
+        <button type="button" class="primary" id="receiptRead"
+          >Read receipt photo</button
+        >
+        <button type="button" class="text-button" id="receiptCancel"
+          >Cancel reading</button
+        >
+      </div>
+      <p class="field-hint"
+        >Clear, upright photos work best. English and Simplified Chinese are
+        supported.</p
+      >
+    </div>
+    <p id="receiptStatus" class="field-hint" role="status" aria-live="polite"
+      >Ready for a photo or pasted text.</p
+    >
+    <form id="receiptTextForm" class="receipt-text-entry">
+      <label
+        >Receipt text
+        <textarea
+          name="receiptText"
+          id="receiptText"
+          rows="5"
+          maxlength="30000"
+          placeholder="2026-12-07
+Hand wash 250 ml £2.50
+2 x Toilet paper 4 rolls £4.40
+TOTAL £6.90"
+          required=""
+        ></textarea>
+      </label>
+      <button id="receiptParse" class="secondary" type="submit"
+        >Prepare rows for review</button
+      >
+    </form>
+    <div id="receiptReview" aria-live="polite"></div>
+    <template data-view="receipt-panel"></template>
+  </section>
+</template>

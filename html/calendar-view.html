@@ -1,0 +1,385 @@
+<!-- calendar-view: native page structure. -->
+<template id="calendar-consumption-calendar-dynamic">
+  <button class="" data-calendar-view="" aria-pressed="" data-view="button">
+    <template data-view="button-2"></template>
+  </button>
+</template>
+
+<template id="calendar-consumption-calendar-option">
+  <option value="" data-view="option"></option>
+</template>
+
+<template id="calendar-consumption-calendar-text-button">
+  <button
+    class="text-button calendar-overdue-link"
+    type="button"
+    data-calendar-date=""
+    data-calendar-tab-open="purchases"
+    aria-haspopup="dialog"
+    aria-controls="calendarDateDialog"
+    data-view="text-button"
+    ><template data-view="length"></template> overdue</button
+  >
+</template>
+
+<template id="calendar-consumption-calendar-weekday">
+  <div class="calendar-weekday"
+    ><template data-view="calendar-weekday"></template
+  ></div>
+</template>
+
+<template id="calendar-consumption-calendar-status-tag">
+  <span class="" data-view="span"
+    ><template data-view="span-2"></template
+  ></span>
+</template>
+
+<template id="calendar-consumption-calendar-purchase-tag">
+  <span class="calendar-purchase-tag"
+    ><template data-view="calendar-purchase-tag"></template
+  ></span>
+</template>
+
+<template id="calendar-consumption-calendar-status-tag-2">
+  <span class="calendar-status-tag calendar-status-low">Needs review</span>
+</template>
+
+<template id="calendar-consumption-calendar-scenario-dynamic">
+  <span class="" data-view="span"
+    ><span class="scenario-swatch"></span
+    ><template data-view="span-2"></template
+  ></span>
+</template>
+
+<template id="calendar-consumption-calendar-mobile-purchase">
+  <span class="calendar-mobile-purchase"
+    ><template data-view="length"></template
+  ></span>
+</template>
+
+<template id="calendar-consumption-calendar-day">
+  <button
+    class=""
+    data-calendar-date=""
+    aria-pressed=""
+    aria-haspopup="dialog"
+    aria-controls="calendarDateDialog"
+    aria-label=""
+    data-view="button"
+  >
+    <span class="calendar-day-label"
+      ><template data-view="calendar-day-label"></template></span
+    ><span class="calendar-quantity"
+      ><span class="calendar-full-amount"
+        ><template data-view="calendar-full-amount"></template></span
+      ><span class="calendar-compact-amount" aria-hidden="true"
+        ><template data-view="calendar-compact-amount"></template></span></span
+    ><span class="calendar-tags"
+      ><template data-view="calendar-tags"></template>
+      <template data-view="calendar-tags-2"></template>
+      <template data-view="calendar-tags-3"></template>
+      <template data-view="calendar-tags-4"></template> </span
+    ><span class="calendar-mobile-tags" aria-hidden="true">
+      <template data-view="calendar-mobile-tags"></template>
+      <template data-view="calendar-mobile-tags-2"></template> </span
+    ><span class="calendar-count"
+      ><template data-view="calendar-count"></template
+    ></span>
+  </button>
+</template>
+
+<template id="calendar-consumption-calendar-tab-dynamic">
+  <button
+    type="button"
+    id=""
+    role="tab"
+    data-calendar-tab=""
+    aria-selected=""
+    aria-controls=""
+    tabindex=""
+    data-view="button"
+    ><template data-view="button-2"></template
+  ></button>
+</template>
+
+<template id="calendar-consumption-calendar-p">
+  <p>Add an essential in My inventory to start forecasting.</p>
+</template>
+
+<template id="calendar-consumption-calendar-selected-stock">
+  <div class="selected-stock"
+    ><template data-view="selected-stock"></template></div
+  ><p class="muted"><template data-view="muted"></template></p
+  ><dl class="product-facts"
+    ><div
+      ><dt>Expected use on <template data-view="dt"></template></dt
+      ><dd
+        ><template data-view="dd"></template>
+        <template data-view="unit"></template></dd></div
+    ><div
+      ><dt>Last recorded snapshot</dt
+      ><dd
+        ><template data-view="dd-2"></template>
+        <template data-view="unit-2"></template> ·
+        <template data-view="dd-3"></template> ·
+        <template data-view="dd-4"></template></dd></div
+    ><div
+      ><dt>Estimated depletion without refills</dt
+      ><dd><template data-view="dd-5"></template></dd></div
+    ><div
+      ><dt>Expected use / day · week · month</dt
+      ><dd
+        ><template data-view="dd-6"></template> ·
+        <template data-view="dd-7"></template> ·
+        <template data-view="dd-8"></template>
+        <template data-view="unit-3"></template></dd></div
+    ><div
+      ><dt>7 / 30 day purchase gap</dt
+      ><dd
+        ><template data-view="dd-9"></template> /
+        <template data-view="dd-10"></template>
+        <template data-view="unit-4"></template> (includes safety stock)</dd
+      ></div
+    ><div
+      ><dt>Data confidence</dt
+      ><dd><template data-view="confidence"></template></dd></div></dl
+  ><button class="secondary" data-edit="" data-view="secondary"
+    >Check actual stock</button
+  >
+</template>
+
+<template id="calendar-consumption-calendar-muted">
+  <p class="muted">No scenario changes on this date.</p>
+</template>
+
+<template id="calendar-consumption-calendar-field-hint">
+  <p class="field-hint"
+    >Combined consumption multiplier:
+    <template data-view="field-hint"></template> times normal use.</p
+  >
+</template>
+
+<template id="calendar-consumption-calendar-scenario-detail">
+  <article class="scenario-detail">
+    <div
+      ><template data-view="div"></template
+      ><strong><template data-view="label"></template></strong>
+      <small
+        ><template data-view="start"></template> to
+        <template data-view="end"></template> ·
+        <template data-view="small"></template> times normal use</small
+      ></div
+    >
+    <button
+      class="secondary"
+      type="button"
+      data-edit-scenario=""
+      data-view="secondary"
+      >Edit scenario</button
+    >
+  </article>
+</template>
+
+<template id="calendar-consumption-calendar-muted-2">
+  <p class="muted">No purchases scheduled for this date.</p>
+</template>
+
+<template id="calendar-consumption-calendar-task">
+  <article class="calendar-task">
+    <strong><template data-view="strong"></template></strong>
+    <p>
+      <template data-view="count"></template> ×
+      <template data-view="p"></template>
+      ·
+      <template data-view="p-2"></template>
+    </p>
+    <p class="muted">
+      <template data-view="status"></template
+      ><template data-view="muted"></template>
+    </p>
+    <template data-view="calendar-task"></template>
+  </article>
+</template>
+
+<template id="calendar-consumption-calendar-panel">
+  <section
+    class="panel calendar-panel"
+    data-calendar-layout=""
+    data-view="panel"
+  >
+    <div class="toolbar calendar-toolbar">
+      <div class="actions calendar-period">
+        <button
+          class="secondary calendar-arrow"
+          data-calendar-step="-1"
+          aria-label="Previous period"
+          title="Previous period"
+        >
+          <span aria-hidden="true">←</span>
+        </button>
+        <h2>
+          <template data-view="h2-2"></template>
+        </h2>
+        <button
+          class="secondary calendar-arrow"
+          data-calendar-step="1"
+          aria-label="Next period"
+          title="Next period"
+        >
+          <span aria-hidden="true">→</span>
+        </button>
+        <button class="text-button" data-calendar-today="">Today</button>
+      </div>
+      <div class="segmented" aria-label="Calendar view">
+        <template data-view="segmented"></template>
+      </div>
+    </div>
+    <div class="calendar-controls">
+      <label
+        >Essential<select id="calendarCategory">
+          <template data-view="select"></template> </select></label
+      ><label class="checkbox-field"
+        ><input id="includePlanned" type="checkbox" data-view="input" /><span
+          >Show planned refills</span
+        ></label
+      ><button class="secondary" data-add-scenario=""> Add scenario </button
+      ><button class="text-button" type="button" id="calendarExport"
+        >Export calendar (.ics)</button
+      >
+      <details class="calendar-legend" data-workspace-detail=""
+        ><summary>Legend · estimated stock</summary>
+        <p
+          >Blue marks visitors, green marks travel and grey marks custom
+          scenarios. Yellow marks planned purchases and red marks overdue
+          purchases. Select a date for scenarios, stock estimates and
+          purchases.</p
+        >
+        <p class="field-hint"
+          >Future stock is an estimate, not a recorded count. Scenario and
+          purchase counts are shown separately.</p
+        >
+      </details>
+      <template data-view="calendar-controls"></template>
+    </div>
+    <div class="" data-view="div">
+      <template data-view="div-2"></template>
+      <template data-view="div-3"></template>
+    </div>
+  </section>
+  <dialog
+    id="calendarDateDialog"
+    class="calendar-date-dialog"
+    aria-labelledby="calendarDateTitle"
+    aria-describedby="calendarDateLabel"
+  >
+    <header class="dialog-header">
+      <div
+        ><div id="calendarDateLabel" class="eyebrow"
+          ><template data-view="eyebrow"></template
+        ></div>
+        <h2 id="calendarDateTitle" data-stock-title="" data-view="h2"
+          ><template data-view="h2-3"></template></h2
+      ></div>
+      <button
+        class="dialog-close"
+        type="button"
+        data-close-calendar=""
+        aria-label="Close date details"
+        ><span aria-hidden="true">×</span></button
+      >
+    </header>
+    <div
+      class="segmented calendar-detail-tabs"
+      role="tablist"
+      aria-label="Date details"
+    >
+      <template data-view="segmented-2"></template>
+    </div>
+    <div class="calendar-date-body">
+      <section
+        id="calendarPanel-stock"
+        role="tabpanel"
+        aria-labelledby="calendarTab-stock"
+        tabindex="0"
+      >
+        <template data-view="section"></template>
+      </section>
+      <section
+        id="calendarPanel-scenarios"
+        role="tabpanel"
+        aria-labelledby="calendarTab-scenarios"
+        tabindex="0"
+        hidden=""
+      >
+        <h3>Scenarios on this date</h3>
+        <template data-view="section-2"></template>
+        <div class="scenario-detail-list"
+          ><template data-view="scenario-detail-list"></template
+        ></div>
+        <button class="secondary" type="button" data-add-scenario=""
+          >Add scenario</button
+        >
+      </section>
+      <section
+        id="calendarPanel-purchases"
+        role="tabpanel"
+        aria-labelledby="calendarTab-purchases"
+        tabindex="0"
+        hidden=""
+      >
+        <h2>On this day</h2>
+        <template data-view="section-3"></template
+        ><button class="secondary" data-go="shopping">
+          Review full plan
+        </button>
+      </section>
+    </div>
+  </dialog>
+  <template data-view="content"></template
+  ><template data-view="render-scenario-dialog"></template>
+</template>
+
+<template id="calendar-scenario-dialog-scenario-dialog">
+  <dialog id="scenarioDialog" aria-labelledby="scenarioTitle">
+    <form id="scenarioForm" novalidate="">
+      <h2 id="scenarioTitle">Add a scenario</h2>
+      <div id="scenarioFields" class="formgrid"
+        ><template data-view="render-scenario-fields"></template
+      ></div>
+      <p class="field-hint"
+        >Away pauses use. Visitors starts at 4 times normal use and can be
+        edited. Start and end dates are included; overlapping scenarios
+        multiply.</p
+      >
+      <p id="scenarioError" class="notice" role="alert" hidden=""></p>
+      <div class="actions"
+        ><button class="primary" type="submit">Save scenario</button>
+        <button class="secondary" type="button" data-close=""
+          >Cancel</button
+        ></div
+      >
+    </form>
+  </dialog>
+</template>
+
+<template id="calendar-calendar-scenario-tags-scenario-swatch">
+  <span class="" aria-hidden="true" data-view="span"></span>
+</template>
+
+<template id="calendar-calendar-scenario-tags-calendar-scenario-summary">
+  <span
+    class="calendar-scenario-summary"
+    title=""
+    data-view="calendar-scenario-summary"
+  >
+    <template data-view="calendar-scenario-summary-2"></template>
+    <span><template data-view="length"></template> scenarios</span></span
+  >
+</template>
+
+<template id="calendar-scenario-tag-scenario-tag">
+  <span class="" data-scenario-type="" title="" data-view="span"
+    ><span class="scenario-swatch" aria-hidden="true"></span
+    ><template data-view="span-2"></template
+  ></span>
+</template>

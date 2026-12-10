@@ -1,11 +1,11 @@
 {
   "name": "needwise",
-  "version": "0.4.31",
+  "version": "0.4.32",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "npm run build && node --test tests/*.test.mjs",
+    "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
     "serve": "python3 -m http.server 8000 --directory docs"
   },
   "devDependencies": {

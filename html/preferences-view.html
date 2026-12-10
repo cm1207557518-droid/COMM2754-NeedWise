@@ -1,0 +1,273 @@
+<!-- preferences-view: native page structure. -->
+<template id="preferences-preferences-preference-tab-dynamic">
+  <button
+    type="button"
+    id=""
+    role="tab"
+    data-preference-tab=""
+    aria-controls=""
+    aria-selected=""
+    tabindex=""
+    data-view="button"
+    ><template data-view="button-2"></template
+  ></button>
+</template>
+
+<template id="preferences-preferences-panel">
+  <section class="panel preferences-panel" id="preferencesWorkspace">
+    <div
+      class="preference-tabs"
+      role="tablist"
+      aria-label="Preference settings"
+    >
+      <template data-view="preference-tabs"></template>
+    </div>
+    <form id="settingsForm" novalidate="">
+      <section
+        class="preference-tabpanel"
+        id="preference-panel-household"
+        role="tabpanel"
+        aria-labelledby="preference-tab-household"
+      >
+        <div
+          class="preference-groups"
+          data-paged-list="household-settings"
+          data-page-size="2"
+          data-mobile-size="1"
+          ><template data-view="preference-groups"></template
+          ><template data-view="preference-groups-2"></template
+        ></div>
+        <template data-view="workspace-pager"></template>
+      </section>
+      <section
+        class="preference-tabpanel"
+        id="preference-panel-products"
+        hidden=""
+        role="tabpanel"
+        aria-labelledby="preference-tab-products"
+      >
+        <div class="preference-groups preference-groups-single"
+          ><template data-view="preference-groups-3"></template
+        ></div>
+      </section>
+      <div class="preference-save" id="preferenceSave">
+        <div id="preferenceImpact" class="preference-impact" aria-live="polite"
+          ><template data-view="render-preference-impact"></template
+        ></div>
+        <button class="primary" type="submit">Save preferences</button>
+      </div>
+    </form>
+    <section
+      class="preference-tabpanel"
+      id="preference-panel-routines"
+      hidden=""
+      role="tabpanel"
+      aria-labelledby="preference-tab-routines"
+      ><template data-view="preference-tabpanel"></template
+    ></section>
+  </section>
+</template>
+
+<template id="preferences-preferences-line">
+  <div class="line" data-page-item="">
+    <div
+      ><strong><template data-view="label"></template></strong
+      ><small
+        ><template data-view="start"></template> –
+        <template data-view="end"></template> ·
+        <template data-view="small"></template> · ×<template
+          data-view="multiplier"
+        ></template></small
+    ></div>
+    <button class="secondary" data-edit-scenario="" data-view="secondary"
+      >Edit</button
+    >
+    <button class="secondary" data-remove-adjustment="" data-view="secondary-2"
+      >Remove</button
+    >
+  </div>
+</template>
+
+<template id="preferences-preferences-muted">
+  <p class="muted"
+    >No scenarios yet. Add one when you travel or have visitors.</p
+  >
+</template>
+
+<template id="preferences-preferences-routine-history">
+  <div class="routine-history" data-view="routine-history">
+    <div
+      class="scenario-list"
+      data-paged-list="routines"
+      data-page-size="5"
+      data-mobile-size="3"
+    >
+      <template data-view="scenario-list"></template>
+    </div>
+    <template data-view="workspace-pager"></template> </div
+  ><template data-view="content"></template>
+</template>
+
+<template id="preferences-preferences-notice">
+  <p id="routineDraft" class="notice" role="status" hidden=""></p>
+  <form id="adjustmentForm" class="formgrid">
+    <template data-view="render-scenario-fields"></template>
+    <button class="primary" type="submit">Add scenario</button>
+  </form>
+  <details data-workspace-detail=""
+    ><summary>Describe a scenario</summary
+    ><template data-view="render-routine-shortcut"></template
+  ></details>
+</template>
+
+<template id="preferences-preferences-formgrid">
+  <div class="formgrid">
+    <template data-view="formgrid"></template>
+    <template data-view="formgrid-2"></template>
+    <template data-view="formgrid-3"></template>
+    <label class="checkbox-field">
+      <input type="checkbox" name="fragranceFree" data-view="fragrance-free" />
+      <span
+        >Fragrance-free only<small
+          >Unknown fragrance information is excluded.</small
+        ></span
+      >
+    </label>
+    <label class="checkbox-field">
+      <input type="checkbox" name="ecoPackaging" data-view="eco-packaging" />
+      <span>Prefer evidenced packaging</span>
+    </label>
+  </div>
+  <p class="field-hint"
+    >Ingredient exclusions also leave out products with unknown ingredients.</p
+  >
+</template>
+
+<template id="preferences-preferences-option">
+  <option value="" data-view="option"></option>
+</template>
+
+<template id="preferences-preferences-formgrid-2">
+  <div class="formgrid">
+    <label
+      >Next shopping date<input name="nextShoppingDate" type="date" required=""
+    /></label>
+    <label
+      >Shopping interval (days)<input
+        name="shoppingFrequency"
+        type="number"
+        min="1"
+        max="30"
+        required=""
+    /></label>
+    <label
+      >Reminder lead time (days)<input
+        name="lead"
+        type="number"
+        min="0"
+        max="14"
+        required=""
+    /></label>
+    <label
+      >Usual shopping day<select name="shoppingDay">
+        <option value="-1" data-view="option">Any day</option>
+        <template data-view="select"></template> </select
+    ></label>
+    <label
+      >Planning horizon (days)<input
+        name="horizon"
+        type="number"
+        min="1"
+        max="90"
+        required=""
+    /></label>
+  </div>
+</template>
+
+<template id="preferences-preferences-formgrid-3">
+  <div class="formgrid">
+    <label
+      >Monthly budget limit (£)<input
+        name="monthlyBudget"
+        type="number"
+        min="0"
+        max="200"
+        step="0.01"
+        required=""
+    /></label>
+    <label
+      >Remaining planning budget (£)<input
+        name="budget"
+        type="number"
+        min="0"
+        max="200"
+        step="0.01"
+        required=""
+    /></label>
+    <label
+      >Household size<input
+        name="householdSize"
+        type="number"
+        min="1"
+        max="20"
+        required=""
+    /></label>
+  </div>
+</template>
+
+<template id="preferences-choice-dropdown-muted">
+  <p class="muted">No choices available yet.</p>
+</template>
+
+<template id="preferences-choice-dropdown-preference-option">
+  <label class="preference-option">
+    <input type="checkbox" name="" value="" data-view="input" />
+    <span><template data-view="span"></template></span>
+  </label>
+</template>
+
+<template id="preferences-choice-dropdown-preference-field">
+  <div class="preference-field">
+    <span id="" data-view="span"><template data-view="span-3"></template></span>
+    <details class="preference-picker" data-workspace-detail="">
+      <summary aria-labelledby="" data-view="summary">
+        <span id="" data-view="span-2"
+          ><template data-view="span-4"></template
+        ></span>
+        <span class="preference-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div
+        class="preference-options"
+        role="group"
+        aria-labelledby=""
+        data-view="preference-options"
+      >
+        <template data-view="preference-options-2"></template>
+      </div>
+    </details>
+  </div>
+</template>
+
+<template id="preferences-preference-group-preference-group">
+  <section
+    class="preference-group"
+    data-page-item=""
+    aria-labelledby=""
+    data-view="preference-group"
+  >
+    <div class="preference-group-head">
+      <h2 id="" data-view="h2"><template data-view="h2-2"></template></h2>
+      <figure class="preference-art" aria-hidden="true">
+        <img
+          src=""
+          width="280"
+          height="240"
+          alt=""
+          decoding="async"
+          data-view="img"
+        />
+      </figure>
+    </div>
+    <template data-view="preference-group-2"></template>
+  </section>
+</template>

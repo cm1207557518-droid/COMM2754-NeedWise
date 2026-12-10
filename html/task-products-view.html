@@ -1,0 +1,53 @@
+<!-- task-products-view: native page structure. -->
+<template id="task-products-task-products-muted">
+  <p class="muted">No products yet. Add one in Product &amp; receipt.</p>
+</template>
+
+<template id="task-products-task-products-task-product-card">
+  <article class="" data-page-item="" data-view="article">
+    <div class="split"
+      ><strong><template data-view="name"></template></strong
+      ><span class="" data-view="span"
+        ><template data-view="span-2"></template></span
+    ></div>
+    <p class="task-product-price"
+      ><strong><template data-view="strong"></template></strong> /
+      <template data-view="task-product-price"></template>
+      <template data-view="unit"></template
+    ></p>
+    <p class="unit-price"
+      ><template data-view="unit-price"></template
+      ><template data-view="unit-price-2"></template
+    ></p>
+    <p class="task-product-reason"
+      ><template data-view="task-product-reason"></template
+    ></p>
+    <button
+      class=""
+      type="button"
+      data-task-product=""
+      aria-pressed=""
+      data-view="button"
+      ><template data-view="button-2"></template
+    ></button>
+  </article>
+</template>
+
+<template id="task-products-task-products-task-products">
+  <section class="task-products" aria-label="" data-view="task-products">
+    <h3><template data-view="name"></template></h3>
+    <div
+      class="task-product-list"
+      data-paged-list="task-products"
+      data-page-size="2"
+      data-mobile-size="1"
+    >
+      <template data-view="task-product-list"></template>
+    </div>
+    <template data-view="workspace-pager"></template>
+  </section>
+</template>
+
+<template id="task-products-task-products-warning-text">
+  <p class="warning-text">This essential is no longer available.</p>
+</template>

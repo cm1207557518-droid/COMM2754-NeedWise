@@ -1,0 +1,106 @@
+<!-- shared: native page structure. -->
+<template id="task-purchased"><span class="pill">Purchased</span></template>
+
+<template id="task-open-shop"
+  ><button class="secondary" type="button" data-go="shopping"
+    >Open in Shop</button
+  ></template
+>
+
+<template id="ui-image"
+  ><img src="" alt="" width="112" height="112"
+/></template>
+
+<template id="ui-heading"
+  ><section class="hero page-heading"
+    ><div class="eyebrow"></div><h1></h1><p class="muted"></p></section
+></template>
+
+<template id="ui-metric"
+  ><section class="card metric-card"
+    ><div class="label"></div><div class="value"></div
+    ><p class="muted"></p></section
+></template>
+
+<template id="ui-option"><option></option></template>
+
+<template id="ui-field"
+  ><label><input /></label
+></template>
+
+<template id="workspace-tabs">
+  <section class="workspace-tabs"
+    ><div
+      class="workspace-tablist"
+      role="tablist"
+      aria-label="Page content"
+    ></div
+  ></section>
+</template>
+
+<template id="workspace-tab"
+  ><button type="button" role="tab"></button
+></template>
+
+<template id="workspace-panel"
+  ><section class="workspace-tab-panel" role="tabpanel"></section
+></template>
+
+<template id="workspace-pager">
+  <nav class="workspace-pagination" hidden="">
+    <button
+      class="secondary"
+      type="button"
+      data-workspace-page="-1"
+      aria-label="Previous page"
+      >Previous</button
+    >
+    <span
+      data-workspace-page-status=""
+      role="status"
+      aria-live="polite"
+      tabindex="-1"
+    ></span>
+    <button
+      class="secondary"
+      type="button"
+      data-workspace-page="1"
+      aria-label="Next page"
+      >Next</button
+    >
+  </nav>
+</template>
+
+<template id="task-dialog">
+  <dialog id="taskDialog" aria-labelledby="taskTitle">
+    <form id="taskForm">
+      <h2 id="taskTitle">Compare &amp; change</h2>
+      <input type="hidden" name="taskId" />
+      <input type="hidden" name="taskAction" value="edit" />
+      <fieldset id="taskEditFields">
+        <input type="hidden" name="productId" />
+        <div class="formgrid">
+          <label
+            >Pack count<input
+              name="count"
+              type="number"
+              min="1"
+              max="100"
+              required=""
+          /></label>
+          <label
+            >Planned date<input name="date" type="date" required=""
+          /></label>
+        </div>
+        <div id="taskProducts"></div>
+      </fieldset>
+      <div id="taskPreview"></div>
+      <div class="actions">
+        <button class="primary" type="submit" id="taskApply"
+          >Save selection</button
+        >
+        <button class="secondary" type="button" data-close="">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</template>

@@ -1,6 +1,12 @@
-import { addDays, money, predict, productCheck, todayISO } from "./engine.js?v=0.4.31";
-import { availableBudget, catalogue, nextShoppingDate, recommendationCatalogue } from "./household.js?v=0.4.31";
-import { escapeHtml, formatNumber, modeLabels } from "./ui.js?v=0.4.31";
+import { replaceContent, renderTemplate, replaceText } from "./dom.js?v=0.4.32";
+import { addDays, money, predict, productCheck, todayISO } from "./engine.js?v=0.4.32";
+import {
+  availableBudget,
+  catalogue,
+  nextShoppingDate,
+  recommendationCatalogue,
+} from "./household.js?v=0.4.32";
+import { formatNumber, modeLabels } from "./ui.js?v=0.4.32";
 
 export function renderPreferenceImpact(state) {
   const prefs = state.prefs;
@@ -8,25 +14,88 @@ export function renderPreferenceImpact(state) {
   const checks = products.map((product) => productCheck(product, prefs));
   const excluded = checks.filter((check) => check.status !== "Match").length;
   const visit = nextShoppingDate(state);
-  const due = state.categories.map((category) => ({ category, forecast: predict(category, prefs) }));
-  const real = new Set((state.customProducts || []).filter((product) => product.priceType === "snapshot").map((product) => product.category));
-  return /* HTML */ `<div class="impact-summary">
-    <span class="pill">${escapeHtml(modeLabels[prefs.mode] || "Minimal waste")}</span>
-    <span>${money(availableBudget(state))} available</span>
-    <span>${checks.length - excluded} eligible / ${products.length} products</span>
-  </div>
-  <details class="impact-details" data-workspace-detail>
-    <summary>See what these settings change</summary>
-    <p class="field-hint">Preview only. Save to recalculate suggestions; your confirmed list still needs review.</p>
-    <dl class="product-facts">
-      <div><dt>Shopping rhythm</dt><dd>${visit} → ${addDays(visit, prefs.shoppingFrequency || 7)} · ${prefs.horizon} days to cover · ${prefs.lead}-day reminder lead</dd></div>
-      <div><dt>Budget</dt><dd>${money(prefs.budget)} planning / ${money(prefs.monthlyBudget ?? prefs.budget)} monthly cap, less this month's recorded purchases</dd></div>
-      <div><dt>Household</dt><dd>${prefs.householdSize || 1} people. Initial usage scales; recorded usage stays factual.</dd></div>
-      <div><dt>Product filters</dt><dd>${excluded} excluded or missing required information. Preferred brands rank options; excluded brands, ingredients and fragrance-free are firm filters.</dd></div>
-    </dl>
-    <div class="impact-essentials">
-      ${due.map(({category, forecast}) => `<div class="line"><span>${escapeHtml(category.name)}<small>${real.has(category.id) ? "Checked prices" : "Demo prices"} · ${products.filter((product) => product.category === category.id && productCheck(product, prefs).status === "Match").length} eligible</small></span><span>${formatNumber(forecast.need)} ${escapeHtml(category.unit)} gap<small>Refill ${Number.isFinite(forecast.buyIn) ? addDays(todayISO(), forecast.buyIn) : "not predicted"}</small></span></div>`).join("")}
-    </div>
-    <p class="field-hint">${catalogue(state).length - products.length} demo options are kept for lookup only where checked local prices exist.</p>
-  </details>`;
+  const due = state.categories.map((category) => ({
+    category,
+    forecast: predict(category, prefs),
+  }));
+  const real = new Set(
+    (state.customProducts || [])
+      .filter((product) => product.priceType === "snapshot")
+      .map((product) => product.category),
+  );
+  return renderTemplate(
+    "preference-impact-preference-impact-summary",
+    (root) => {
+      replaceText(
+        root,
+        '[data-view="pill"]',
+        modeLabels[prefs.mode] || "Minimal waste",
+      );
+      replaceText(root, '[data-view="span"]', money(availableBudget(state)));
+      replaceText(root, '[data-view="span-2"]', checks.length - excluded);
+      replaceContent(root, '[data-view="length"]', products.length);
+      replaceText(root, '[data-view="dd"]', visit);
+      replaceText(
+        root,
+        '[data-view="dd-2"]',
+        addDays(visit, prefs.shoppingFrequency || 7),
+      );
+      replaceText(root, '[data-view="horizon"]', prefs.horizon);
+      replaceText(root, '[data-view="lead"]', prefs.lead);
+      replaceText(root, '[data-view="dd-3"]', money(prefs.budget));
+      replaceText(
+        root,
+        '[data-view="dd-4"]',
+        money(prefs.monthlyBudget ?? prefs.budget),
+      );
+      replaceText(root, '[data-view="dd-5"]', prefs.householdSize || 1);
+      replaceText(root, '[data-view="dd-6"]', excluded);
+      replaceContent(
+        root,
+        '[data-view="impact-essentials"]',
+        due
+          .map(({ category, forecast }) =>
+            renderTemplate(
+              "preference-impact-preference-impact-line",
+              (root) => {
+                replaceText(root, '[data-view="name"]', category.name);
+                replaceText(
+                  root,
+                  '[data-view="small"]',
+                  real.has(category.id) ? "Checked prices" : "Demo prices",
+                );
+                replaceContent(
+                  root,
+                  '[data-view="small-2"]',
+                  products.filter(
+                    (product) =>
+                      product.category === category.id &&
+                      productCheck(product, prefs).status === "Match",
+                  ).length,
+                );
+                replaceText(
+                  root,
+                  '[data-view="span"]',
+                  formatNumber(forecast.need),
+                );
+                replaceText(root, '[data-view="unit"]', category.unit);
+                replaceText(
+                  root,
+                  '[data-view="small-3"]',
+                  Number.isFinite(forecast.buyIn)
+                    ? addDays(todayISO(), forecast.buyIn)
+                    : "not predicted",
+                );
+              },
+            ),
+          )
+          .join(""),
+      );
+      replaceContent(
+        root,
+        '[data-view="field-hint"]',
+        catalogue(state).length - products.length,
+      );
+    },
+  );
 }

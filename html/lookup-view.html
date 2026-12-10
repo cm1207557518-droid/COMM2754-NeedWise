@@ -1,0 +1,546 @@
+<!-- lookup-view: native page structure. -->
+<template id="lookup-lookup-workspace">
+  <div class="lookup-workspace"
+    ><template data-view="lookup-workspace"></template
+    ><template data-view="lookup-workspace-2"></template
+  ></div>
+</template>
+
+<template id="lookup-lookup-catalogue-card">
+  <article class="catalogue-card" data-page-item="">
+    <div class="product-art"
+      ><template data-view="category-image"></template
+    ></div>
+    <div class="catalogue-copy">
+      <span class="small-label"><template data-view="barcode"></template></span>
+      <h3><template data-view="name"></template></h3>
+      <p class="muted"
+        ><template data-view="muted"></template>
+        <template data-view="unit"></template
+      ></p>
+    </div>
+    <div class="catalogue-card-bottom">
+      <strong><template data-view="strong"></template></strong>
+      <button
+        class="secondary"
+        type="button"
+        data-lookup=""
+        data-view="secondary"
+        >Inspect</button
+      >
+    </div>
+  </article>
+</template>
+
+<template id="lookup-lookup-notice">
+  <p class="notice"
+    >No products yet. Scan a product to add its checked details.</p
+  >
+</template>
+
+<template id="lookup-lookup-catalogue-section">
+  <section class="catalogue-section panel" aria-labelledby="catalogueTitle">
+    <div class="section-heading">
+      <h2 id="catalogueTitle">Your product catalogue</h2>
+      <span><template data-view="length"></template> products</span>
+    </div>
+    <div
+      class="catalogue-grid"
+      data-paged-list="catalogue"
+      data-page-size="4"
+      data-mobile-size="2"
+    >
+      <template data-view="catalogue-grid"></template>
+    </div>
+    <template data-view="catalogue-section"></template>
+    <template data-view="workspace-pager"></template>
+  </section>
+</template>
+
+<template id="lookup-lookup-capture-launch-grid">
+  <div class="capture-launch-grid">
+    <section class="capture-launch-card">
+      <span class="capture-launch-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <path
+            d="M5 16V6h10M33 6h10v10M43 32v10H33M15 42H5V32M14 15v18M20 15v18M25 15v18M31 15v18M35 15v18"
+          ></path>
+        </svg>
+      </span>
+      <div class="capture-launch-copy">
+        <h2>Scan a product</h2>
+        <p>Check the label, pack size and price.</p>
+      </div>
+      <button class="primary" type="button" data-open-capture="barcode"
+        >Scan product</button
+      >
+    </section>
+    <section class="capture-launch-card">
+      <span class="capture-launch-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <path
+            d="M12 5h24v38l-6-4-6 4-6-4-6 4V5ZM18 14h12M18 21h12M18 28h8"
+          ></path>
+        </svg>
+      </span>
+      <div class="capture-launch-copy">
+        <h2>Record a receipt</h2>
+        <p>Review purchases from a photo or text.</p>
+      </div>
+      <button class="primary" type="button" data-open-capture="receipt"
+        >Read receipt</button
+      >
+    </section>
+  </div>
+</template>
+
+<template id="lookup-capture-dialogs-lookup-placeholder">
+  <div class="lookup-placeholder"
+    ><span aria-hidden="true">⌕</span><h3>Find your product</h3
+    ><p
+      >Its price, pack size and match with your preferences will appear here.</p
+    ></div
+  >
+</template>
+
+<template id="lookup-capture-dialogs-capture-dialog">
+  <dialog
+    id="barcodeDialog"
+    class="capture-dialog capture-barcode-dialog"
+    aria-labelledby="barcodeDialogTitle"
+  >
+    <div class="dialog-header">
+      <h2 id="barcodeDialogTitle">Scan a product</h2>
+      <button
+        class="dialog-close"
+        type="button"
+        data-close-capture=""
+        aria-label="Close product scanner"
+        >×</button
+      >
+    </div>
+    <div class="capture-dialog-body">
+      <p class="capture-intro"
+        >Scan a barcode, upload a photo or enter the number.</p
+      >
+      <div class="capture-layout lookup-layout">
+        <section class="capture-input-panel">
+          <div class="scanner">
+            <div class="scanner-window">
+              <video
+                id="scannerVideo"
+                playsinline=""
+                muted=""
+                hidden=""
+              ></video>
+              <div class="scanner-guide">
+                <svg viewBox="0 0 80 52" aria-hidden="true">
+                  <path
+                    d="M4 16V4h14M62 4h14v12M76 36v12H62M18 48H4V36M18 14v24M25 14v24M33 14v24M38 14v24M46 14v24M55 14v24M62 14v24"
+                  ></path>
+                </svg>
+                <span>Keep the barcode inside the frame</span>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="primary" type="button" id="startScanner"
+                >Start camera</button
+              >
+              <button class="text-button" type="button" id="stopScanner"
+                >Stop camera</button
+              >
+            </div>
+            <p id="scannerStatus" class="field-hint" role="status"
+              >Ready to scan a product.</p
+            >
+            <label class="file-label"
+              >Upload a barcode photo
+              <input id="barcodeImage" type="file" accept="image/*" />
+            </label>
+          </div>
+          <form id="lookupForm" class="barcode-entry">
+            <label
+              >Barcode / catalogue ID
+              <input
+                name="barcode"
+                type="text"
+                maxlength="500"
+                value=""
+                placeholder="Enter the number below the barcode"
+                required=""
+                data-view="barcode"
+              />
+            </label>
+            <button class="secondary" type="submit">Look up product</button>
+          </form>
+        </section>
+        <section class="lookup-result-panel">
+          <h3>Product details</h3>
+          <div id="lookupResult" aria-live="polite">
+            <template data-view="div"></template>
+          </div>
+        </section>
+      </div>
+      <template data-view="render-manual-product"></template>
+    </div>
+  </dialog>
+  <dialog
+    id="receiptDialog"
+    class="capture-dialog capture-receipt-dialog"
+    aria-labelledby="receiptDialogTitle"
+  >
+    <div class="dialog-header">
+      <h2 id="receiptDialogTitle">Record a receipt</h2>
+      <button
+        class="dialog-close"
+        type="button"
+        data-close-capture=""
+        aria-label="Close receipt reader"
+        >×</button
+      >
+    </div>
+    <div class="capture-dialog-body">
+      <template data-view="render-receipt-panel"></template>
+    </div>
+  </dialog>
+</template>
+
+<template id="lookup-manual-product-p">
+  <p>Add an essential before adding a product.</p
+  ><button class="primary" data-go="inventory">Open inventory</button>
+</template>
+
+<template id="lookup-manual-product-option">
+  <option value="" data-view="option"></option>
+</template>
+
+<template id="lookup-manual-product-form">
+  <form id="productForm">
+    <input name="productId" type="hidden" value="" />
+    <div class="formgrid">
+      <label
+        >Barcode or your own identifier<input
+          name="barcode"
+          type="text"
+          maxlength="500"
+          required=""
+      /></label>
+      <label
+        >Product name<input
+          name="productName"
+          type="text"
+          maxlength="100"
+          required=""
+      /></label>
+      <label
+        >Essential / stock unit
+        <select name="category" required="">
+          <option value="" selected="">Choose an essential and unit</option>
+          <template data-view="select"></template>
+        </select>
+      </label>
+      <label
+        >Brand (leave blank if unknown)<input
+          name="brand"
+          type="text"
+          maxlength="80"
+      /></label>
+      <label
+        >Amount per pack (in selected unit)<input
+          name="pack"
+          type="number"
+          min="0.01"
+          max="100000"
+          step="any"
+          required=""
+      /></label>
+      <label
+        >Pack price (£)<input
+          name="price"
+          type="number"
+          min="0.01"
+          max="200"
+          step="0.01"
+          required=""
+      /></label>
+      <label
+        >Fragrance attribute
+        <select name="fragrance">
+          <option value="unknown">Unknown</option>
+          <option value="no">Marked fragrance-free</option>
+          <option value="yes">Fragranced</option>
+        </select>
+      </label>
+      <label
+        >Packaging evidence
+        <select name="eco">
+          <option value="unknown">Unknown</option>
+          <option value="yes">Supporting evidence supplied</option>
+          <option value="no">No supporting claim</option>
+        </select>
+      </label>
+      <label
+        >Ingredients (comma separated)<input
+          name="ingredients"
+          type="text"
+          maxlength="1200"
+      /></label>
+      <label
+        >Price / label source<input
+          name="source"
+          type="text"
+          maxlength="180"
+          placeholder="Shop or label you checked"
+          required=""
+      /></label>
+      <label class="checkbox-field">
+        <input name="ingredientsKnown" type="checkbox" />
+        <span>I have supplied the complete ingredient list</span>
+      </label>
+      <label class="checkbox-field">
+        <input name="detailsConfirmed" type="checkbox" required="" />
+        <span
+          >I checked the essential, stock unit, pack amount, GBP price and label
+          attributes</span
+        >
+      </label>
+    </div>
+    <button class="primary" type="submit">Save local product</button>
+  </form>
+</template>
+
+<template id="lookup-manual-product-panel">
+  <details class="panel" id="manualProduct">
+    <summary>Add a product</summary>
+    <p class="muted"
+      >Enter the pack amount and price from the label or receipt.</p
+    >
+    <p id="publicProductDraft" class="notice" hidden="" role="status"></p>
+    <template data-view="panel"></template>
+  </details>
+</template>
+
+<template id="lookup-scan-comparison-secondary">
+  <button class="secondary" type="button" data-go="shopping"
+    >Review Shop</button
+  >
+</template>
+
+<template id="lookup-scan-comparison-primary">
+  <button class="primary" type="button" data-use-scan="" data-view="primary"
+    >Preview this product in my list</button
+  >
+</template>
+
+<template id="lookup-scan-comparison-scan-comparison">
+  <section class="scan-comparison" aria-labelledby="scanComparisonTitle">
+    <div class="section-heading"
+      ><h3 id="scanComparisonTitle">Compare before buying</h3
+      ><span><template data-view="date"></template></span
+    ></div>
+    <p class="field-hint"
+      ><template data-view="field-hint"></template> ·
+      <template data-view="field-hint-2"></template>
+      <template data-view="unit"></template> forecast gap ·
+      <template data-view="field-hint-3"></template> left for this item</p
+    >
+    <div class="scan-options"
+      ><template data-view="scan-options"></template
+      ><template data-view="scan-options-2"></template
+    ></div>
+    <p class="scan-decision"
+      ><template data-view="replacement-reason"></template
+    ></p>
+    <template data-view="scan-comparison"></template>
+    <details class="reason-details"
+      ><summary>Why this comparison?</summary>
+      <p
+        >Stock needs come first, then your chosen priority and product
+        preferences.</p
+      >
+      <p class="field-hint"
+        ><template data-view="field-hint-4"></template> Previewing or scanning
+        does not record a purchase.</p
+      >
+    </details>
+  </section>
+</template>
+
+<template id="lookup-column-scan-metrics">
+  <dl class="scan-metrics"
+    ><div
+      ><dt>Packs / total</dt
+      ><dd
+        ><template data-view="count"></template> /
+        <template data-view="dd"></template></dd></div
+    ><div
+      ><dt>Unit price</dt
+      ><dd
+        ><template data-view="dd-2"></template> /
+        <template data-view="dd-3"></template
+        ><template data-view="unit"></template></dd></div
+    ><div
+      ><dt>Gap covered</dt><dd><template data-view="dd-4"></template>%</dd></div
+    ><div
+      ><dt>Extra stock</dt
+      ><dd
+        ><template data-view="dd-5"></template>
+        <template data-view="unit-2"></template></dd></div
+  ></dl>
+</template>
+
+<template id="lookup-column-scan-option">
+  <section class="scan-option"
+    ><span class="small-label"
+      ><template data-view="small-label"></template></span
+    ><h4><template data-view="h4"></template></h4
+    ><template data-view="scan-option"></template
+  ></section>
+</template>
+
+<template id="lookup-lookup-result-secondary">
+  <button
+    class="secondary"
+    type="button"
+    data-edit-product=""
+    data-view="secondary"
+    >Update label / price</button
+  >
+</template>
+
+<template id="lookup-lookup-result-p">
+  <p>No alternative with a Match result is available in the local catalogue.</p>
+</template>
+
+<template id="lookup-lookup-result-line">
+  <div class="line">
+    <span
+      ><template data-view="name"></template> ·
+      <template data-view="count"></template> packs ·
+      <template data-view="span"></template
+      ><small
+        ><template data-view="small"></template>% gap covered ·
+        <template data-view="small-2"></template>
+        <template data-view="unit"></template> extra ·
+        <template data-view="small-3"></template></small></span
+    ><button class="secondary" data-lookup="" data-view="secondary">
+      Inspect
+    </button>
+  </div>
+</template>
+
+<template id="lookup-lookup-result-lookup-product">
+  <article class="lookup-product">
+    <div class="lookup-product-head">
+      <div class="product-art large"
+        ><template data-view="category-image"></template
+      ></div>
+      <div>
+        <span class="eyebrow"><template data-view="barcode"></template></span>
+        <span class="" data-view="span"
+          ><template data-view="span-3"></template
+        ></span>
+        <h3><template data-view="name"></template></h3>
+        <p class="lookup-price">
+          <template data-view="lookup-price"></template>
+          <span class="muted"
+            >/ <template data-view="pack"></template>
+            <template data-view="unit"></template
+          ></span>
+        </p>
+      </div>
+    </div>
+    <div class="notice">
+      <strong><template data-view="strong"></template></strong>
+      <p>
+        <span class="" data-view="span-2"
+          ><template data-view="status"></template
+        ></span>
+        <template data-view="p"></template>
+      </p>
+    </div>
+    <dl class="product-facts">
+      <div>
+        <dt>Brand</dt>
+        <dd><template data-view="dd"></template></dd>
+      </div>
+      <div>
+        <dt>Comparable price</dt>
+        <dd><template data-view="dd-2"></template></dd>
+      </div>
+      <div>
+        <dt>Fragrance</dt>
+        <dd>
+          <template data-view="dd-3"></template>
+        </dd>
+      </div>
+      <div>
+        <dt>Ingredients</dt>
+        <dd>
+          <template data-view="dd-4"></template>
+        </dd>
+      </div>
+      <div>
+        <dt>Packaging evidence</dt>
+        <dd><template data-view="dd-5"></template></dd>
+      </div>
+      <div>
+        <dt>Source / price date</dt>
+        <dd>
+          <template data-view="dd-6"></template> ·
+          <template data-view="dd-7"></template> ·
+          <template data-view="dd-8"></template>
+        </dd>
+      </div>
+    </dl>
+    <p class="field-hint">
+      Match only describes the data supplied and your current filters. Unknown
+      is not a safety guarantee; ingredient and packaging attributes need
+      checking against the real label.
+    </p>
+    <template data-view="render-scan-comparison"></template>
+    <button class="text-button" data-record-product="" data-view="text-button"
+      >Already bought it? Record this purchase</button
+    >
+    <template data-view="lookup-product"></template>
+    <details class="reason-details">
+      <summary>Alternative products</summary>
+      <template data-view="reason-details"></template>
+    </details>
+  </article>
+</template>
+
+<template id="lookup-lookup-result-notice">
+  <p class="notice"
+    >This product’s essential was removed. Add an essential before using this
+    product.</p
+  >
+</template>
+
+<template id="lookup-lookup-result-field-hint">
+  <p class="field-hint"
+    >Public lookup needs a valid retail barcode. You can use your own ID for a
+    manual product.</p
+  >
+</template>
+
+<template id="lookup-lookup-result-secondary-2">
+  <button class="secondary" type="button" data-query-public=""
+    >Find public product details</button
+  ><p class="field-hint"
+    >Only this barcode is sent to Open Beauty Facts / Open Products Facts. No
+    household data or photo is sent.</p
+  >
+</template>
+
+<template id="lookup-lookup-result-notice-2">
+  <div class="notice note-warn">
+    <strong>Barcode read: <template data-view="strong"></template></strong>
+    <p>
+      No match in your local catalogue. Query public label data, or add the
+      product below.
+    </p>
+    <template data-view="notice"></template>
+    <p id="publicLookupStatus" role="status"></p>
+  </div>
+</template>

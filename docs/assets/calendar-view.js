@@ -1,50 +1,87 @@
 import {
+  setAttributes,
+  replaceContent,
+  renderTemplate,
+  replaceText,
+} from "./dom.js?v=0.4.32";
+import {
   addDays,
   estimateDemand,
   money,
   predict,
   projectedStock,
   todayISO,
-} from "./engine.js?v=0.4.31";
-import { catalogue, taskList } from "./household.js?v=0.4.31";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.31";
-import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.31";
-import {
-  renderScenarioFields,
-  scenarioMultiplier,
-  scenariosOn,
-  scenarioType,
-} from "./scenarios.js?v=0.4.31";
+} from "./engine.js?v=0.4.32";
+import { catalogue, taskList } from "./household.js?v=0.4.32";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.32";
+import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.32";
+import { scenarioMultiplier, scenariosOn, scenarioType } from "./scenarios.js?v=0.4.32";
+import { renderScenarioFields } from "./scenarios-view.js?v=0.4.32";
 
 const scenarioLabels = { visitors: "Visitors", away: "Away", custom: "Custom" };
 
 function scenarioTag(item) {
   const type = scenarioType(item);
-  return /* HTML */ `<span class="scenario-tag scenario-${type}" data-scenario-type="${type}"
-    title="${escapeHtml(item.label)}"><span class="scenario-swatch" aria-hidden="true"></span>${scenarioLabels[type]}</span>`;
+  return renderTemplate("calendar-scenario-tag-scenario-tag", (root) => {
+    setAttributes(root, '[data-view="span"]', {
+      class: "scenario-tag scenario-" + type,
+      "data-scenario-type": type,
+      title: item.label,
+    });
+    replaceText(root, '[data-view="span-2"]', scenarioLabels[type]);
+  });
 }
 
 function calendarScenarioTags(items) {
   if (!items.length) return "";
   if (items.length === 1) return scenarioTag(items[0]);
   const types = [...new Set(items.map(scenarioType))];
-  return /* HTML */ `<span class="calendar-scenario-summary"
-    title="${escapeHtml(items.map((item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`).join("; "))}">
-    ${types.map((type) => `<span class="scenario-swatch scenario-${type}" aria-hidden="true"></span>`).join("")}
-    <span>${items.length} scenarios</span></span>`;
+  return renderTemplate(
+    "calendar-calendar-scenario-tags-calendar-scenario-summary",
+    (root) => {
+      root
+        .querySelector('[data-view="calendar-scenario-summary"]')
+        .setAttribute(
+          "title",
+          items
+            .map(
+              (item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`,
+            )
+            .join("; "),
+        );
+      replaceContent(
+        root,
+        '[data-view="calendar-scenario-summary-2"]',
+        types
+          .map((type) =>
+            renderTemplate(
+              "calendar-calendar-scenario-tags-scenario-swatch",
+              (root) => {
+                root
+                  .querySelector('[data-view="span"]')
+                  .setAttribute("class", "scenario-swatch scenario-" + type);
+              },
+            ),
+          )
+          .join(""),
+      );
+      replaceText(root, '[data-view="length"]', items.length);
+    },
+  );
 }
 
 export function renderScenarioDialog(date) {
-  return /* HTML */ `<dialog id="scenarioDialog" aria-labelledby="scenarioTitle">
-    <form id="scenarioForm" novalidate>
-      <h2 id="scenarioTitle">Add a scenario</h2>
-      <div id="scenarioFields" class="formgrid">${renderScenarioFields({ start: date, end: date, scenarioType: "visitors" })}</div>
-      <p class="field-hint">Away pauses use. Visitors starts at 4 times normal use and can be edited. Start and end dates are included; overlapping scenarios multiply.</p>
-      <p id="scenarioError" class="notice" role="alert" hidden></p>
-      <div class="actions"><button class="primary" type="submit">Save scenario</button>
-        <button class="secondary" type="button" data-close>Cancel</button></div>
-    </form>
-  </dialog>`;
+  return renderTemplate("calendar-scenario-dialog-scenario-dialog", (root) => {
+    replaceContent(
+      root,
+      '[data-view="render-scenario-fields"]',
+      renderScenarioFields({
+        start: date,
+        end: date,
+        scenarioType: "visitors",
+      }),
+    );
+  });
 }
 
 // Future purchases remain a scenario until the user confirms they happened.
@@ -81,7 +118,9 @@ export function renderConsumptionCalendar(state, options) {
     state.categories.find((item) => item.id === options.categoryId) ||
     state.categories[0];
   const tasks = taskList(state);
-  const pendingTasks = tasks.filter((task) => ["planned", "postponed"].includes(task.status));
+  const pendingTasks = tasks.filter((task) =>
+    ["planned", "postponed"].includes(task.status),
+  );
   const overdueTasks = pendingTasks.filter((task) => task.date < today);
   const products = catalogue(state);
   const [year, month] = options.month.split("-").map(Number);
@@ -105,7 +144,9 @@ export function renderConsumptionCalendar(state, options) {
   );
   const forecast = category ? predict(category, state.prefs) : null;
   const selectedScenarios = scenariosOn(state.prefs, selected);
-  const selectedUse = category ? estimateDemand(category, state.prefs, 1, selected) : null;
+  const selectedUse = category
+    ? estimateDemand(category, state.prefs, 1, selected)
+    : null;
   const selectedAmount =
     category && selected >= today
       ? calendarAmount(
@@ -117,246 +158,505 @@ export function renderConsumptionCalendar(state, options) {
           products,
         )
       : null;
-  return /* HTML */ `<section class="panel calendar-panel" data-calendar-layout="${options.view}">
-      <div class="toolbar calendar-toolbar">
-        <div class="actions calendar-period">
-          <button
-            class="secondary calendar-arrow"
-            data-calendar-step="-1"
-            aria-label="Previous period"
-            title="Previous period"
-          >
-            <span aria-hidden="true">←</span>
-          </button>
-          <h2>
-            ${options.view === "month"
-              ? new Date(year, month - 1, 1).toLocaleDateString("en-GB", {
-                  month: "long",
-                  year: "numeric",
-                })
-              : selected}
-          </h2>
-          <button
-            class="secondary calendar-arrow"
-            data-calendar-step="1"
-            aria-label="Next period"
-            title="Next period"
-          >
-            <span aria-hidden="true">→</span>
-          </button>
-          <button class="text-button" data-calendar-today>Today</button>
-        </div>
-        <div class="segmented" aria-label="Calendar view">
-          ${["day", "week", "month"]
-            .map(
-              (view) =>
-                /* HTML */ `<button
-                  class="${options.view === view ? "selected" : ""}"
-                  data-calendar-view="${view}"
-                  aria-pressed="${options.view === view}"
-                >
-                  ${view[0].toUpperCase() + view.slice(1)}
-                </button>`,
-            )
-            .join("")}
-        </div>
-      </div>
-      <div class="calendar-controls">
-        <label
-          >Essential<select id="calendarCategory">
-            ${state.categories
-              .map(
-                (item) =>
-                  /* HTML */ `<option
-                    value="${escapeHtml(item.id)}"
-                    ${category?.id === item.id ? "selected" : ""}
-                  >
-                    ${escapeHtml(item.name)}
-                  </option>`,
-              )
-              .join("")}
-          </select></label
-        ><label class="checkbox-field"
-          ><input
-            id="includePlanned"
-            type="checkbox"
-            ${options.includePlan ? "checked" : ""}
-          /><span>Show planned refills</span></label
-        ><button class="secondary" data-add-scenario>
-          Add scenario
-        </button><button class="text-button" type="button" id="calendarExport">Export calendar (.ics)</button>
-        <details class="calendar-legend" data-workspace-detail><summary>Legend · estimated stock</summary>
-          <p>Blue marks visitors, green marks travel and grey marks custom scenarios. Yellow marks planned purchases and red marks overdue purchases. Select a date for scenarios, stock estimates and purchases.</p>
-          <p class="field-hint">Future stock is an estimate, not a recorded count. Scenario and purchase counts are shown separately.</p>
-        </details>
-        ${overdueTasks.length ? /* HTML */ `<button class="text-button calendar-overdue-link" type="button"
-          data-calendar-date="${overdueTasks[0].date}" data-calendar-tab-open="purchases"
-          aria-haspopup="dialog" aria-controls="calendarDateDialog">${overdueTasks.length} overdue</button>` : ""}
-      </div>
-      <div class="consumption-grid ${options.view === "day" ? "day-view" : ""}">
-        ${options.view === "day"
-          ? ""
-          : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-              .map(
-                (day) =>
-                  /* HTML */ `<div class="calendar-weekday">${day}</div>`,
-              )
-              .join("")}
-        ${Array.from({ length }, (_, index) => {
-          const date = addDays(start, index);
-          const amount =
-            category && date >= today
-              ? calendarAmount(
-                  category,
-                  state,
-                  date,
-                  options.includePlan,
-                  tasks,
-                  products,
-                )
-              : null;
-          const dayTasks = pendingTasks.filter((task) => task.date === date);
-          const purchaseStatus = date < today ? "overdue" : date === today ? "due" : "planned";
-          const purchaseLabel = `${dayTasks.length} ${purchaseStatus === "due" ? "due today" : purchaseStatus}`;
-          const needsReview = dayTasks.some((task) => task.issue);
-          const dayScenarios = scenariosOn(state.prefs, date);
-          const low =
-            amount !== null &&
-            forecast &&
-            amount <=
-              Math.max(
-                category?.safetyStock || 0,
-                forecast.rate * state.prefs.lead,
-              );
-          const statuses = [];
-          if (category?.stockDate === date) statuses.push(["recorded", "Recorded"]);
-          if (amount === 0) statuses.push(["empty", "Empty"]);
-          else if (low) statuses.push(["low", "Low stock"]);
-          const description = [date];
-          if (date === today) description.push("Today");
-          if (amount !== null) description.push(`estimated ${formatNumber(amount)} ${category.unit}`);
-          description.push(...statuses.map(([, label]) => label));
-          if (dayTasks.length) {
-            description.push(purchaseLabel);
-            description.push(...dayTasks.map((task) => {
-              const name = state.categories.find((item) => item.id === task.categoryId)?.name || task.categoryId;
-              return `${name}${task.issue ? ": needs review" : ""}`;
-            }));
-          }
-          if (dayScenarios.length) {
-            description.push(`${dayScenarios.length} ${dayScenarios.length === 1 ? "scenario" : "scenarios"}`);
-            description.push(...dayScenarios.map((item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`));
-          }
-          return /* HTML */ `<button
-            class="calendar-day ${date.slice(0, 7) !== options.month
-              ? "outside-month"
-              : ""} ${dayTasks.length ? `has-purchases calendar-purchase-${purchaseStatus}` : ""}"
-            data-calendar-date="${date}"
-            ${dayTasks.length ? 'data-calendar-tab-open="purchases"' : ""}
-            aria-pressed="${date === selected}"
-            aria-haspopup="dialog"
-            aria-controls="calendarDateDialog"
-            aria-label="${escapeHtml(description.join(", "))}"
-          >
-            <span class="calendar-day-label"
-              >${Number(date.slice(-2))}</span
-            ><span class="calendar-quantity"
-              ><span class="calendar-full-amount"
-                >${amount === null
-                  ? "—"
-                  : formatNumber(amount) +
-                    " " +
-                    escapeHtml(category.unit)}</span
-              ><span class="calendar-compact-amount" aria-hidden="true"
-                >${amount === null
-                  ? "—"
-                  : new Intl.NumberFormat("en-GB", {
-                      notation: "compact",
-                      maximumFractionDigits: 1,
-                    }).format(amount)}</span
-              ></span
-            ><span class="calendar-tags">${calendarScenarioTags(dayScenarios)}
-              ${statuses.map(([status, label]) => `<span class="calendar-status-tag calendar-status-${status}">${label}</span>`).join("")}
-              ${dayTasks.length ? `<span class="calendar-purchase-tag">${purchaseLabel}</span>` : ""}
-              ${needsReview ? '<span class="calendar-status-tag calendar-status-low">Needs review</span>' : ""}
-            </span><span class="calendar-mobile-tags" aria-hidden="true">
-              ${dayScenarios.length ? `<span class="scenario-${dayScenarios.length === 1 ? scenarioType(dayScenarios[0]) : "custom"}"><span class="scenario-swatch"></span>${dayScenarios.length > 1 ? dayScenarios.length : ""}</span>` : ""}
-              ${dayTasks.length ? `<span class="calendar-mobile-purchase">${dayTasks.length}</span>` : ""}
-            </span><span class="calendar-count"
-              >${date === today
-                  ? "Today"
-                  : ""}</span
-            >
-          </button>`;
-        }).join("")}
-      </div>
-    </section>
-    <dialog id="calendarDateDialog" class="calendar-date-dialog" aria-labelledby="calendarDateTitle" aria-describedby="calendarDateLabel">
-      <header class="dialog-header">
-        <div><div id="calendarDateLabel" class="eyebrow">${selected}</div>
-          <h2 id="calendarDateTitle" data-stock-title="${escapeHtml(category?.name || "Add an essential")}">${escapeHtml(category?.name || "Add an essential")}</h2></div>
-        <button class="dialog-close" type="button" data-close-calendar aria-label="Close date details"><span aria-hidden="true">&times;</span></button>
-      </header>
-      <div class="segmented calendar-detail-tabs" role="tablist" aria-label="Date details">
-        ${[["stock", "Stock"], ["scenarios", "Scenarios"], ["purchases", "Purchases"]].map(([id, label]) => /* HTML */ `<button type="button" id="calendarTab-${id}" role="tab" data-calendar-tab="${id}" aria-selected="${id === "stock"}" aria-controls="calendarPanel-${id}" tabindex="${id === "stock" ? 0 : -1}">${label}</button>`).join("")}
-      </div>
-      <div class="calendar-date-body">
-      <section id="calendarPanel-stock" role="tabpanel" aria-labelledby="calendarTab-stock" tabindex="0">
-        ${category && forecast
-          ? `<div class="selected-stock">${selectedAmount === null ? "Past records only" : formatNumber(selectedAmount) + " " + escapeHtml(category.unit)}</div><p class="muted">${selectedAmount === null ? "See the event history for factual changes on this date." : options.includePlan ? "Forecast with planned refills; purchases still need confirmation." : "Forecast from recorded stock, without planned refills."}</p><dl class="product-facts"><div><dt>Expected use on ${selected}</dt><dd>${formatNumber(selectedUse)} ${escapeHtml(category.unit)}</dd></div><div><dt>Last recorded snapshot</dt><dd>${formatNumber(category.stock)} ${escapeHtml(category.unit)} · ${category.stockDate || today} · ${category.stockMethod === "estimated" ? "Approximate" : "Measured / recorded"}</dd></div><div><dt>Estimated depletion without refills</dt><dd>${forecast.depletionDate || "No depletion predicted"}</dd></div><div><dt>Expected use / day · week · month</dt><dd>${formatNumber(forecast.dailyDemand)} · ${formatNumber(forecast.weeklyDemand)} · ${formatNumber(forecast.monthlyDemand)} ${escapeHtml(category.unit)}</dd></div><div><dt>7 / 30 day purchase gap</dt><dd>${formatNumber(forecast.weekNeed)} / ${formatNumber(forecast.monthNeed)} ${escapeHtml(category.unit)} (includes safety stock)</dd></div><div><dt>Data confidence</dt><dd>${forecast.confidence}</dd></div></dl><button class="secondary" data-edit="${escapeHtml(category.id)}">Check actual stock</button>`
-          : "<p>Add an essential in My inventory to start forecasting.</p>"}
-      </section>
-      <section id="calendarPanel-scenarios" role="tabpanel" aria-labelledby="calendarTab-scenarios" tabindex="0" hidden>
-          <h3>Scenarios on this date</h3>
-          ${selectedScenarios.length ? `<p class="field-hint">Combined consumption multiplier: ${formatNumber(scenarioMultiplier(state.prefs, selected))} times normal use.</p>` : '<p class="muted">No scenario changes on this date.</p>'}
-          <div class="scenario-detail-list">${selectedScenarios.map((item) => /* HTML */ `<article class="scenario-detail">
-            <div>${scenarioTag(item)}<strong>${escapeHtml(item.label)}</strong>
-              <small>${escapeHtml(item.start)} to ${escapeHtml(item.end)} · ${scenarioType(item) === "away" ? 0 : item.multiplier ?? 4} times normal use</small></div>
-            <button class="secondary" type="button" data-edit-scenario="${escapeHtml(item.id)}">Edit scenario</button>
-          </article>`).join("")}</div>
-          <button class="secondary" type="button" data-add-scenario>Add scenario</button>
-      </section>
-      <section id="calendarPanel-purchases" role="tabpanel" aria-labelledby="calendarTab-purchases" tabindex="0" hidden>
-        <h2>On this day</h2>
-        ${dateTasks
-          .map(
-            (task) =>
-              /* HTML */ `<article class="calendar-task">
-                <strong
-                  >${escapeHtml(
-                    state.categories.find((item) => item.id === task.categoryId)
-                      ?.name || task.categoryId,
-                  )}</strong
-                >
-                <p>
-                  ${task.count} ×
-                  ${escapeHtml(
-                    products.find((item) => item.id === task.productId)?.name ||
-                      "Product",
-                  )}
-                  ·
-                  ${money(
-                    (products.find((item) => item.id === task.productId)
-                      ?.price || 0) * task.count,
-                  )}
-                </p>
-                <p class="muted">
-                  ${task.status}${task.issue
-                    ? " · " + escapeHtml(task.issue)
-                    : ""}
-                </p>
-                ${taskActions(task)}
-              </article>`,
+  return renderTemplate("calendar-consumption-calendar-panel", (root) => {
+    root
+      .querySelector('[data-view="panel"]')
+      .setAttribute("data-calendar-layout", options.view);
+    setAttributes(
+      root,
+      '[data-view="input"]',
+      options.includePlan ? { checked: "" } : {},
+    );
+    root
+      .querySelector('[data-view="div"]')
+      .setAttribute(
+        "class",
+        "consumption-grid " + (options.view === "day" ? "day-view" : ""),
+      );
+    root
+      .querySelector('[data-view="h2"]')
+      .setAttribute("data-stock-title", category?.name || "Add an essential");
+    replaceText(
+      root,
+      '[data-view="h2-2"]',
+      options.view === "month"
+        ? new Date(year, month - 1, 1).toLocaleDateString("en-GB", {
+            month: "long",
+            year: "numeric",
+          })
+        : selected,
+    );
+    replaceContent(
+      root,
+      '[data-view="segmented"]',
+      ["day", "week", "month"]
+        .map((view) =>
+          renderTemplate("calendar-consumption-calendar-dynamic", (root) => {
+            setAttributes(root, '[data-view="button"]', {
+              class: options.view === view ? "selected" : "",
+              "data-calendar-view": view,
+              "aria-pressed": options.view === view,
+            });
+            replaceText(
+              root,
+              '[data-view="button-2"]',
+              view[0].toUpperCase() + view.slice(1),
+            );
+          }),
+        )
+        .join(""),
+    );
+    replaceContent(
+      root,
+      '[data-view="select"]',
+      state.categories
+        .map((item) =>
+          renderTemplate("calendar-consumption-calendar-option", (root) => {
+            root
+              .querySelector('[data-view="option"]')
+              .setAttribute("value", item.id);
+            setAttributes(
+              root,
+              '[data-view="option"]',
+              category?.id === item.id ? { selected: "" } : {},
+            );
+            root.querySelector('[data-view="option"]').textContent =
+              "\n                    " + item.name + "\n                  ";
+          }),
+        )
+        .join(""),
+    );
+    replaceContent(
+      root,
+      '[data-view="calendar-controls"]',
+      overdueTasks.length
+        ? renderTemplate(
+            "calendar-consumption-calendar-text-button",
+            (root) => {
+              root
+                .querySelector('[data-view="text-button"]')
+                .setAttribute("data-calendar-date", overdueTasks[0].date);
+              replaceText(root, '[data-view="length"]', overdueTasks.length);
+            },
           )
-          .join("") ||
-        '<p class="muted">No purchases scheduled for this date.</p>'}<button
-          class="secondary"
-          data-go="shopping"
-        >
-          Review full plan
-        </button>
-      </section>
-      </div>
-    </dialog>
-    ${taskDialog()}${renderScenarioDialog(selected)}`;
+        : "",
+    );
+    replaceContent(
+      root,
+      '[data-view="div-2"]',
+      options.view === "day"
+        ? ""
+        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+            .map((day) =>
+              renderTemplate(
+                "calendar-consumption-calendar-weekday",
+                (root) => {
+                  replaceText(root, '[data-view="calendar-weekday"]', day);
+                },
+              ),
+            )
+            .join(""),
+    );
+    replaceContent(
+      root,
+      '[data-view="div-3"]',
+      Array.from({ length }, (_, index) => {
+        const date = addDays(start, index);
+        const amount =
+          category && date >= today
+            ? calendarAmount(
+                category,
+                state,
+                date,
+                options.includePlan,
+                tasks,
+                products,
+              )
+            : null;
+        const dayTasks = pendingTasks.filter((task) => task.date === date);
+        const purchaseStatus =
+          date < today ? "overdue" : date === today ? "due" : "planned";
+        const purchaseLabel = `${dayTasks.length} ${purchaseStatus === "due" ? "due today" : purchaseStatus}`;
+        const needsReview = dayTasks.some((task) => task.issue);
+        const dayScenarios = scenariosOn(state.prefs, date);
+        const low =
+          amount !== null &&
+          forecast &&
+          amount <=
+            Math.max(
+              category?.safetyStock || 0,
+              forecast.rate * state.prefs.lead,
+            );
+        const statuses = [];
+        if (category?.stockDate === date)
+          statuses.push(["recorded", "Recorded"]);
+        if (amount === 0) statuses.push(["empty", "Empty"]);
+        else if (low) statuses.push(["low", "Low stock"]);
+        const description = [date];
+        if (date === today) description.push("Today");
+        if (amount !== null)
+          description.push(
+            `estimated ${formatNumber(amount)} ${category.unit}`,
+          );
+        description.push(...statuses.map(([, label]) => label));
+        if (dayTasks.length) {
+          description.push(purchaseLabel);
+          description.push(
+            ...dayTasks.map((task) => {
+              const name =
+                state.categories.find((item) => item.id === task.categoryId)
+                  ?.name || task.categoryId;
+              return `${name}${task.issue ? ": needs review" : ""}`;
+            }),
+          );
+        }
+        if (dayScenarios.length) {
+          description.push(
+            `${dayScenarios.length} ${dayScenarios.length === 1 ? "scenario" : "scenarios"}`,
+          );
+          description.push(
+            ...dayScenarios.map(
+              (item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`,
+            ),
+          );
+        }
+        return renderTemplate("calendar-consumption-calendar-day", (root) => {
+          setAttributes(root, '[data-view="button"]', {
+            class:
+              "calendar-day " +
+              (date.slice(0, 7) !== options.month ? "outside-month" : "") +
+              " " +
+              (dayTasks.length
+                ? `has-purchases calendar-purchase-${purchaseStatus}`
+                : ""),
+            "data-calendar-date": date,
+          });
+          setAttributes(
+            root,
+            '[data-view="button"]',
+            dayTasks.length ? { "data-calendar-tab-open": "purchases" } : {},
+          );
+          setAttributes(root, '[data-view="button"]', {
+            "aria-pressed": date === selected,
+            "aria-label": description.join(", "),
+          });
+          replaceText(
+            root,
+            '[data-view="calendar-day-label"]',
+            Number(date.slice(-2)),
+          );
+          replaceText(
+            root,
+            '[data-view="calendar-full-amount"]',
+            amount === null
+              ? "—"
+              : formatNumber(amount) + " " + escapeHtml(category.unit),
+          );
+          replaceText(
+            root,
+            '[data-view="calendar-compact-amount"]',
+            amount === null
+              ? "—"
+              : new Intl.NumberFormat("en-GB", {
+                  notation: "compact",
+                  maximumFractionDigits: 1,
+                }).format(amount),
+          );
+          replaceContent(
+            root,
+            '[data-view="calendar-tags"]',
+            calendarScenarioTags(dayScenarios),
+          );
+          replaceContent(
+            root,
+            '[data-view="calendar-tags-2"]',
+            statuses
+              .map(([status, label]) =>
+                renderTemplate(
+                  "calendar-consumption-calendar-status-tag",
+                  (root) => {
+                    root
+                      .querySelector('[data-view="span"]')
+                      .setAttribute(
+                        "class",
+                        "calendar-status-tag calendar-status-" + status,
+                      );
+                    replaceText(root, '[data-view="span-2"]', label);
+                  },
+                ),
+              )
+              .join(""),
+          );
+          replaceContent(
+            root,
+            '[data-view="calendar-tags-3"]',
+            dayTasks.length
+              ? renderTemplate(
+                  "calendar-consumption-calendar-purchase-tag",
+                  (root) => {
+                    replaceText(
+                      root,
+                      '[data-view="calendar-purchase-tag"]',
+                      purchaseLabel,
+                    );
+                  },
+                )
+              : "",
+          );
+          replaceContent(
+            root,
+            '[data-view="calendar-tags-4"]',
+            needsReview
+              ? renderTemplate("calendar-consumption-calendar-status-tag-2")
+              : "",
+          );
+          replaceContent(
+            root,
+            '[data-view="calendar-mobile-tags"]',
+            dayScenarios.length
+              ? renderTemplate(
+                  "calendar-consumption-calendar-scenario-dynamic",
+                  (root) => {
+                    root
+                      .querySelector('[data-view="span"]')
+                      .setAttribute(
+                        "class",
+                        "scenario-" +
+                          (dayScenarios.length === 1
+                            ? scenarioType(dayScenarios[0])
+                            : "custom"),
+                      );
+                    replaceText(
+                      root,
+                      '[data-view="span-2"]',
+                      dayScenarios.length > 1 ? dayScenarios.length : "",
+                    );
+                  },
+                )
+              : "",
+          );
+          replaceContent(
+            root,
+            '[data-view="calendar-mobile-tags-2"]',
+            dayTasks.length
+              ? renderTemplate(
+                  "calendar-consumption-calendar-mobile-purchase",
+                  (root) => {
+                    replaceText(root, '[data-view="length"]', dayTasks.length);
+                  },
+                )
+              : "",
+          );
+          replaceText(
+            root,
+            '[data-view="calendar-count"]',
+            date === today ? "Today" : "",
+          );
+        });
+      }).join(""),
+    );
+    replaceText(root, '[data-view="eyebrow"]', selected);
+    replaceText(
+      root,
+      '[data-view="h2-3"]',
+      category?.name || "Add an essential",
+    );
+    replaceContent(
+      root,
+      '[data-view="segmented-2"]',
+      [
+        ["stock", "Stock"],
+        ["scenarios", "Scenarios"],
+        ["purchases", "Purchases"],
+      ]
+        .map(([id, label]) =>
+          renderTemplate(
+            "calendar-consumption-calendar-tab-dynamic",
+            (root) => {
+              setAttributes(root, '[data-view="button"]', {
+                id: "calendarTab-" + id,
+                "data-calendar-tab": id,
+                "aria-selected": id === "stock",
+                "aria-controls": "calendarPanel-" + id,
+                tabindex: id === "stock" ? 0 : -1,
+              });
+              replaceText(root, '[data-view="button-2"]', label);
+            },
+          ),
+        )
+        .join(""),
+    );
+    replaceContent(
+      root,
+      '[data-view="section"]',
+      category && forecast
+        ? renderTemplate(
+            "calendar-consumption-calendar-selected-stock",
+            (root) => {
+              root
+                .querySelector('[data-view="secondary"]')
+                .setAttribute("data-edit", category.id);
+              replaceText(
+                root,
+                '[data-view="selected-stock"]',
+                selectedAmount === null
+                  ? "Past records only"
+                  : formatNumber(selectedAmount) +
+                      " " +
+                      escapeHtml(category.unit),
+              );
+              replaceContent(
+                root,
+                '[data-view="muted"]',
+                selectedAmount === null
+                  ? "See the event history for factual changes on this date."
+                  : options.includePlan
+                    ? "Forecast with planned refills; purchases still need confirmation."
+                    : "Forecast from recorded stock, without planned refills.",
+              );
+              replaceText(root, '[data-view="dt"]', selected);
+              replaceText(root, '[data-view="dd"]', formatNumber(selectedUse));
+              replaceText(root, '[data-view="unit"]', category.unit);
+              replaceText(
+                root,
+                '[data-view="dd-2"]',
+                formatNumber(category.stock),
+              );
+              replaceText(root, '[data-view="unit-2"]', category.unit);
+              replaceText(
+                root,
+                '[data-view="dd-3"]',
+                category.stockDate || today,
+              );
+              replaceText(
+                root,
+                '[data-view="dd-4"]',
+                category.stockMethod === "estimated"
+                  ? "Approximate"
+                  : "Measured / recorded",
+              );
+              replaceText(
+                root,
+                '[data-view="dd-5"]',
+                forecast.depletionDate || "No depletion predicted",
+              );
+              replaceText(
+                root,
+                '[data-view="dd-6"]',
+                formatNumber(forecast.dailyDemand),
+              );
+              replaceText(
+                root,
+                '[data-view="dd-7"]',
+                formatNumber(forecast.weeklyDemand),
+              );
+              replaceText(
+                root,
+                '[data-view="dd-8"]',
+                formatNumber(forecast.monthlyDemand),
+              );
+              replaceText(root, '[data-view="unit-3"]', category.unit);
+              replaceText(
+                root,
+                '[data-view="dd-9"]',
+                formatNumber(forecast.weekNeed),
+              );
+              replaceText(
+                root,
+                '[data-view="dd-10"]',
+                formatNumber(forecast.monthNeed),
+              );
+              replaceText(root, '[data-view="unit-4"]', category.unit);
+              replaceText(
+                root,
+                '[data-view="confidence"]',
+                forecast.confidence,
+              );
+            },
+          )
+        : renderTemplate("calendar-consumption-calendar-p"),
+    );
+    replaceContent(
+      root,
+      '[data-view="section-2"]',
+      selectedScenarios.length
+        ? renderTemplate("calendar-consumption-calendar-field-hint", (root) => {
+            replaceText(
+              root,
+              '[data-view="field-hint"]',
+              formatNumber(scenarioMultiplier(state.prefs, selected)),
+            );
+          })
+        : renderTemplate("calendar-consumption-calendar-muted"),
+    );
+    replaceContent(
+      root,
+      '[data-view="scenario-detail-list"]',
+      selectedScenarios
+        .map((item) =>
+          renderTemplate(
+            "calendar-consumption-calendar-scenario-detail",
+            (root) => {
+              root
+                .querySelector('[data-view="secondary"]')
+                .setAttribute("data-edit-scenario", item.id);
+              replaceContent(root, '[data-view="div"]', scenarioTag(item));
+              replaceText(root, '[data-view="label"]', item.label);
+              replaceText(root, '[data-view="start"]', item.start);
+              replaceText(root, '[data-view="end"]', item.end);
+              replaceText(
+                root,
+                '[data-view="small"]',
+                scenarioType(item) === "away" ? 0 : (item.multiplier ?? 4),
+              );
+            },
+          ),
+        )
+        .join(""),
+    );
+    replaceContent(
+      root,
+      '[data-view="section-3"]',
+      dateTasks
+        .map((task) =>
+          renderTemplate("calendar-consumption-calendar-task", (root) => {
+            replaceText(
+              root,
+              '[data-view="strong"]',
+              state.categories.find((item) => item.id === task.categoryId)
+                ?.name || task.categoryId,
+            );
+            replaceText(root, '[data-view="count"]', task.count);
+            replaceText(
+              root,
+              '[data-view="p"]',
+              products.find((item) => item.id === task.productId)?.name ||
+                "Product",
+            );
+            replaceText(
+              root,
+              '[data-view="p-2"]',
+              money(
+                (products.find((item) => item.id === task.productId)?.price ||
+                  0) * task.count,
+              ),
+            );
+            replaceText(root, '[data-view="status"]', task.status);
+            replaceText(
+              root,
+              '[data-view="muted"]',
+              task.issue ? " · " + escapeHtml(task.issue) : "",
+            );
+            replaceContent(root, '[data-view="calendar-task"]', taskActions(task));
+          }),
+        )
+        .join("") || renderTemplate("calendar-consumption-calendar-muted-2"),
+    );
+    replaceContent(root, '[data-view="content"]', taskDialog());
+    replaceContent(
+      root,
+      '[data-view="render-scenario-dialog"]',
+      renderScenarioDialog(selected),
+    );
+  });
 }

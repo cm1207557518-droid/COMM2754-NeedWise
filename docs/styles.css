@@ -1091,7 +1091,9 @@ td .track {
   flex-wrap: wrap;
 }
 .scan-comparison h3,
-.scan-option h4 { margin: 0; }
+.scan-option h4 {
+  margin: 0;
+}
 .scan-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1104,14 +1106,18 @@ td .track {
   border-radius: 8px;
   background: var(--cream);
 }
-.scan-option:last-child { background: #edf2e5; }
+.scan-option:last-child {
+  background: #edf2e5;
+}
 .scan-option h4 {
   font-size: 14px;
   line-height: 1.4;
   margin-top: 5px;
   overflow-wrap: anywhere;
 }
-.scan-metrics { margin: 12px 0 0; }
+.scan-metrics {
+  margin: 12px 0 0;
+}
 .scan-metrics > div {
   display: flex;
   justify-content: space-between;
@@ -1120,13 +1126,26 @@ td .track {
   font-size: 12px;
   padding: 4px 0;
 }
-.scan-metrics dt { color: var(--muted); }
-.scan-metrics dd { margin: 0; font-variant-numeric: tabular-nums; }
-.scan-decision { font-size: 13px; }
+.scan-metrics dt {
+  color: var(--muted);
+}
+.scan-metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.scan-decision {
+  font-size: 13px;
+}
 @media (max-width: 650px) {
-  .scan-comparison { padding: 12px; }
-  .scan-options { gap: 8px; }
-  .scan-option { padding: 9px; }
+  .scan-comparison {
+    padding: 12px;
+  }
+  .scan-options {
+    gap: 8px;
+  }
+  .scan-option {
+    padding: 9px;
+  }
 }
 .lookup-price {
   margin: 0;
@@ -1853,9 +1872,6 @@ dialog .actions {
   }
 }
 @media (max-width: 850px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
   aside {
     position: relative;
     height: auto;
@@ -1906,9 +1922,7 @@ dialog .actions {
   .sidebar-nav .nav-start button {
     grid-column: 1 / -1;
   }
-  .sidebar-nav .nav-tools {
-    padding-top: 12px;
-  }
+
   .sidebar-nav .nav-tools button {
     min-height: 40px;
     font-size: 11px;
@@ -2354,9 +2368,7 @@ dialog .actions {
 }
 
 /* Stock records, editable plans and the consumption calendar. */
-[hidden] {
-  display: none !important;
-}
+
 .toolbar {
   display: flex;
   justify-content: space-between;
@@ -2779,9 +2791,18 @@ dialog {
 .calendar-day.outside-month {
   opacity: 0.55;
 }
-.calendar-purchase-planned { --purchase-color: var(--purchase-planned); --purchase-tint: #fff3ce; }
-.calendar-purchase-due { --purchase-color: var(--purchase-due); --purchase-tint: var(--yellow); }
-.calendar-purchase-overdue { --purchase-color: var(--purchase-overdue); --purchase-tint: #fae7e8; }
+.calendar-purchase-planned {
+  --purchase-color: var(--purchase-planned);
+  --purchase-tint: #fff3ce;
+}
+.calendar-purchase-due {
+  --purchase-color: var(--purchase-due);
+  --purchase-tint: var(--yellow);
+}
+.calendar-purchase-overdue {
+  --purchase-color: var(--purchase-overdue);
+  --purchase-tint: #fae7e8;
+}
 .calendar-day.has-purchases {
   border-color: var(--purchase-color);
   box-shadow: inset 0 -3px var(--purchase-color);
@@ -2823,12 +2844,24 @@ dialog {
   font-weight: 500;
   overflow-wrap: anywhere;
 }
-.scenario-visitors { --scenario-color: var(--scenario-visitors); }
-.scenario-away { --scenario-color: var(--scenario-away); }
-.scenario-custom { --scenario-color: var(--scenario-custom); }
-.scenario-tag.scenario-visitors { background: #eaf2f6; }
-.scenario-tag.scenario-away { background: #edf2e5; }
-.scenario-tag.scenario-custom { background: #eeeee9; }
+.scenario-visitors {
+  --scenario-color: var(--scenario-visitors);
+}
+.scenario-away {
+  --scenario-color: var(--scenario-away);
+}
+.scenario-custom {
+  --scenario-color: var(--scenario-custom);
+}
+.scenario-tag.scenario-visitors {
+  background: #eaf2f6;
+}
+.scenario-tag.scenario-away {
+  background: #edf2e5;
+}
+.scenario-tag.scenario-custom {
+  background: #eeeee9;
+}
 .scenario-swatch {
   display: inline-block;
   width: 5px;
@@ -2837,10 +2870,18 @@ dialog {
   background: var(--scenario-color, var(--scenario-custom));
   flex-shrink: 0;
 }
-.calendar-status-recorded { background: #ecf1e7; }
-.calendar-status-low { background: #fff0c7; }
-.calendar-status-empty { background: #fae7e8; }
-.calendar-status-planned { background: #eaf1f6; }
+.calendar-status-recorded {
+  background: #ecf1e7;
+}
+.calendar-status-low {
+  background: #fff0c7;
+}
+.calendar-status-empty {
+  background: #fae7e8;
+}
+.calendar-status-planned {
+  background: #eaf1f6;
+}
 .calendar-purchase-tag {
   background: var(--purchase-tint);
   font-weight: 650;
@@ -2858,8 +2899,12 @@ dialog {
   gap: 8px;
   padding: 10px 0;
 }
-.scenario-detail p { margin: 5px 0; }
-.scenario-detail-list { margin-bottom: 8px; }
+.scenario-detail p {
+  margin: 5px 0;
+}
+.scenario-detail-list {
+  margin-bottom: 8px;
+}
 .calendar-day[aria-pressed="true"] {
   outline: 2px solid var(--green);
   outline-offset: 1px;
@@ -3011,7 +3056,9 @@ html:has(.calendar-date-dialog[open]) {
     font-size: 10px;
     min-height: 14px;
   }
-  .calendar-tags { gap: 3px; }
+  .calendar-tags {
+    gap: 3px;
+  }
   .calendar-tags .scenario-tag,
   .calendar-scenario-summary,
   .calendar-status-tag,

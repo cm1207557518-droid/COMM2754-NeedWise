@@ -1,160 +1,136 @@
-import { escapeHtml, field } from "./ui.js?v=0.4.31";
-import { todayISO } from "./engine.js?v=0.4.31";
+import {
+  renderTemplate,
+  replaceContent,
+  setAttributes,
+  replaceText,
+} from "./dom.js?v=0.4.32";
+import { field } from "./ui.js?v=0.4.32";
+import { todayISO } from "./engine.js?v=0.4.32";
 
 export function renderReceiptPanel(state) {
-  return /* HTML */ `<section class="receipt-panel" id="receiptCapture">
-    <p class="capture-intro">Add a clear receipt photo or paste its text. Check each purchase before saving.</p>
-    <div class="receipt-upload">
-      <label class="file-label">Receipt photo
-        <input id="receiptImage" type="file" accept="image/*" />
-      </label>
-      <div class="actions">
-        <button type="button" class="primary" id="receiptRead">Read receipt photo</button>
-        <button type="button" class="text-button" id="receiptCancel">Cancel reading</button>
-      </div>
-      <p class="field-hint">Clear, upright photos work best. English and Simplified Chinese are supported.</p>
-    </div>
-    <p id="receiptStatus" class="field-hint" role="status" aria-live="polite">Ready for a photo or pasted text.</p>
-    <form id="receiptTextForm" class="receipt-text-entry">
-      <label>Receipt text
-        <textarea name="receiptText" id="receiptText" rows="5" maxlength="30000" placeholder="2026-12-07&#10;Hand wash 250 ml £2.50&#10;2 x Toilet paper 4 rolls £4.40&#10;TOTAL £6.90" required></textarea>
-      </label>
-      <button id="receiptParse" class="secondary" type="submit">Prepare rows for review</button>
-    </form>
-    <div id="receiptReview" aria-live="polite"></div>
-    ${!state.categories.length
-      ? '<p class="notice">Add an essential before linking a receipt item to stock.</p>'
-      : ""}
-  </section>`;
+  return renderTemplate("capture-receipt-panel-receipt-panel", (root) => {
+    replaceContent(
+      root,
+      '[data-view="receipt-panel"]',
+      !state.categories.length
+        ? renderTemplate("capture-receipt-panel-notice")
+        : "",
+    );
+  });
 }
 
 export function renderReceiptReview(rows, state) {
   if (!rows.length) return "";
-  return /* HTML */ `<form id="receiptReviewForm" novalidate>
-    <h3>Check each purchase</h3>
-    <p class="muted">
-      Untick unrelated lines. Enter each pack’s amount in the essential’s unit
-      and the total paid for that line. No product match means the details need
-      your review.
-    </p>
-    <div class="receipt-review-list">
-      ${rows
-        .map(
-          (row) =>
-            /* HTML */ `<fieldset class="receipt-row">
-              <legend>
-                <label class="checkbox-field"
-                  ><input
-                    type="checkbox"
-                    name="selected"
-                    value="${escapeHtml(row.id)}"
-                    ${row.categoryId && row.pack && row.totalCost !== undefined
-                      ? "checked"
-                      : ""}
-                  /><span>Record this line</span></label
-                >
-              </legend>
-              <p class="receipt-raw">Read: ${escapeHtml(row.rawline)}</p>
-              <div class="formgrid">
-                ${field(
-                  "Item name",
-                  "name-" + row.id,
-                  row.name,
-                  'type="text" maxlength="120"',
-                )}
-                <label
-                  >Essential / stock unit<select
-                    name="category-${escapeHtml(row.id)}"
-                  >
-                    <option value="">Choose an essential</option>
-                    ${state.categories
-                      .map(
-                        (category) =>
-                          /* HTML */ `<option
-                            value="${escapeHtml(category.id)}"
-                            ${category.id === row.categoryId ? "selected" : ""}
-                          >
-                            ${escapeHtml(category.name)}
-                            (${escapeHtml(category.unit)})
-                          </option>`,
-                      )
-                      .join("")}
-                  </select></label
-                >
-                ${field(
+  return renderTemplate(
+    "capture-receipt-review-receipt-review-form",
+    (root) => {
+      replaceContent(
+        root,
+        '[data-view="receipt-review-list"]',
+        rows
+          .map((row) =>
+            renderTemplate("capture-receipt-review-receipt-row", (root) => {
+              root
+                .querySelector('[data-view="selected"]')
+                .setAttribute("value", row.id);
+              setAttributes(
+                root,
+                '[data-view="selected"]',
+                row.categoryId && row.pack && row.totalCost !== undefined
+                  ? { checked: "" }
+                  : {},
+              );
+              root
+                .querySelector('[data-view="select"]')
+                .setAttribute("name", "category-" + row.id);
+              replaceText(root, '[data-view="rawline"]', row.rawline);
+              replaceContent(
+                root,
+                '[data-view="name-"]',
+                field("Item name", "name-" + row.id, row.name, {
+                  type: "text",
+                  maxlength: "120",
+                }),
+              );
+              replaceContent(
+                root,
+                '[data-view="select-2"]',
+                state.categories
+                  .map((category) =>
+                    renderTemplate("capture-receipt-review-option", (root) => {
+                      root
+                        .querySelector('[data-view="option"]')
+                        .setAttribute("value", category.id);
+                      setAttributes(
+                        root,
+                        '[data-view="option"]',
+                        category.id === row.categoryId ? { selected: "" } : {},
+                      );
+                      root.querySelector('[data-view="option"]').textContent =
+                        "\n                            " +
+                        category.name +
+                        "\n                            (" +
+                        category.unit +
+                        ")\n                          ";
+                    }),
+                  )
+                  .join(""),
+              );
+              replaceContent(
+                root,
+                '[data-view="pack-"]',
+                field(
                   "Amount per pack (selected unit)",
                   "pack-" + row.id,
                   row.pack ?? "",
-                  'type="number" min="0.01" max="100000" step="any"',
-                )}
-                ${field(
-                  "Packs bought",
-                  "count-" + row.id,
-                  row.count ?? 1,
-                  'type="number" min="1" max="100" step="1"',
-                )}
-                ${field(
+                  { type: "number", min: "0.01", max: "100000", step: "any" },
+                ),
+              );
+              replaceContent(
+                root,
+                '[data-view="count-"]',
+                field("Packs bought", "count-" + row.id, row.count ?? 1, {
+                  type: "number",
+                  min: "1",
+                  max: "100",
+                  step: "1",
+                }),
+              );
+              replaceContent(
+                root,
+                '[data-view="cost-"]',
+                field(
                   "Total paid for this line (£)",
                   "cost-" + row.id,
                   row.totalCost === undefined
                     ? ""
                     : (row.totalCost / 100).toFixed(2),
-                  'type="number" min="0" max="200" step="0.01"',
-                )}
-                ${field(
+                  { type: "number", min: "0", max: "200", step: "0.01" },
+                ),
+              );
+              replaceContent(
+                root,
+                '[data-view="date-"]',
+                field(
                   "Purchase date",
                   "date-" + row.id,
                   row.date || todayISO(),
-                  `type="date" max="${todayISO()}"`,
-                )}
-              </div>
-              <p class="field-hint">${escapeHtml(row.needsReview.join(" "))}</p>
-            </fieldset>`,
-        )
-        .join("")}
-    </div>
-    <p class="notice">
-      Save records already-made purchases, adds stock and deducts the reviewed
-      totals from your budgets. The selected rows are saved together; a
-      validation or storage conflict keeps the previous records unchanged.
-    </p>
-    <label class="checkbox-field"
-      ><input name="rememberProducts" type="checkbox" checked /><span
-        >Remember reviewed, evenly priced items as local product options.</span
-      ></label
-    >
-    <label class="checkbox-field"
-      ><input name="reviewConfirmed" type="checkbox" required /><span
-        >I checked the selected items, units, dates and GBP totals.</span
-      ></label
-    >
-    <div class="actions">
-      <button class="primary" type="submit">Record selected purchases</button
-      ><button class="secondary" type="button" id="receiptDiscard">
-        Discard this draft
-      </button>
-    </div>
-  </form>`;
+                  { type: "date", max: todayISO() },
+                ),
+              );
+              replaceText(
+                root,
+                '[data-view="field-hint"]',
+                row.needsReview.join(" "),
+              );
+            }),
+          )
+          .join(""),
+      );
+    },
+  );
 }
 
 export function renderRoutineShortcut() {
-  return /* HTML */ `<details class="routine-shortcut">
-    <summary>Quick draft from a sentence</summary>
-    <form id="routineSentenceForm">
-      <label
-        >Your sentence<input
-          name="sentence"
-          type="text"
-          maxlength="500"
-          placeholder="Away next week for 7 days / guests next week, 1.5x usage"
-          required
-      /></label>
-      <div class="actions">
-        <button class="secondary" type="submit">
-          Prepare draft
-        </button>
-      </div>
-    </form>
-    <p id="routineSentenceStatus" role="status" aria-live="polite" hidden></p>
-  </details>`;
+  return renderTemplate("capture-routine-shortcut-routine-shortcut");
 }

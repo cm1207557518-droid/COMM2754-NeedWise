@@ -1,0 +1,358 @@
+<!-- inventory-view: native page structure. -->
+<template id="inventory-inventory-dialog">
+  <dialog id="inventoryDialog" aria-labelledby="dialogTitle">
+    <form id="inventoryForm">
+      <div class="dialog-header">
+        <h2 id="dialogTitle">Update item</h2>
+        <button
+          class="dialog-close"
+          type="button"
+          data-close=""
+          aria-label="Close essential editor"
+          >×</button
+        >
+      </div>
+      <p class="muted" id="inventoryUnits"></p>
+      <div
+        id="inventorySaveStatus"
+        role="status"
+        aria-live="polite"
+        hidden=""
+      ></div>
+      <input type="hidden" name="categoryId" />
+      <label
+        >Essential name<input
+          name="itemName"
+          type="text"
+          maxlength="80"
+          required=""
+          autofocus=""
+      /></label>
+      <div class="formgrid">
+        <label
+          >Unit<input
+            name="unit"
+            type="text"
+            maxlength="12"
+            required=""
+            value="ml" /></label
+        ><label
+          >Current stock<input
+            name="stock"
+            type="number"
+            min="0"
+            max="100000"
+            step="any"
+            required=""
+            value="0"
+        /></label>
+        <label
+          >Initial daily usage (whole household)<input
+            name="daily"
+            type="number"
+            min="0"
+            max="1000"
+            step="any"
+            required=""
+            value="0" /></label
+        ><label
+          >Safety stock<input
+            name="safetyStock"
+            type="number"
+            min="0"
+            max="100000"
+            step="any"
+            required=""
+            value="0"
+        /></label>
+        <label
+          >Snapshot date<input
+            name="stockDate"
+            type="date"
+            required="" /></label
+        ><label
+          >Last purchase date (optional)<input name="purchaseDate" type="date"
+        /></label>
+        <label
+          >Record actual daily usage (optional)<input
+            name="observation"
+            type="number"
+            min="0"
+            max="1000"
+            step="any"
+            placeholder="Leave blank if unknown"
+        /></label>
+        <label
+          >Priority<select name="priority">
+            <option value="1">Low</option>
+            <option value="2">Medium</option>
+            <option value="3">High</option>
+          </select></label
+        >
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit">Save changes</button
+        ><button class="secondary" type="button" data-close="">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="recordDialog" aria-labelledby="recordTitle">
+    <form id="recordForm">
+      <h2 id="recordTitle">Record a stock event</h2>
+      <p class="muted">
+        Changes apply to your last recorded stock. For a fresh count, choose
+        correction.
+      </p>
+      <input type="hidden" name="categoryId" /><input
+        type="hidden"
+        name="productId"
+      />
+      <label
+        >Action<select name="kind">
+          <option value="use">Used</option>
+          <option value="purchase">Purchased</option>
+          <option value="discard">Discarded</option>
+          <option value="correction">Correction: measured total</option>
+        </select></label
+      >
+      <div class="formgrid">
+        <label
+          >Amount (in this essential’s unit)<input
+            name="quantity"
+            type="number"
+            min="0"
+            max="100000"
+            step="any"
+            required="" /></label
+        ><label>Date<input name="date" type="date" required="" /></label
+        ><label
+          >Usage measured over how many days?<input
+            name="days"
+            type="number"
+            min="1"
+            max="365"
+            required=""
+            value="1" /></label
+        ><label
+          >Purchase cost (£, optional)<input
+            name="cost"
+            type="number"
+            min="0"
+            max="200"
+            step="0.01"
+        /></label>
+      </div>
+      <label
+        >Note / reason for correction<input
+          name="note"
+          type="text"
+          maxlength="160"
+      /></label>
+      <p class="field-hint">
+        Only use events train the daily consumption estimate. A purchase cost
+        reduces the remaining planning budget.
+      </p>
+      <div class="actions">
+        <button class="primary" type="submit">Save record</button
+        ><button class="secondary" type="button" data-close="">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <template data-view="render-quick-stock-dialog"></template
+  ><template data-view="render-setup-dialog"></template>
+</template>
+
+<template id="inventory-inventory-tr">
+  <tr data-page-item=""
+    ><td data-label="Date"><template data-view="date"></template></td
+    ><td data-label="Essential"
+      ><template data-view="td"></template
+      ><small><template data-view="kind"></template></small></td
+    ><td data-label="Amount"
+      ><template data-view="td-2"></template> →
+      <template data-view="td-3"></template></td
+    ><td data-label="Note"
+      ><template data-view="td-4"></template
+      ><template data-view="td-5"></template></td
+  ></tr>
+</template>
+
+<template id="inventory-inventory-muted">
+  <p class="muted"
+    >Purchases, usage, discarded stock and corrections will appear here.</p
+  >
+</template>
+
+<template id="inventory-inventory-muted-2">
+  <p class="muted">No stock changes yet.</p>
+</template>
+
+<template id="inventory-inventory-panel">
+  <section class="panel inventory-history" data-view="panel">
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Essential / action</th>
+            <th>Before → after</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody
+          data-paged-list="stock-history"
+          data-page-size="7"
+          data-mobile-size="3"
+        >
+          <template data-view="tbody"></template>
+        </tbody>
+      </table>
+    </div>
+    <template data-view="workspace-pager"></template>
+    <template data-view="panel-2"></template> </section
+  ><template data-view="content"></template>
+</template>
+
+<template id="inventory-inventory-muted-3">
+  <small class="muted"
+    >Until <template data-view="depletion-date"></template
+  ></small>
+</template>
+
+<template id="inventory-inventory-row">
+  <tr class="inventory-row" data-stock-row="" data-view="inventory-row">
+    <td>
+      <div class="table-product">
+        <div class="product-art mini">
+          <template data-view="category-image"></template>
+        </div>
+        <div>
+          <strong><template data-view="name"></template></strong>
+        </div>
+      </div>
+    </td>
+    <td data-label="Recorded">
+      <template data-view="td"></template>
+      <template data-view="unit"></template
+      ><small class="muted"
+        ><template data-view="muted"></template
+        ><template data-view="muted-2"></template
+      ></small>
+    </td>
+    <td data-label="Today">
+      <strong><template data-view="strong"></template></strong>
+      <template data-view="unit-2"></template>
+    </td>
+    <td>
+      <span class="" data-view="span"
+        ><template data-view="span-2"></template
+      ></span>
+      <template data-view="td-2"></template>
+    </td>
+    <td>
+      <button
+        class="secondary"
+        type="button"
+        data-quick-stock=""
+        data-quick-kind="recount"
+        data-view="secondary"
+        >Update</button
+      >
+    </td>
+  </tr>
+</template>
+
+<template id="inventory-inventory-empty-state">
+  <div class="empty-state"
+    ><h2>Your cupboard is ready.</h2
+    ><p>Add your first essential to start a plan.</p></div
+  >
+</template>
+
+<template id="inventory-inventory-panel-2">
+  <section class="panel inventory-panel" aria-label="Household stock overview">
+    <div class="tablewrap">
+      <table id="stockTable" class="inventory-table">
+        <thead>
+          <tr>
+            <th>Essential</th>
+            <th>Last recorded</th>
+            <th>Estimated today</th>
+            <th>Outlook</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template data-view="tbody"></template>
+        </tbody>
+      </table>
+    </div>
+    <nav class="inventory-pagination" aria-label="Stock pages">
+      <span id="stockPageRange" class="inventory-page-range"></span>
+      <div class="inventory-page-controls">
+        <button
+          class="secondary"
+          type="button"
+          data-stock-page="-1"
+          aria-controls="stockTable"
+          aria-label="Previous stock page"
+        >
+          Previous
+        </button>
+        <span
+          id="stockPageStatus"
+          role="status"
+          aria-live="polite"
+          tabindex="-1"
+        ></span>
+        <button
+          class="secondary"
+          type="button"
+          data-stock-page="1"
+          aria-controls="stockTable"
+          aria-label="Next stock page"
+        >
+          Next
+        </button>
+      </div>
+    </nav>
+    <template data-view="panel"></template>
+  </section>
+</template>
+
+<template id="inventory-inventory-toolbar">
+  <div class="toolbar inventory-toolbar">
+    <span class="inventory-count">
+      <strong><template data-view="length"></template></strong> essentials
+    </span>
+    <div class="actions">
+      <button
+        class="secondary"
+        data-open-capture="barcode"
+        aria-label="Scan a product"
+      >
+        <span class="inventory-action-long">Scan a product</span
+        ><span class="inventory-action-short">Scan</span>
+      </button>
+      <button
+        class="secondary"
+        data-open-capture="receipt"
+        aria-label="Record a receipt"
+      >
+        <span class="inventory-action-long">Record a receipt</span
+        ><span class="inventory-action-short">Receipt</span>
+      </button>
+      <button
+        class="secondary"
+        data-setup-household=""
+        aria-label="Set up my cupboard"
+      >
+        <span class="inventory-action-long">Set up my cupboard</span
+        ><span class="inventory-action-short">Cupboard</span></button
+      ><button class="primary" data-add-item="" aria-label="Add an essential"
+        ><span class="inventory-action-long">Add an essential</span
+        ><span class="inventory-action-short">Add</span></button
+      >
+    </div>
+  </div>
+</template>

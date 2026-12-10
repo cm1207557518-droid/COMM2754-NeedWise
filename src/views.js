@@ -5,8 +5,11 @@ import { renderLookup } from "./lookup-view.js";
 import { renderConsumptionCalendar } from "./calendar-view.js";
 export { renderLookupResult } from "./lookup-view.js";
 import { renderMissionHome } from "./mission-view.js";
-import { renderSetupDialog, renderQuickStockDialog } from "./quick-entry.js";
-import { renderAssistantSupport } from "./assistant-ui.js";
+import {
+  renderSetupDialog,
+  renderQuickStockDialog,
+} from "./quick-entry-view.js";
+import { renderAssistantSupport } from "./assistant-view.js";
 // Page templates are grouped by task. app.js handles saves and navigation.
 export const pageLabels = {
   dashboard: "Shopping assistant",
@@ -20,9 +23,6 @@ export const pageLabels = {
   settings: "Household preferences",
   about: "Shopping assistant",
 };
-export function renderPageNavigation() {
-  return "";
-}
 export function renderPage(page, state, lookupId, calendarOptions) {
   let content;
   switch (page) {

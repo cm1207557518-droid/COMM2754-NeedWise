@@ -6,8 +6,8 @@ import {
   setupChoices,
   setupHousehold,
   quickStockChange,
-  renderSetupDialog,
 } from "../src/quick-entry.js";
+import { renderSetupDialog } from "../src/quick-entry-view.js";
 
 function setupInput(overrides = {}) {
   return {
@@ -253,3 +253,4 @@ test("setup treats custom records as existing data and escapes names and dynamic
   assert.match(html, /name="pack-custom&quot;id"/);
   assert.doesNotMatch(html, /name="replace" checked/);
 });
+import "./template-document.mjs";

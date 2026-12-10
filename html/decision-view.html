@@ -1,0 +1,51 @@
+<!-- decision-view: native page structure. -->
+<template id="decision-weekly-comparison-weekly-preview">
+  <p class="weekly-preview" aria-live="polite">
+    This shop:
+    <strong
+      ><template data-view="strong"></template> →
+      <template data-view="strong-2"></template
+    ></strong>
+    · Essentials to check:
+    <strong
+      ><template data-view="length"></template> →
+      <template data-view="length-2"></template></strong
+    >. Save to use this date and budget.
+  </p>
+</template>
+
+<template id="decision-task-comparison-tr">
+  <tr
+    ><th><template data-view="th"></template></th
+    ><td><template data-view="td"></template></td
+    ><td><template data-view="td-2"></template></td
+  ></tr>
+</template>
+
+<template id="decision-task-comparison-notice">
+  <p class="notice note-warn"><template data-view="issue"></template></p>
+</template>
+
+<template id="decision-task-comparison-decision-preview">
+  <section class="decision-preview" aria-live="polite">
+    <h3>Before you save</h3>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Result</th>
+            <th>Current plan</th>
+            <th>Your change</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template data-view="tbody"></template>
+        </tbody>
+      </table>
+    </div>
+    <template data-view="decision-preview"></template>
+    <p class="field-hint">
+      Estimated shortage. Saving a selection does not record a purchase.
+    </p>
+  </section>
+</template>

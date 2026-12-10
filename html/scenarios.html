@@ -1,0 +1,31 @@
+<!-- scenarios: native page structure. -->
+<template id="scenarios-scenario-fields-option">
+  <option value="" data-view="option"></option>
+</template>
+
+<template id="scenarios-scenario-fields-input">
+  <input type="hidden" name="scenarioId" value="" data-view="scenario-id" />
+  <label
+    >Scenario type<select name="scenarioType" required="">
+      <template data-view="select"></template> </select
+  ></label>
+  <label
+    >Scenario name<input
+      name="label"
+      type="text"
+      maxlength="60"
+      placeholder="Holiday / guests"
+      required=""
+  /></label>
+  <label>Start date<input name="start" type="date" required="" /></label>
+  <label>End date<input name="end" type="date" required="" /></label>
+  <label
+    >Consumption multiplier<input
+      name="multiplier"
+      type="number"
+      min="0"
+      max="5"
+      step="any"
+      required=""
+  /></label>
+</template>

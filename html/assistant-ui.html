@@ -1,0 +1,270 @@
+<!-- assistant-ui: native page structure. -->
+<template id="assistant-ui-open-budget-table">
+  <table
+    ><thead
+      ><tr><th>Result</th><th>Current</th><th>Draft</th></tr></thead
+    ><tbody
+      ><tr
+        ><th>Planning allowance</th><td><template data-view="td"></template></td
+        ><td><template data-view="td-2"></template></td></tr
+      ><tr
+        ><th>Available after monthly cap</th
+        ><td><template data-view="td-3"></template></td
+        ><td><template data-view="td-4"></template></td></tr
+      ><tr
+        ><th>Priority</th><td><template data-view="td-5"></template></td
+        ><td>Lowest cost</td></tr
+      ><tr
+        ><th>Basket cost</th><td><template data-view="td-6"></template></td
+        ><td><template data-view="td-7"></template></td></tr
+      ><tr
+        ><th>Demand coverage</th><td><template data-view="td-8"></template>%</td
+        ><td><template data-view="td-9"></template>%</td></tr
+      ><tr
+        ><th>Unmet essentials</th
+        ><td><template data-view="td-10"></template></td
+        ><td><template data-view="td-11"></template></td></tr></tbody
+  ></table>
+</template>
+
+<template id="assistant-ui-messages-div">
+  <div
+    ><dt><template data-view="label"></template></dt
+    ><dd><template data-view="value"></template></dd
+  ></div>
+</template>
+
+<template id="assistant-ui-messages-li">
+  <li><template data-view="li"></template></li>
+</template>
+
+<template id="assistant-ui-messages-assistant-reasons">
+  <details class="assistant-reasons"
+    ><summary>Why this suggestion?</summary
+    ><ul
+      ><template data-view="ul"></template></ul
+  ></details>
+</template>
+
+<template id="assistant-ui-messages-notice">
+  <p class="notice"
+    >Your saved plan has changed since this reply. Ask again for an up-to-date
+    draft.</p
+  >
+</template>
+
+<template id="assistant-ui-messages-secondary">
+  <button
+    type="button"
+    class="secondary"
+    data-assistant-action=""
+    data-view="secondary"
+    ><template data-view="label"></template
+  ></button>
+</template>
+
+<template id="assistant-ui-messages-assistant-turn">
+  <section class="assistant-turn"
+    ><p class="assistant-question"
+      ><span>You</span><template data-view="question"></template></p
+    ><article class="assistant-answer"
+      ><div class="assistant-answer-source"
+        ><template data-view="source"></template></div
+      ><h3><template data-view="title"></template></h3
+      ><p><template data-view="summary"></template></p>
+      <dl class="assistant-reply-facts"
+        ><template data-view="assistant-reply-facts"></template
+      ></dl>
+      <template data-view="assistant-answer"></template>
+      <template data-view="assistant-answer-2"></template>
+      <div class="actions"
+        ><template data-view="actions"></template
+      ></div> </article
+  ></section>
+</template>
+
+<template id="assistant-ui-assistant-support-assistant-support">
+  <div class="assistant-support assistant-workspace"
+    ><template data-view="render-conversation"></template></div
+  ><template data-view="render-conversation-dialog"></template
+  ><template data-view="render-budget-dialog"></template
+  ><template data-view="render-setup-dialog"></template>
+</template>
+
+<template id="assistant-ui-setup-dialog-assistant-setup-dialog">
+  <dialog id="assistantSetupDialog" aria-labelledby="assistantSetupTitle">
+    <form id="assistantSetupForm" novalidate="">
+      <h2 id="assistantSetupTitle">Review your shop setup</h2>
+      <p>
+        This draft starts with your saved settings. Change any field before
+        continuing to stock checks.
+      </p>
+      <div class="formgrid">
+        <label
+          >Shopping date<input
+            name="shoppingDate"
+            type="date"
+            min=""
+            max=""
+            required=""
+            data-view="shopping-date"
+        /></label>
+        <label
+          >Remaining shopping budget (£)<input
+            name="budget"
+            type="number"
+            min="0"
+            max="200"
+            step="0.01"
+            required=""
+        /></label>
+      </div>
+      <label
+        >Anything to remember?<textarea
+          name="note"
+          rows="2"
+          maxlength="300"
+          placeholder="Optional note for this shop"
+        ></textarea>
+      </label>
+      <p class="field-hint">
+        The monthly limit and firm product exclusions still apply. Saving starts
+        a trip; no purchase or stock change is recorded.
+      </p>
+      <div class="actions">
+        <button class="primary" type="submit">Save &amp; check stock</button
+        ><button
+          class="secondary"
+          type="button"
+          id="assistantSetupCancel"
+          data-close=""
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  </dialog>
+</template>
+
+<template id="assistant-ui-budget-dialog-assistant-budget-dialog">
+  <dialog id="assistantBudgetDialog" aria-labelledby="assistantBudgetTitle">
+    <form id="assistantBudgetForm">
+      <h2 id="assistantBudgetTitle">Review this budget draft</h2>
+      <p>
+        Compare the proposal with your saved plan. Stock and purchase records
+        stay the same.
+      </p>
+      <div id="assistantBudgetPreview" class="decision-preview"></div>
+      <p class="field-hint">
+        Manual choices and firm exclusions still apply. A lower budget can leave
+        some needs uncovered. The monthly limit is retained.
+      </p>
+      <div class="actions">
+        <button class="primary" type="submit">Save budget &amp; priority</button
+        ><button class="secondary" id="assistantBudgetCancel" type="button">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </dialog>
+</template>
+
+<template id="assistant-ui-conversation-dialog-assistant-conversation-dialog">
+  <dialog
+    id="assistantConversationDialog"
+    class="assistant-conversation-dialog"
+    aria-labelledby="assistantConversationTitle"
+  >
+    <div class="assistant-conversation-head">
+      <h2 id="assistantConversationTitle">Conversation</h2>
+      <button class="secondary" type="button" id="assistantConversationClose">
+        Close
+      </button>
+    </div>
+    <div id="assistantFullMessages" class="assistant-full-messages"></div>
+  </dialog>
+</template>
+
+<template id="assistant-ui-conversation-secondary">
+  <button
+    type="button"
+    class="secondary"
+    data-assistant-prompt=""
+    data-view="secondary"
+    ><template data-view="secondary-2"></template
+  ></button>
+</template>
+
+<template id="assistant-ui-conversation-panel">
+  <section class="panel assistant-chat" aria-labelledby="assistantChatTitle">
+    <div class="assistant-chat-head">
+      <div class="path-heading">
+        <span class="pill path-label">PATH 1 · ASSISTED SETUP</span>
+        <h2 id="assistantChatTitle"> Let the assistant help you set up </h2>
+      </div>
+      <button class="text-button" id="assistantClear" type="button">
+        Clear
+      </button>
+    </div>
+    <p class="assistant-mode-note">
+      Plan from your household settings, stock and budget. Review your draft
+      before saving.
+    </p>
+    <form id="assistantForm">
+      <label for="assistantQuestion"
+        >Tell me what you need
+        <span class="field-hint">Ask in plain language</span></label
+      >
+      <textarea
+        id="assistantQuestion"
+        name="question"
+        rows="2"
+        maxlength="500"
+        required=""
+        placeholder="For example: Help me set up a shop, or tell me what needs buying this week."
+      ></textarea>
+      <div class="assistant-composer-foot">
+        <span class="field-hint">Review a suggestion before saving.</span
+        ><button class="primary" type="submit" id="assistantSend">
+          Ask assistant
+        </button>
+      </div>
+    </form>
+    <div class="assistant-prompts" aria-label="Suggested questions">
+      <template data-view="assistant-prompts"></template>
+    </div>
+    <p id="assistantStatus" class="field-hint" role="status"></p>
+    <section
+      id="assistantThread"
+      class="assistant-thread"
+      aria-labelledby="assistantThreadTitle"
+      hidden=""
+    >
+      <div class="assistant-thread-head">
+        <h3 id="assistantThreadTitle">Conversation</h3>
+        <button
+          class="text-button"
+          type="button"
+          id="assistantExpand"
+          aria-haspopup="dialog"
+          aria-controls="assistantConversationDialog"
+        >
+          Open conversation
+        </button>
+      </div>
+      <div
+        id="assistantMessages"
+        class="assistant-messages"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+      ></div>
+    </section>
+    <p class="assistant-ocr-note field-hint">
+      Bought something already?
+      <button class="text-button" type="button" data-assistant-receipt="">
+        Open receipt reader
+      </button>
+    </p>
+  </section>
+</template>

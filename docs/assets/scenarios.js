@@ -1,5 +1,3 @@
-import { escapeHtml, field } from "./ui.js?v=0.4.31";
-
 const types = ["visitors", "away", "custom"];
 
 function validDate(value) {
@@ -9,11 +7,6 @@ function validDate(value) {
     Number.isFinite(Date.parse(value + "T00:00:00Z")) &&
     new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value
   );
-}
-
-function localToday() {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 export function scenarioType(item) {
@@ -72,13 +65,21 @@ export function readScenario(values) {
     !validDate(values.end) ||
     values.start > values.end
   )
-    throw new Error("Choose valid start and end dates, with the end on or after the start.");
-  const missing = values.multiplier === undefined || values.multiplier === null ||
+    throw new Error(
+      "Choose valid start and end dates, with the end on or after the start.",
+    );
+  const missing =
+    values.multiplier === undefined ||
+    values.multiplier === null ||
     (typeof values.multiplier === "string" && !values.multiplier.trim());
-  const multiplier = type === "away" ? 0 :
-    missing && type === "visitors" ? 4 :
-      !missing && ["string", "number"].includes(typeof values.multiplier)
-        ? Number(values.multiplier) : NaN;
+  const multiplier =
+    type === "away"
+      ? 0
+      : missing && type === "visitors"
+        ? 4
+        : !missing && ["string", "number"].includes(typeof values.multiplier)
+          ? Number(values.multiplier)
+          : NaN;
   if (!Number.isFinite(multiplier) || multiplier < 0 || multiplier > 5)
     throw new Error("The consumption multiplier must be between 0 and 5.");
   return {
@@ -89,22 +90,4 @@ export function readScenario(values) {
     end: values.end,
     multiplier,
   };
-}
-
-export function renderScenarioFields(item = {}) {
-  const type = scenarioType(item);
-  const multiplier = type === "away" ? 0 : item.multiplier ?? (type === "visitors" ? 4 : 1);
-  const start = item.start || localToday();
-  return /* HTML */ `<input type="hidden" name="scenarioId" value="${escapeHtml(item.id || "")}" />
-    <label>Scenario type<select name="scenarioType" required>
-      ${[["visitors", "Visitors"], ["away", "Away"], ["custom", "Custom"]]
-        .map(([value, label]) => `<option value="${value}" ${type === value ? "selected" : ""}>${label}</option>`)
-        .join("")}
-    </select></label>
-    ${field("Scenario name", "label", item.label || "",
-      'type="text" maxlength="60" placeholder="Holiday / guests" required')}
-    ${field("Start date", "start", start, 'type="date" required')}
-    ${field("End date", "end", item.end || start, 'type="date" required')}
-    ${field("Consumption multiplier", "multiplier", multiplier,
-      `type="number" min="0" max="5" step="any" required ${type === "away" ? 'readonly aria-readonly="true"' : ""}`)}`;
 }

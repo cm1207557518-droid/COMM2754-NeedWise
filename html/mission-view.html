@@ -1,0 +1,792 @@
+<!-- mission-view: native page structure. -->
+<template id="mission-mission-setup-mission-tab-panel">
+  <div
+    id=""
+    class="mission-tab-panel"
+    role="tabpanel"
+    data-mission-panel=""
+    aria-labelledby=""
+    tabindex="0"
+    data-view="mission-tab-panel"
+    ><template data-view="mission-tab-panel-2"></template
+  ></div>
+</template>
+
+<template id="mission-mission-setup-shop-demo-note">
+  <div class="shop-demo-note"
+    ><span>Using example stock</span
+    ><button class="text-button" type="button" data-setup-household=""
+      >Set up my stock</button
+    ></div
+  >
+</template>
+
+<template id="mission-mission-setup-mission-setup-page">
+  <section class="mission-setup-page" aria-labelledby="crumb">
+    <div class="panel mission-setup-card">
+      <div class="shop-tools actions">
+        <button class="secondary" type="button" data-open-capture="barcode"
+          >Scan product</button
+        >
+        <button class="secondary" type="button" data-open-capture="receipt"
+          >Record receipt</button
+        >
+      </div>
+      <template data-view="panel"></template>
+      <div class="mission-tab-panels">
+        <template data-view="mission-tab-panels"></template>
+      </div>
+      <template data-view="panel-2"></template>
+    </div>
+  </section>
+</template>
+
+<template id="mission-mission-setup-mission-setup-layout">
+  <div class="mission-setup-layout"
+    ><div class="mission-setup-main"
+      ><template data-view="mission-setup-main"></template></div
+  ></div>
+</template>
+
+<template id="mission-mission-home-manual-shopping-panel">
+  <section
+    id="workspaceTask"
+    class="manual-shopping-panel"
+    role="region"
+    tabindex="-1"
+    aria-labelledby="manualShoppingTitle"
+  >
+    <div class="manual-shopping-heading path-heading">
+      <span class="pill path-label">PATH 2 · MANUAL SETUP</span>
+      <h2 id="manualShoppingTitle">Prefer to set it up yourself?</h2>
+      <p>Follow these steps. The highlighted step is where to go next.</p>
+    </div>
+    <template data-view="manual-shopping-panel"></template>
+    <div class="manual-shop-status">
+      <p><strong>This shop:</strong> <template data-view="p"></template></p>
+      <button class="primary" type="button" data-go="" data-view="primary">
+        <template data-view="primary-2"></template>
+      </button>
+    </div>
+    <template data-view="manual-shopping-panel-2"></template>
+  </section>
+</template>
+
+<template id="mission-mission-home-workspace-assistant-panel">
+  <section
+    id="workspaceAssistant"
+    class="workspace-assistant-panel"
+    role="region"
+    tabindex="-1"
+    aria-label="Shopping assistant"
+  >
+    <template data-view="workspace-assistant-panel"></template>
+  </section>
+</template>
+
+<template id="mission-mission-home-workspace-intro">
+  <section class="workspace-intro">
+    <div>
+      <h1>Let’s plan this shop together.</h1>
+      <p>Ask the assistant, or use your household setup below.</p>
+      <button class="text-button" type="button" data-manual-start="">
+        Set it up myself ↓
+      </button>
+    </div>
+    <img
+      src="./images/household-hero.png"
+      alt="An illustrated basket of household essentials"
+      width="640"
+      height="440"
+    />
+  </section>
+  <template data-view="workspace-tabs"></template>
+</template>
+
+<template id="mission-manual-path-shopping-path-next">
+  <span class="shopping-path-next">Next step</span>
+</template>
+
+<template id="mission-manual-path-shopping-path-step">
+  <li class="" data-view="li">
+    <button type="button" data-go="" data-view="button">
+      <span class="shopping-path-number" aria-hidden="true"
+        ><template data-view="shopping-path-number"></template
+      ></span>
+      <span class="shopping-path-copy"
+        ><strong><template data-view="strong"></template></strong
+        ><span><template data-view="span"></template></span
+      ></span>
+      <template data-view="button-2"></template>
+    </button>
+  </li>
+</template>
+
+<template id="mission-manual-path-shopping-path">
+  <ol class="shopping-path" aria-label="Manual shopping steps">
+    <template data-view="shopping-path"></template>
+  </ol>
+</template>
+
+<template id="mission-review-panel">
+  <section class="panel mission-next-step">
+    <h2><template data-view="h2"></template></h2>
+    <p><template data-view="p"></template></p>
+    <button class="primary" type="button" data-view="primary">
+      <template data-view="primary-2"></template>
+    </button>
+  </section>
+</template>
+
+<template id="mission-review-panel-2">
+  <section class="panel mission-next-step">
+    <h2>Start this shop before building a list.</h2>
+    <p
+      >Choose a date and budget, then finish the stock checks. Opening this tab
+      does not save or start a shop.</p
+    >
+    <button class="primary" type="button" data-mission-tab="date">
+      Choose date &amp; budget
+    </button>
+  </section>
+</template>
+
+<template id="mission-checks-panel-li">
+  <li
+    ><span
+      ><strong><template data-view="strong"></template></strong
+      ><small
+        >Checked on <template data-view="stock-date"></template></small></span
+    ><strong
+      ><template data-view="strong-2"></template>
+      <template data-view="strong-3"></template></strong
+  ></li>
+</template>
+
+<template id="mission-checks-panel-field-hint">
+  <p class="field-hint">No stock checks were needed for this shop.</p>
+</template>
+
+<template id="mission-checks-panel">
+  <section class="panel mission-next-step">
+    <h2>Stock checks are complete for this shop.</h2>
+    <p
+      >These are the amounts accepted before the list was confirmed. Purchases
+      recorded later update household stock separately.</p
+    >
+    <ul class="mission-preview-list">
+      <template data-view="mission-preview-list"></template>
+    </ul>
+    <template data-view="panel"></template>
+    <button class="primary" type="button" data-mission-tab="review">
+      <template data-view="primary"></template>
+    </button>
+  </section>
+</template>
+
+<template id="mission-checks-panel-2">
+  <section class="panel mission-next-step">
+    <h2>Choose your shopping date first.</h2>
+    <p
+      >Save the date and budget in the first tab to start this shop's stock
+      checks.</p
+    >
+    <button class="primary" type="button" data-mission-tab="date">
+      Choose date &amp; budget
+    </button>
+  </section>
+</template>
+
+<template id="mission-household-context-field-hint">
+  <p class="field-hint"
+    >You are using example stock. Try it first, or enter three essentials from
+    your own home.</p
+  ><button class="secondary" type="button" data-setup-household=""
+    >Set up my cupboard</button
+  >
+</template>
+
+<template id="mission-household-context-field-hint-2">
+  <p class="field-hint">Your note: <template data-view="note"></template></p>
+</template>
+
+<template id="mission-household-context-workspace-context">
+  <details class="workspace-context" data-workspace-detail="">
+    <summary>Household details &amp; setup</summary>
+    <template data-view="workspace-context"></template>
+    <template data-view="workspace-context-2"></template>
+    <template data-view="workspace-context-3"></template>
+    <template data-view="workspace-context-4"></template>
+  </details>
+</template>
+
+<template id="mission-household-snapshot-mission-household-snapshot">
+  <section class="mission-household-snapshot">
+    <h3>A quick look at home</h3>
+    <div class="mission-snapshot-counts">
+      <span
+        ><strong><template data-view="length"></template></strong> need
+        attention</span
+      ><span
+        ><strong><template data-view="length-2"></template></strong> can
+        wait</span
+      ><span
+        ><strong><template data-view="length-3"></template></strong> already
+        enough</span
+      >
+    </div>
+    <button class="text-button" type="button" data-go="inventory">
+      Open household stock
+    </button>
+  </section>
+</template>
+
+<template id="mission-shopping-panel-primary">
+  <button class="primary" type="button" data-go="shopping"
+    >Continue my shopping list</button
+  >
+</template>
+
+<template id="mission-shopping-panel-primary-2">
+  <button class="primary" type="button" data-mission-action="finish"
+    >Finish this shop</button
+  >
+</template>
+
+<template id="mission-shopping-panel">
+  <section
+    class="panel mission-shopping-panel"
+    aria-labelledby="missionShoppingTitle"
+  >
+    <span class="pill">Shop in progress</span>
+    <div class="section-heading">
+      <div>
+        <h2 id="missionShoppingTitle">
+          <template data-view="purchased-count"></template> recorded ·
+          <template data-view="pending-count"></template> still to check
+        </h2>
+      </div>
+      <strong class="mission-actual-total"
+        ><template data-view="mission-actual-total"></template> recorded</strong
+      >
+    </div>
+    <template data-view="panel"></template>
+    <div class="actions">
+      <template data-view="actions"></template>
+    </div>
+  </section>
+</template>
+
+<template id="mission-completed-panel-p">
+  <p>No outstanding items were on the confirmed list.</p>
+</template>
+
+<template id="mission-completed-panel">
+  <section class="panel mission-summary" aria-labelledby="missionSummaryTitle">
+    <span class="pill">Shop completed</span>
+    <h2 id="missionSummaryTitle">Shopping summary</h2>
+    <div class="cards">
+      <section class="card">
+        <div class="label">Planned basket</div>
+        <div class="value"><template data-view="value"></template></div>
+      </section>
+      <section class="card">
+        <div class="label">Recorded spend</div>
+        <div class="value"><template data-view="value-2"></template></div>
+      </section>
+      <section class="card">
+        <div class="label">Not bought</div>
+        <div class="value"
+          ><template data-view="unavailable-count"></template
+        ></div>
+      </section>
+    </div>
+    <template data-view="panel"></template>
+    <p class="field-hint">Recorded spend includes extra receipt items.</p>
+    <div class="actions">
+      <button class="primary" type="button" data-mission-tab="date"
+        >Plan next shop</button
+      >
+      <button class="secondary" type="button" data-go="inventory">
+        See updated stock</button
+      >
+    </div>
+  </section>
+</template>
+
+<template id="mission-result-table-th">
+  <th scope="col">Next step</th>
+</template>
+
+<template id="mission-result-table-mission-current-choice">
+  <small class="mission-current-choice">Current selection: <template data-view="count"></template> × <template data-view="name"></template> · <template data-view="mission-current-choice"></template> on <template data-view="date"></template></small>
+</template>
+
+<template id="mission-result-table-warning-text">
+  <small class="warning-text"
+    ><template data-view="warning-text"></template
+  ></small>
+</template>
+
+<template id="mission-result-table-small">
+  <small
+    ><template data-view="small"></template>
+    <template data-view="unit"></template> recorded</small
+  >
+</template>
+
+<template id="mission-result-table-td">
+  <td data-label="Next step"><template data-view="td"></template></td>
+</template>
+
+<template id="mission-result-table-tr">
+  <tr data-page-item="">
+    <th scope="row">
+      <div class="mission-item-name">
+        <span class="product-art"
+          ><template data-view="category-image"></template></span
+        ><span
+          ><template data-view="name"></template
+          ><small
+            >Original plan: <template data-view="count"></template> ×
+            <template data-view="product-name"></template> ·
+            <template data-view="small"></template></small
+          ><template data-view="span-2"></template
+          ><template data-view="span-3"></template
+        ></span>
+      </div>
+    </th>
+    <td data-label="Result">
+      <span class="" data-view="span"
+        ><template data-view="span-4"></template></span
+      ><template data-view="td"></template>
+    </td>
+    <td data-label="Actual spend">
+      <template data-view="td-2"></template>
+    </td>
+    <template data-view="tr"></template>
+  </tr>
+</template>
+
+<template id="mission-result-table-mission-table-wrap">
+  <div class="mission-table-wrap">
+    <table class="mission-review-table">
+      <caption class="sr-only">
+        Planned items and recorded shopping outcomes
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Essential &amp; plan</th>
+          <th scope="col">Result</th>
+          <th scope="col">Actual spend</th>
+          <template data-view="tr"></template>
+        </tr>
+      </thead>
+      <tbody
+        data-paged-list=""
+        data-page-size="6"
+        data-mobile-size="1"
+        data-view="tbody"
+      >
+        <template data-view="tbody-2"></template>
+      </tbody>
+    </table>
+    <template data-view="workspace-pager"></template>
+  </div>
+</template>
+
+<template id="mission-outcome-actions-secondary">
+  <button
+    class="secondary"
+    type="button"
+    data-mission-edit=""
+    data-view="secondary"
+    >Compare / change</button
+  >
+</template>
+
+<template id="mission-outcome-actions">
+  <div class="actions">
+    <button
+      class="primary"
+      type="button"
+      data-complete-task=""
+      data-purchase-source="mission"
+      data-view="primary"
+    >
+      Record purchased
+    </button>
+    <template data-view="actions"></template>
+    <button
+      class="text-button"
+      type="button"
+      data-mission-unavailable=""
+      data-view="text-button"
+    >
+      Not bought
+    </button>
+  </div>
+</template>
+
+<template id="mission-outcome-actions-text-button">
+  <button
+    class="text-button"
+    type="button"
+    data-mission-available=""
+    data-view="text-button"
+    >Put back on my list</button
+  >
+</template>
+
+<template id="mission-outcome-actions-field-hint">
+  <span class="field-hint">Stock and budget updated</span>
+</template>
+
+<template id="mission-ready-panel-primary">
+  <button class="primary" type="button" data-mission-action="finish-empty"
+    >Finish without buying</button
+  >
+</template>
+
+<template id="mission-ready-panel-primary-2">
+  <button class="primary" type="button" data-mission-action="shop"
+    >Start shopping</button
+  >
+</template>
+
+<template id="mission-ready-panel-primary-3">
+  <button class="primary" type="button" data-mission-action="prepare"
+    >Confirm the updated list</button
+  >
+</template>
+
+<template id="mission-ready-panel-primary-4">
+  <button class="primary" type="button" data-go="inventory"
+    >Review household stock</button
+  >
+</template>
+
+<template id="mission-ready-panel-primary-5">
+  <button class="primary" type="button" data-mission-checks=""
+    >Finish stock checks</button
+  >
+</template>
+
+<template id="mission-ready-panel">
+  <section class="panel mission-next-step">
+    <span class="" data-view="span"
+      ><template data-view="span-2"></template
+    ></span>
+    <h2>
+      <template data-view="h2"></template>
+    </h2>
+    <p>
+      <template data-view="p"></template>
+    </p>
+    <template data-view="panel"></template>
+    <div class="actions">
+      <template data-view="actions"></template>
+    </div>
+  </section>
+</template>
+
+<template id="mission-review-preview-markup-field-hint">
+  <p class="field-hint"
+    ><strong
+      >Updated list total: <template data-view="strong"></template></strong
+  ></p>
+</template>
+
+<template id="mission-review-preview-markup-field-hint-2">
+  <p class="field-hint">Updated list to confirm</p>
+</template>
+
+<template id="mission-review-preview-markup-warning-text">
+  <p class="warning-text" role="alert"
+    ><template data-view="error"></template> The updated list has not been
+    confirmed.</p
+  >
+</template>
+
+<template id="mission-preview-items-small">
+  <small
+    ><template data-view="small"></template> · Forecast gap
+    <template data-view="small-2"></template>
+    <template data-view="unit"></template
+  ></small>
+</template>
+
+<template id="mission-preview-items-secondary">
+  <button
+    class="secondary"
+    type="button"
+    data-mission-edit=""
+    data-view="secondary"
+    >Compare / change</button
+  >
+</template>
+
+<template id="mission-preview-items-li">
+  <li data-page-item="">
+    <div class="product-art mission-preview-art"
+      ><template data-view="category-image"></template
+    ></div>
+    <span
+      ><strong><template data-view="name"></template></strong
+      ><small
+        ><template data-view="count"></template> × <template data-view="product-name"></template> ·
+        <template data-view="small"></template>
+        <template data-view="unit"></template> per pack</small
+      ><template data-view="span"></template></span
+    ><strong><template data-view="strong"></template></strong>
+    <template data-view="li"></template>
+  </li>
+</template>
+
+<template id="mission-preview-items-mission-preview-list">
+  <ul
+    class="mission-preview-list"
+    data-paged-list="mission-preview"
+    data-page-size="6"
+    data-mobile-size="1"
+  >
+    <template data-view="mission-preview-list"></template> </ul
+  ><template data-view="workspace-pager"></template>
+</template>
+
+<template id="mission-preview-items-mission-empty">
+  <p class="mission-empty"
+    >No purchase is needed for this shopping visit under the current
+    estimates.</p
+  >
+</template>
+
+<template id="mission-stock-checks-primary">
+  <button
+    class="primary"
+    type="button"
+    data-mission-check-stock=""
+    data-view="primary"
+    >Check actual amount</button
+  >
+</template>
+
+<template id="mission-stock-checks-primary-2">
+  <button class="primary" type="button" data-edit="" data-view="primary"
+    >Set a usage estimate</button
+  >
+</template>
+
+<template id="mission-stock-checks-secondary">
+  <button
+    class="secondary"
+    type="button"
+    data-mission-confirm=""
+    data-view="secondary"
+    >Use current estimate</button
+  >
+</template>
+
+<template id="mission-stock-checks-field-hint">
+  <p class="field-hint"
+    >Add a daily-use estimate before accepting this check.</p
+  >
+</template>
+
+<template id="mission-stock-checks-panel">
+  <article class="panel mission-check-card" data-page-item="">
+    <div class="product-art"
+      ><template data-view="category-image"></template
+    ></div>
+    <div>
+      <h3><template data-view="name"></template></h3>
+      <p><template data-view="reason"></template></p>
+      <p class="field-hint">
+        Last recorded: <template data-view="field-hint"></template>
+        <template data-view="unit"></template> ·
+        <template data-view="stock-date"></template
+        ><template data-view="field-hint-2"></template>
+      </p>
+      <div class="actions">
+        <template data-view="actions"></template
+        ><template data-view="actions-2"></template>
+      </div>
+    </div>
+  </article>
+</template>
+
+<template id="mission-stock-checks-mission-check-section">
+  <section class="mission-check-section" aria-labelledby="missionChecksTitle">
+    <div class="section-heading">
+      <div>
+        <h2 id="missionChecksTitle" tabindex="-1"> Check your stock </h2>
+        <p class="muted">
+          <template data-view="length"></template>
+          <template data-view="muted"></template> left to check.
+        </p>
+      </div>
+    </div>
+    <div
+      class="mission-check-list"
+      data-paged-list="mission-checks"
+      data-page-size="3"
+      data-mobile-size="1"
+    >
+      <template data-view="mission-check-list"></template>
+    </div>
+    <template data-view="workspace-pager"></template>
+    <div class="mission-plan-next">
+      <button
+        class="primary"
+        type="button"
+        data-mission-action="prepare"
+        data-unavailable=""
+        aria-disabled="true"
+      >
+        Build my list
+      </button>
+    </div>
+  </section>
+</template>
+
+<template id="mission-stock-checks-panel-2">
+  <section class="panel mission-next-step">
+    <h2 id="missionChecksTitle" tabindex="-1">Stock checks are done.</h2>
+    <div class="actions">
+      <button class="primary" type="button" data-view="primary">
+        <template data-view="primary-2"></template
+      ></button>
+    </div>
+  </section>
+</template>
+
+<template id="mission-date-panel-field-hint">
+  <p class="field-hint warning-text"
+    >The plan changed after this edit. Confirm it in Review the list before
+    shopping.</p
+  >
+</template>
+
+<template id="mission-date-panel">
+  <section
+    class="panel mission-start-panel mission-date-panel"
+    aria-labelledby="missionDateTitle"
+  >
+    <h2 id="missionDateTitle">When are you shopping?</h2>
+    <form id="weeklyPlanForm" class="mission-start-form">
+      <label
+        >Shopping date<input name="nextShoppingDate" type="date" required=""
+      /></label>
+      <label
+        >Remaining shopping budget (£)<input
+          name="budget"
+          type="number"
+          min="0"
+          max="200"
+          step="0.01"
+          required=""
+      /></label>
+      <label
+        >Recommendation priority<select name="mode"
+          ><template data-view="select"></template></select
+      ></label>
+      <button class="primary" type="submit">Update this shop</button>
+    </form>
+    <template data-view="panel"></template>
+    <p class="field-hint"> Your monthly budget limit still applies. </p>
+  </section>
+</template>
+
+<template id="mission-date-panel-2">
+  <section
+    class="panel mission-start-panel mission-date-panel"
+    aria-labelledby="missionDateTitle"
+  >
+    <h2 id="missionDateTitle">Shopping date for this shop</h2>
+    <dl class="mission-setup-facts">
+      <div>
+        <dt>Confirmed shopping date</dt>
+        <dd><template data-view="dd"></template></dd>
+      </div>
+      <div>
+        <dt>Remaining household budget</dt>
+        <dd><template data-view="dd-2"></template></dd>
+      </div>
+    </dl>
+    <p class="field-hint"
+      >Finish this shop before changing its date or budget.</p
+    >
+    <div class="actions">
+      <button class="primary" type="button" data-mission-tab="review">
+        Continue this shop
+      </button>
+    </div>
+  </section>
+</template>
+
+<template id="mission-start-form-panel">
+  <section
+    class="panel mission-start-panel"
+    aria-labelledby="missionStartTitle"
+  >
+    <h2 id="missionStartTitle" tabindex="-1">
+      <template data-view="h2"></template>
+    </h2>
+    <form id="missionForm" class="mission-start-form">
+      <label
+        >Shopping date<input name="shoppingDate" type="date" required=""
+      /></label>
+      <label
+        >Remaining shopping budget (£)<input
+          name="budget"
+          type="number"
+          min="0"
+          max="200"
+          step="0.01"
+          required=""
+      /></label>
+      <label
+        >Recommendation priority<select name="mode"
+          ><template data-view="select"></template></select
+      ></label>
+      <button class="primary" type="submit">
+        <template data-view="primary"></template>
+      </button>
+    </form>
+    <p class="field-hint">Your monthly budget limit still applies.</p>
+  </section>
+</template>
+
+<template id="mission-progress-mission-stage">
+  <button
+    type="button"
+    id=""
+    class=""
+    role="tab"
+    data-mission-tab=""
+    aria-controls=""
+    aria-selected=""
+    tabindex=""
+    data-view="button"
+  >
+    <span class="mission-step-number" aria-hidden="true"
+      ><template data-view="mission-step-number"></template></span
+    ><span class="mission-tab-copy"
+      ><span><template data-view="span"></template></span>
+      <small><template data-view="small"></template></small
+    ></span>
+  </button>
+</template>
+
+<template id="mission-progress-mission-plan-track">
+  <div class="mission-plan-track">
+    <span class="mission-plan-track-label">ON THIS PAGE</span>
+    <div
+      class="mission-progress"
+      role="tablist"
+      aria-label="Shop planning tabs"
+    >
+      <template data-view="mission-progress"></template>
+    </div>
+  </div>
+</template>

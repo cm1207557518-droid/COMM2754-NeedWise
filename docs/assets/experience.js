@@ -1,25 +1,32 @@
-import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.31";
-import { catalogue, deferMissionSelection, recordStock, saveMissionSelection, taskList } from "./household.js?v=0.4.31";
+import { renderQuickStockSummary } from "./quick-entry-view.js?v=0.4.32";
+import { renderTemplate } from "./dom.js?v=0.4.32";
+import { addDays, todayISO } from "./engine.js?v=0.4.32";
+import {
+  catalogue,
+  deferMissionSelection,
+  recordStock,
+  saveMissionSelection,
+  taskList,
+} from "./household.js?v=0.4.32";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
-  renderQuickStockSummary,
-} from "./quick-entry.js?v=0.4.31";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.31";
-import { renderTaskProducts } from "./task-products-view.js?v=0.4.31";
-import { modeLabels } from "./ui.js?v=0.4.31";
+} from "./quick-entry.js?v=0.4.32";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.32";
+import { renderTaskProducts } from "./task-products-view.js?v=0.4.32";
+import { modeLabels } from "./ui.js?v=0.4.32";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.31";
+} from "./decision-view.js?v=0.4.32";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.31";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.31";
+} from "./capture.js?v=0.4.32";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.32";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {
@@ -59,7 +66,8 @@ export function installExperience(app) {
 
   function stopReading() {
     if (readingReceipt && get("receiptStatus"))
-      get("receiptStatus").textContent = "Reading stopped. Your draft is still here; read the photo again to continue.";
+      get("receiptStatus").textContent =
+        "Reading stopped. Your draft is still here; read the photo again to continue.";
     ocrController?.abort();
     ocrController = null;
     readingReceipt = false;
@@ -107,7 +115,11 @@ export function installExperience(app) {
       const preview = previewTaskChange(state, edit);
       get("taskPreview").innerHTML = renderTaskComparison(preview, unit);
       if (get("taskProducts") && taskAction === "edit") {
-        get("taskProducts").innerHTML = renderTaskProducts(state, task, edit.productId);
+        get("taskProducts").innerHTML = renderTaskProducts(
+          state,
+          task,
+          edit.productId,
+        );
         app.onLayout?.();
       }
       get("taskApply").toggleAttribute("data-unavailable", !preview.valid);
@@ -141,8 +153,9 @@ export function installExperience(app) {
     app.openDialog("taskDialog");
     updateTaskPreview();
     app.reveal?.(get("taskProducts")?.querySelector('[aria-pressed="true"]'));
-    const opener = [...document.querySelectorAll("[data-mission-edit]")]
-      .find((button) => button.dataset.missionEdit === id);
+    const opener = [...document.querySelectorAll("[data-mission-edit]")].find(
+      (button) => button.dataset.missionEdit === id,
+    );
     get("taskDialog").onclose = () => {
       if (opener?.isConnected) {
         app.reveal?.(opener);
@@ -192,7 +205,10 @@ export function installExperience(app) {
     get("quickStockUnits").textContent =
       `Amounts are in ${category.unit}. Last recorded: ${category.stock} ${category.unit} on ${category.stockDate || todayISO()}.`;
     get("quickStockTitle").textContent = "Update stock";
-    get("quickStockSummary").innerHTML = renderQuickStockSummary(category, state.prefs);
+    get("quickStockSummary").innerHTML = renderQuickStockSummary(
+      category,
+      state.prefs,
+    );
     const dialog = get("quickStockDialog");
     dialog.querySelector("[data-quick-edit]").dataset.edit = id;
     dialog.querySelector("[data-quick-record]").dataset.record = id;
@@ -285,9 +301,10 @@ export function installExperience(app) {
   async function savePlan(preview, edit = null) {
     if (!preview.valid) throw new Error(preview.issue);
     const mission = app.getState().mission;
-    const missionItem = edit && mission?.stage === "shopping"
-      ? mission.plan.find((item) => item.taskId === edit.id)
-      : null;
+    const missionItem =
+      edit && mission?.stage === "shopping"
+        ? mission.plan.find((item) => item.taskId === edit.id)
+        : null;
     if (missionItem) {
       if (mission.unavailableCategoryIds.includes(missionItem.categoryId))
         deferMissionSelection(preview.nextState, edit.id, mission.id);
@@ -306,8 +323,9 @@ export function installExperience(app) {
       app.notify(
         "Shopping plan saved. You can undo this change before making another save.",
       );
-      const opener = [...document.querySelectorAll("[data-mission-edit]")]
-        .find((button) => button.dataset.missionEdit === edit?.id);
+      const opener = [...document.querySelectorAll("[data-mission-edit]")].find(
+        (button) => button.dataset.missionEdit === edit?.id,
+      );
       if (opener) {
         app.reveal?.(opener);
         opener.focus({ preventScroll: true });
@@ -394,10 +412,7 @@ export function installExperience(app) {
             }),
       };
       const next = quickStockChange(app.getState(), input);
-      await app.persist(
-        next,
-        "Stock updated.",
-      );
+      await app.persist(next, "Stock updated.");
       return;
     }
     if (id === "weeklyPlanForm") {
@@ -407,7 +422,9 @@ export function installExperience(app) {
         );
       const date = text(data, "nextShoppingDate");
       const budget = Math.round(number(data, "budget") * 100);
-      const mode = data.has("mode") ? text(data, "mode") : app.getState().prefs.mode;
+      const mode = data.has("mode")
+        ? text(data, "mode")
+        : app.getState().prefs.mode;
       if (
         !checkedDate(date) ||
         date < todayISO() ||
@@ -575,11 +592,15 @@ export function installExperience(app) {
     if (!app.canSave()) return;
     try {
       if (button.dataset.taskProduct) {
-        get("taskForm").elements.namedItem("productId").value = button.dataset.taskProduct;
+        get("taskForm").elements.namedItem("productId").value =
+          button.dataset.taskProduct;
         app.markDirty();
         updateTaskPreview();
-        const selected = [...get("taskProducts").querySelectorAll("[data-task-product]")]
-          .find((item) => item.dataset.taskProduct === button.dataset.taskProduct);
+        const selected = [
+          ...get("taskProducts").querySelectorAll("[data-task-product]"),
+        ].find(
+          (item) => item.dataset.taskProduct === button.dataset.taskProduct,
+        );
         app.reveal?.(selected);
         selected?.focus({ preventScroll: true });
         return;
@@ -686,7 +707,7 @@ export function installExperience(app) {
     },
     undoMarkup: () =>
       lastPlanUndo && lastPlanUndo.revision === app.getState().revision
-        ? '<button class="secondary" type="button" data-undo-plan>Undo last plan change</button>'
+        ? renderTemplate("experience-install-experience-secondary")
         : "",
   };
 }

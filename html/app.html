@@ -1,0 +1,46 @@
+<!-- app: native page structure. -->
+<template id="app-show-status-text-button">
+  <button class="text-button" type="button" data-go="calendar"
+    >View calendar</button
+  >
+</template>
+
+<template id="app-show-status-due-banner">
+  <div class="due-banner"
+    ><span><template data-view="span"></template></span
+    ><div class="due-actions"
+      ><template data-view="due-actions"></template
+      ><button
+        class="dismiss-reminders"
+        type="button"
+        data-dismiss-reminders=""
+        aria-label="Dismiss purchase reminders"
+        title="Dismiss purchase reminders"
+        >×</button
+      ></div
+    ></div
+  >
+</template>
+
+<template id="app-show-status-span">
+  <span><template data-view="span"></template></span
+  ><template data-view="content"></template>
+</template>
+
+<template id="app-show-status">
+  <div class="status error"><template data-view="status"></template></div>
+</template>
+
+<template id="app-show-status-2">
+  <div class="" data-view="div"
+    ><span><template data-view="span"></template></span
+    ><template data-view="div-2"></template
+    ><template data-view="div-3"></template
+  ></div>
+</template>
+
+<template id="app-show-status-secondary">
+  <button class="secondary" type="button" data-reload-latest=""
+    >Load latest data</button
+  >
+</template>

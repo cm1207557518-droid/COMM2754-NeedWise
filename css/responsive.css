@@ -1,0 +1,627 @@
+/* Responsive layouts: wide desktop, compact desktop, tablet, and phone. */
+@media (min-width: 1450px) {
+  main {
+    padding-right: 55px;
+    padding-left: 55px;
+  }
+  .welcome-banner {
+    min-height: 350px;
+  }
+  .welcome-art img {
+    height: 325px;
+  }
+  .welcome-copy {
+    padding-left: 42px;
+  }
+  .welcome-copy h1 {
+    font-size: 44px;
+  }
+  .welcome-copy p {
+    max-width: 390px;
+    font-size: 13px;
+  }
+  .welcome-copy .primary,
+  .welcome-copy .secondary {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1120px) {
+  .shell {
+    grid-template-columns: 208px minmax(0, 1fr);
+  }
+  aside {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+  main {
+    padding-right: 25px;
+    padding-left: 25px;
+  }
+  .brand {
+    font-size: 21px;
+    gap: 8px;
+  }
+  .brand small {
+    font-size: 7px;
+    letter-spacing: 1.1px;
+  }
+  .brandmark {
+    width: 37px;
+    height: 37px;
+  }
+  .sidebar-nav button {
+    font-size: 12px;
+    gap: 10px;
+    padding-right: 8px;
+  }
+  .welcome-copy {
+    padding: 26px 0 24px 25px;
+  }
+  .welcome-copy h1 {
+    font-size: 29px;
+  }
+  .welcome-copy .actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .welcome-copy .actions > button {
+    min-width: 180px;
+  }
+  .welcome-art {
+    padding-right: 10px;
+  }
+  .welcome-art img {
+    height: 270px;
+  }
+  .metric-card {
+    padding: 18px;
+  }
+  .stock-grid,
+  .plan-grid,
+  .catalogue-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stock-card {
+    padding: 17px;
+  }
+  .budget-chart-row {
+    gap: 17px;
+  }
+  .budget-ring {
+    width: 112px;
+    height: 112px;
+  }
+  .budget-ring > div {
+    width: 88px;
+    height: 88px;
+  }
+  .budget-ring strong {
+    font-size: 23px;
+  }
+  .budget-legend strong {
+    font-size: 14px;
+  }
+  .budget-legend {
+    gap: 15px;
+  }
+  .panel {
+    padding: 20px;
+  }
+  .product-facts > div {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .product-facts dd {
+    text-align: left;
+  }
+  .lookup-product-head {
+    gap: 12px;
+  }
+  .lookup-product-head .product-art.large {
+    width: 68px;
+    height: 68px;
+  }
+  .lookup-product-head .category-image {
+    width: 68px;
+    height: 68px;
+  }
+  .lookup-product-head h3 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 850px) {
+  aside {
+    position: relative;
+    height: auto;
+    padding: 18px 25px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    font-size: 22px;
+    gap: 10px;
+  }
+  .brand small {
+    font-size: 7px;
+    letter-spacing: 1.6px;
+  }
+  .brandmark {
+    width: 39px;
+    height: 39px;
+  }
+  .sidebar-nav {
+    display: grid;
+    gap: 13px;
+    margin-top: 17px;
+  }
+  .sidebar-nav .nav-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .sidebar-nav .nav-group + .nav-group {
+    margin-top: 0;
+  }
+  .sidebar-nav .nav-group-label {
+    grid-column: 1 / -1;
+    padding: 0 2px;
+  }
+  .sidebar-nav button {
+    width: 100%;
+    font-size: 12px;
+    padding: 9px 10px;
+    gap: 8px;
+    white-space: normal;
+  }
+  .sidebar-nav button svg {
+    width: 14px;
+    height: 14px;
+  }
+  .sidebar-nav .nav-start button {
+    grid-column: 1 / -1;
+  }
+
+  .sidebar-nav .nav-tools button {
+    min-height: 40px;
+    font-size: 11px;
+  }
+  main {
+    padding: 0 25px 20px;
+  }
+  #content {
+    padding-top: 24px;
+  }
+  .welcome-copy h1 {
+    font-size: 32px;
+  }
+  .welcome-copy .actions {
+    flex-direction: row;
+    align-items: center;
+  }
+  .welcome-copy .actions > button {
+    min-width: 0;
+  }
+  .welcome-copy .primary,
+  .welcome-copy .secondary {
+    font-size: 10px;
+    padding: 9px 11px;
+  }
+  .welcome-art img {
+    height: 255px;
+  }
+  .stock-grid,
+  .plan-grid,
+  .catalogue-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stock-card {
+    padding: 15px;
+  }
+  .product-art {
+    width: 60px;
+    height: 60px;
+  }
+  .category-image {
+    width: 60px;
+    height: 60px;
+  }
+  .stock-card-top {
+    gap: 5px;
+  }
+  .pill {
+    font-size: 8px;
+    padding: 4px 6px;
+  }
+  .stock-card-bottom {
+    gap: 5px;
+  }
+  .stock-card-bottom .muted {
+    font-size: 9px;
+  }
+  .stock-card-bottom .text-button {
+    font-size: 10px;
+    gap: 4px;
+  }
+}
+@media (max-width: 650px) {
+  .welcome-copy h1 {
+    font-size: 28px;
+  }
+  .welcome-copy {
+    padding: 25px 0 24px 22px;
+  }
+  .welcome-copy .eyebrow {
+    font-size: 7px;
+    letter-spacing: 1.1px;
+  }
+  .welcome-copy p {
+    font-size: 11px;
+    margin-bottom: 15px;
+  }
+  .welcome-copy .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .welcome-copy .actions > button {
+    justify-content: space-between;
+    max-width: 185px;
+  }
+  .welcome-art {
+    padding: 0 8px;
+  }
+  .welcome-art img {
+    height: 235px;
+  }
+  .banner-note {
+    font-size: 8px;
+  }
+  .cards {
+    gap: 10px;
+  }
+  .metric-card {
+    padding: 16px 13px;
+  }
+  .card .label {
+    font-size: 9px;
+  }
+  .card .value {
+    font-size: 25px;
+  }
+  .metric-card .muted {
+    font-size: 9px;
+  }
+  .stock-grid,
+  .plan-grid,
+  .catalogue-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stock-card {
+    padding: 17px;
+  }
+  .stock-card .product-art {
+    width: 67px;
+    height: 67px;
+  }
+  .stock-card .category-image {
+    width: 67px;
+    height: 67px;
+  }
+  .stock-card h3 {
+    font-size: 13px;
+  }
+  .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .budget-chart-row {
+    padding: 17px 0 24px;
+    gap: 35px;
+  }
+  .budget-ring {
+    width: 130px;
+    height: 130px;
+  }
+  .budget-ring > div {
+    width: 104px;
+    height: 104px;
+  }
+  .budget-ring strong {
+    font-size: 26px;
+  }
+  .budget-legend strong {
+    font-size: 16px;
+  }
+  .lookup-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .lookup-form-panel {
+    padding: 23px;
+  }
+  .lookup-illustration {
+    float: right;
+    margin: 0 0 10px 15px;
+  }
+  .lookup-form-panel label {
+    clear: both;
+  }
+  .lookup-result-panel {
+    min-height: 270px;
+  }
+  .product-facts > div {
+    flex-direction: row;
+  }
+  .lookup-product-head .product-art.large {
+    width: 85px;
+    height: 85px;
+  }
+  .lookup-product-head .category-image {
+    width: 85px;
+    height: 85px;
+  }
+  .weight-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .weight-card .field-hint {
+    margin-top: 0;
+  }
+  .method-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .method-step {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    gap: 3px 15px;
+  }
+  .method-step > .step-number {
+    margin: 0;
+    grid-row: 1 / span 2;
+  }
+  .method-step h2 {
+    margin: 0;
+  }
+  .method-step p {
+    grid-column: 2;
+  }
+}
+@media (max-width: 420px) {
+  aside {
+    padding: 16px 18px 10px;
+  }
+  .sidebar-nav .nav-manual-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main {
+    padding: 0 18px 20px;
+  }
+  #content {
+    padding-top: 18px;
+  }
+  .welcome-banner {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 14px;
+  }
+  .welcome-copy {
+    padding: 25px 24px 10px;
+  }
+  .welcome-copy .eyebrow {
+    font-size: 8px;
+  }
+  .welcome-copy h1 {
+    font-size: 30px;
+  }
+  .welcome-copy p {
+    max-width: 250px;
+    font-size: 12px;
+  }
+  .welcome-copy .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .welcome-copy .primary,
+  .welcome-copy .secondary {
+    font-size: 10px;
+    padding: 10px;
+  }
+  .banner-note {
+    font-size: 8px;
+  }
+  .welcome-art {
+    padding: 0 32px 12px;
+  }
+  .welcome-art img {
+    height: 180px;
+  }
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .metric-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 14px 17px;
+    align-items: center;
+  }
+  .metric-card .label {
+    font-size: 11px;
+  }
+  .metric-card .value {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: 25px;
+    margin: 0 0 0 12px;
+  }
+  .metric-card .muted {
+    grid-column: 1;
+    font-size: 9px;
+    margin-top: 4px;
+  }
+  .section-heading {
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .section-heading h2 {
+    font-size: 17px;
+  }
+  .section-heading .eyebrow {
+    font-size: 7px;
+    letter-spacing: 1.3px;
+  }
+  .section-heading .text-button {
+    font-size: 9px;
+    gap: 5px;
+  }
+  .stock-grid {
+    gap: 10px;
+  }
+  .stock-card {
+    padding: 13px;
+  }
+  .stock-card .product-art {
+    width: 51px;
+    height: 51px;
+  }
+  .stock-card .category-image {
+    width: 51px;
+    height: 51px;
+  }
+  .stock-card-top {
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .stock-card h3 {
+    font-size: 12px;
+  }
+  .stock-amount {
+    font-size: 18px;
+  }
+  .stock-card-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stock-card-bottom .muted {
+    font-size: 9px;
+  }
+  .pill {
+    font-size: 8px;
+  }
+  .plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-card {
+    padding: 19px;
+  }
+  .plan-card-top .product-art {
+    width: 72px;
+    height: 72px;
+  }
+  .plan-card-top .category-image {
+    width: 72px;
+    height: 72px;
+  }
+  .plan-card h3 {
+    font-size: 15px;
+  }
+  .shopping-section > .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .shopping-section > .section-heading .secondary {
+    margin-top: 3px;
+  }
+  .plan-product-name {
+    font-size: 13px;
+  }
+  .plan-price {
+    font-size: 26px;
+  }
+  .catalogue-grid {
+    gap: 10px;
+  }
+  .catalogue-card {
+    padding: 13px;
+  }
+  .catalogue-card-bottom {
+    align-items: flex-start;
+    gap: 8px;
+    flex-direction: column;
+  }
+  .catalogue-card-bottom .secondary {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .catalogue-copy h3 {
+    font-size: 12px;
+  }
+  .formgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+  }
+  .workflow-steps {
+    gap: 6px;
+  }
+  .workflow-steps button {
+    min-height: 66px;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 9px 5px;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .workflow-steps .step-arrow {
+    display: none;
+  }
+  .preferences-panel {
+    padding: 20px;
+  }
+  .preferences-panel legend {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .hero h1 {
+    font-size: 29px;
+    letter-spacing: -1.1px;
+  }
+  .hero > .muted {
+    font-size: 12px;
+  }
+  .activity-panel > summary {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .activity-panel > summary .muted {
+    font-size: 9px;
+  }
+  .section-heading.compact {
+    flex-wrap: wrap;
+  }
+  .table-product {
+    min-width: 178px;
+  }
+  .statbar {
+    grid-template-columns: 84px minmax(0, 1fr) 42px;
+    gap: 9px;
+    font-size: 10px;
+  }
+  .lookup-placeholder h3 {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

@@ -1,3 +1,4 @@
+import { replaceContent, renderTemplate, replaceText } from "./dom.js";
 import { money } from "./engine.js";
 import { escapeHtml, formatNumber } from "./ui.js";
 
@@ -13,51 +14,47 @@ export function renderTaskComparison(preview, unit = "units") {
       `${formatNumber(before.extra)} ${escapeHtml(unit)}`,
       `${formatNumber(after.extra)} ${escapeHtml(unit)}`,
     ],
-    [
-      "Possible shortage (days)",
-      before.daysSupplyGap,
-      after.daysSupplyGap,
-    ],
+    ["Possible shortage (days)", before.daysSupplyGap, after.daysSupplyGap],
   ];
-  return /* HTML */ `<section class="decision-preview" aria-live="polite">
-    <h3>Before you save</h3>
-    <div class="tablewrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Result</th>
-            <th>Current plan</th>
-            <th>Your change</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows
-            .map(
-              ([label, left, right]) =>
-                `<tr><th>${label}</th><td>${left}</td><td>${right}</td></tr>`,
-            )
-            .join("")}
-        </tbody>
-      </table>
-    </div>
-    ${preview.issue
-      ? `<p class="notice note-warn">${escapeHtml(preview.issue)}</p>`
-      : ""}
-    <p class="field-hint">
-      Estimated shortage. Saving a selection does not record a purchase.
-    </p>
-  </section>`;
+  return renderTemplate("decision-task-comparison-decision-preview", (root) => {
+    replaceContent(
+      root,
+      '[data-view="tbody"]',
+      rows
+        .map(([label, left, right]) =>
+          renderTemplate("decision-task-comparison-tr", (root) => {
+            replaceText(root, '[data-view="th"]', label);
+            replaceText(root, '[data-view="td"]', left);
+            replaceText(root, '[data-view="td-2"]', right);
+          }),
+        )
+        .join(""),
+    );
+    replaceContent(
+      root,
+      '[data-view="decision-preview"]',
+      preview.issue
+        ? renderTemplate("decision-task-comparison-notice", (root) => {
+            replaceText(root, '[data-view="issue"]', preview.issue);
+          })
+        : "",
+    );
+  });
 }
 
 export function renderWeeklyComparison(before, after) {
-  return /* HTML */ `<p class="weekly-preview" aria-live="polite">
-    This shop:
-    <strong
-      >${money(before.summary.thisShopCost)} →
-      ${money(after.summary.thisShopCost)}</strong
-    >
-    · Essentials to check:
-    <strong>${before.urgent.length} → ${after.urgent.length}</strong>. Save to
-    use this date and budget.
-  </p>`;
+  return renderTemplate("decision-weekly-comparison-weekly-preview", (root) => {
+    replaceText(
+      root,
+      '[data-view="strong"]',
+      money(before.summary.thisShopCost),
+    );
+    replaceText(
+      root,
+      '[data-view="strong-2"]',
+      money(after.summary.thisShopCost),
+    );
+    replaceText(root, '[data-view="length"]', before.urgent.length);
+    replaceText(root, '[data-view="length-2"]', after.urgent.length);
+  });
 }
