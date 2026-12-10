@@ -2,11 +2,83 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { IDBFactory } from "fake-indexeddb";
 import { initialState } from "../src/storage.js";
-import { recordStock } from "../src/household.js";
+import { catalogue, recordStock } from "../src/household.js";
+import { startMission, missionChecks, confirmMissionCheck, prepareMission } from "../src/mission.js";
 import { todayISO } from "../src/engine.js";
 import { mount, rawState } from "./dom-helper.mjs";
 
 const visible = (ui, selector) => [...ui.document.querySelectorAll(selector)].filter((element) => !element.closest("[hidden]"));
+
+test("the planning preview paginates as soon as its tab is revealed", async (t) => {
+  const state = initialState();
+  state.setupCompleted = true;
+  const category = structuredClone(state.categories.at(-1));
+  const product = catalogue(state).find((item) => item.category === category.id);
+  state.categories.push({ ...category, id: "extra", name: "Extra essential" });
+  state.customProducts = [{ ...product, id: "extra-product", name: "Extra product",
+    category: "extra", priceType: "snapshot", priceDate: todayISO() }];
+  for (const item of state.categories) Object.assign(item, { stock: 0, daily: 1, stockDate: todayISO() });
+  Object.assign(state.prefs, { budget: 10000, monthlyBudget: 10000, nextShoppingDate: todayISO(),
+    fragranceFree: false, preferredBrands: [], excludedBrands: [], excludedIngredients: [] });
+  startMission(state);
+  for (const check of missionChecks(state)) confirmMissionCheck(state, check.categoryId);
+  prepareMission(state);
+  assert.equal(state.mission.plan.length, 7);
+  const factory = new IDBFactory();
+  await rawState(factory, state);
+  const ui = await mount(t, factory, "#shop-setup", (window) => { window.innerWidth = 390; });
+  ui.get('.mission-progress [data-mission-tab="date"]').click();
+  assert.equal(ui.get("#missionPanel-review").hidden, true);
+  ui.get('.mission-progress [data-mission-tab="review"]').click();
+  assert.equal(ui.get("#missionPanel-review").hidden, false);
+  const list = '[data-paged-list="mission-preview"]';
+  assert.equal(visible(ui, `${list} > [data-page-item]`).length, 1);
+  const pager = ui.get('[data-workspace-pager="mission-preview"]');
+  assert.equal(pager.hidden, false);
+  assert.equal(pager.querySelector("[role=status]").textContent, "Page 1 of 7");
+  pager.querySelector('[data-workspace-page="1"]').click();
+  assert.equal(pager.querySelector("[role=status]").textContent, "Page 2 of 7");
+  assert.equal(visible(ui, `${list} > [data-page-item]`).length, 1);
+  assert.deepEqual(await rawState(factory), state);
+});
+
+test("closing a detail after resizing reveals and refocuses its paged opener", async (t) => {
+  const state = initialState();
+  for (const item of state.categories) item.stock = 0;
+  Object.assign(state.prefs, { budget: 10000, monthlyBudget: 10000,
+    fragranceFree: false, preferredBrands: [], excludedBrands: [], excludedIngredients: [] });
+  const factory = new IDBFactory();
+  await rawState(factory, state);
+  const ui = await mount(t, factory, "#shopping");
+  ui.get('[data-workspace-tab="suggestions"]').click();
+  const cards = [...ui.document.querySelectorAll('[data-paged-list="suggestions"] > [data-page-item]')];
+  assert.ok(cards.length >= 2);
+  const opener = cards[1].querySelector(".workspace-detail-open");
+  opener.click();
+  const dialog = cards[1].querySelector("dialog");
+  assert.equal(dialog.open, true);
+  ui.window.innerWidth = 390;
+  ui.window.dispatchEvent(new ui.window.Event("resize"));
+  dialog.querySelector("[data-workspace-close]").click();
+  dialog.dispatchEvent(new ui.window.Event("close"));
+  assert.equal(dialog.open, false);
+  assert.equal(cards[1].hidden, false);
+  assert.equal(ui.document.activeElement, opener);
+  assert.equal(ui.get('[data-workspace-pager="suggestions"] [role=status]').textContent, `Page 2 of ${cards.length}`);
+  assert.deepEqual(await rawState(factory), state);
+});
+
+for (const page of ["dashboard", "settings", "inventory", "shop-setup", "shopping", "calendar", "lookup"]) {
+  test(`${page} uses English interface text and accessible labels`, async (t) => {
+    const ui = await mount(t, new IDBFactory(), `#${page}`);
+    assert.equal(ui.document.documentElement.lang, "en");
+    assert.doesNotMatch(ui.document.body.textContent, /\p{Script=Han}/u);
+    const labels = [...ui.document.querySelectorAll("[aria-label],[placeholder]")]
+      .map((element) => `${element.getAttribute("aria-label") || ""} ${element.getAttribute("placeholder") || ""}`)
+      .join(" ");
+    assert.doesNotMatch(labels, /\p{Script=Han}/u);
+  });
+}
 
 for (const [page, id] of [["dashboard", "home"], ["inventory", "inventory"], ["shopping", "shopping"], ["lookup", "lookup"]]) {
   test(`${page} switches exactly one workspace panel without changing saved data`, async (t) => {

@@ -23,11 +23,11 @@ function failure(code, message) {
 }
 
 function invalidResponse() {
-  return failure("INVALID_RESPONSE", "公开商品资料格式不正确，请核对标签或手动填写。");
+  return failure("INVALID_RESPONSE", "Product data could not be verified. Check the label or enter the details manually.");
 }
 
 function cancelled() {
-  const error = new Error("公开商品查询已取消。");
+  const error = new Error("Product lookup cancelled.");
   error.name = "AbortError";
   return error;
 }
@@ -45,7 +45,7 @@ export function isValidGTIN(barcode) {
 
 function requireBarcode(barcode) {
   if (!isValidGTIN(barcode)) {
-    throw failure("INVALID_BARCODE", "请输入校验位有效的 8、12、13 或 14 位商品条码，也可手动填写。");
+    throw failure("INVALID_BARCODE", "Enter a valid 8, 12, 13 or 14-digit product barcode, or enter the details manually.");
   }
 }
 
@@ -175,7 +175,7 @@ async function fetchProduct(barcode, provider, signal, fetchImpl) {
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-    rejectStop(failure("TIMEOUT", "公开商品查询超时，请重试或手动填写。"));
+    rejectStop(failure("TIMEOUT", "Product lookup timed out. Try again or enter the details manually."));
   }, REQUEST_TIMEOUT);
   signal?.addEventListener("abort", onAbort, { once: true });
   const url = `https://${provider.host}/api/v2/product/${barcode}.json?fields=${FIELDS}`;
@@ -192,7 +192,7 @@ async function fetchProduct(barcode, provider, signal, fetchImpl) {
       });
       if (response.redirected || (response.url && response.url !== url)) throw invalidResponse();
       if (response.status !== 200 && response.status !== 404) {
-        throw failure("HTTP_ERROR", "公开商品服务暂时不可用，请重试或手动填写。");
+        throw failure("HTTP_ERROR", "The product service is unavailable. Try again or enter the details manually.");
       }
       const type = response.headers?.get("content-type") || "";
       if (!/^application\/(?:[a-z\d!#$&^_.+-]+\+)?json(?:\s*;|$)/i.test(type)) throw invalidResponse();
@@ -215,9 +215,9 @@ async function fetchProduct(barcode, provider, signal, fetchImpl) {
     return draft;
   } catch (error) {
     if (signal?.aborted) throw cancelled();
-    if (timedOut) throw failure("TIMEOUT", "公开商品查询超时，请重试或手动填写。");
+    if (timedOut) throw failure("TIMEOUT", "Product lookup timed out. Try again or enter the details manually.");
     if (["INVALID_RESPONSE", "HTTP_ERROR"].includes(error?.code) || error?.name === "AbortError") throw error;
-    throw failure("NETWORK_ERROR", "无法连接公开商品服务，请重试或手动填写。");
+    throw failure("NETWORK_ERROR", "Could not connect to the product service. Try again or enter the details manually.");
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", onAbort);
@@ -229,7 +229,7 @@ export async function lookupPublicProduct(barcode, { signal, fetchImpl = fetch }
   if (signal?.aborted) throw cancelled();
   requireBarcode(barcode);
   if (typeof fetchImpl !== "function") {
-    throw failure("NETWORK_ERROR", "公开商品查询不可用，请手动填写。");
+    throw failure("NETWORK_ERROR", "Product lookup is unavailable. Enter the details manually.");
   }
   for (const provider of PROVIDERS) {
     if (signal?.aborted) throw cancelled();

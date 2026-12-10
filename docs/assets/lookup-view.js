@@ -1,16 +1,16 @@
-import { money, predict, productCheck } from "./engine.js?v=0.4.26";
-import { catalogue } from "./household.js?v=0.4.26";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.26";
-import { compareProduct } from "./recommendation.js?v=0.4.26";
-import { isValidGTIN } from "./product-provider.js?v=0.4.26";
-import { unitPrice } from "./format.js?v=0.4.26";
-import { renderReceiptPanel } from "./capture-view.js?v=0.4.26";
+import { money, predict, productCheck } from "./engine.js?v=0.4.27";
+import { catalogue } from "./household.js?v=0.4.27";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.27";
+import { compareProduct } from "./recommendation.js?v=0.4.27";
+import { isValidGTIN } from "./product-provider.js?v=0.4.27";
+import { unitPrice } from "./format.js?v=0.4.27";
+import { renderReceiptPanel } from "./capture-view.js?v=0.4.27";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   field,
-} from "./ui.js?v=0.4.26";
+} from "./ui.js?v=0.4.27";
 export function sameBarcode(left, right) {
   const normalise = (value) =>
     /^\d{12,13}$/.test(value)
@@ -316,10 +316,10 @@ export function renderLookup(state) {
           </article>`;
         }).join("")}
       </div>
-      ${workspacePager("catalogue", "商品目录分页")}
+      ${workspacePager("catalogue", "Product catalogue pagination")}
     </section>`;
   return workspaceTabs("lookup", [
-    { id: "tools", label: "扫码与小票", content: tools },
-    { id: "catalogue", label: `商品目录 · ${products.length}`, content: productList },
+    { id: "tools", label: "Scan & receipts", content: tools },
+    { id: "catalogue", label: `Catalogue · ${products.length}`, content: productList },
   ]);
 }

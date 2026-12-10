@@ -1,4 +1,4 @@
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.26";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.27";
 import {
   confirmMissionCheck,
   finishMission,
@@ -6,7 +6,7 @@ import {
   setMissionUnavailable,
   startMission,
   startMissionShopping,
-} from "./mission.js?v=0.4.26";
+} from "./mission.js?v=0.4.27";
 
 // The page prepares a draft. app.persist owns the revision-checked save.
 export function installMission(app) {
@@ -27,6 +27,7 @@ export function installMission(app) {
     document.querySelectorAll("[data-mission-panel]").forEach((panel) => {
       panel.hidden = panel.dataset.missionPanel !== value;
     });
+    app.onLayout?.();
     if (focus) selected.focus({ preventScroll: true });
   }
 

@@ -1,7 +1,7 @@
-import { isISODate, money, todayISO, totals } from "./engine.js?v=0.4.26";
-import { availableBudget, currentPlan, nextShoppingDate } from "./household.js?v=0.4.26";
-import { weeklyDecisions } from "./planning.js?v=0.4.26";
-import { parseRoutineSentence } from "./capture.js?v=0.4.26";
+import { isISODate, money, todayISO, totals } from "./engine.js?v=0.4.27";
+import { availableBudget, currentPlan, nextShoppingDate } from "./household.js?v=0.4.27";
+import { weeklyDecisions } from "./planning.js?v=0.4.27";
+import { parseRoutineSentence } from "./capture.js?v=0.4.27";
 
 const categoryWords = {
   toothpaste: /tooth\s*paste|牙膏/i,
@@ -242,7 +242,7 @@ function budgetReply(state, question, asOf) {
   )
     return help(
       state,
-      "The current household uses GBP. Enter an amount such as £10 or 10英镑; this preview does not convert currencies.",
+      "The current household uses GBP. Enter an amount such as £10 or 10 GBP; this preview does not convert currencies.",
     );
   const match =
     question.match(/(?:£|GBP\s*)(-?\d+(?:\.\d+)?)/i) ||
@@ -250,7 +250,7 @@ function budgetReply(state, question, asOf) {
   if (!match && /\d/.test(question))
     return help(
       state,
-      "Include GBP with the budget, for example £10 or 10英镑, so the draft does not guess a currency.",
+      "Include GBP with the budget, for example £10 or 10 GBP, so the draft does not guess a currency.",
     );
   const requested = match
     ? Number(match[1])

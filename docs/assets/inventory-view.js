@@ -1,27 +1,27 @@
-import { predict, todayISO, money } from "./engine.js?v=0.4.26";
-import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js?v=0.4.26";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.26";
+import { predict, todayISO, money } from "./engine.js?v=0.4.27";
+import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js?v=0.4.27";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.27";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   field,
-} from "./ui.js?v=0.4.26";
+} from "./ui.js?v=0.4.27";
 export function renderInventory(state) {
   const toolbar = /* HTML */ `<div class="toolbar inventory-toolbar">
       <span class="inventory-count">
         <strong>${state.categories.length}</strong> essentials
       </span>
       <div class="actions">
-        <button class="secondary" data-open-capture="barcode">
-          Scan a product
+        <button class="secondary" data-open-capture="barcode" aria-label="Scan a product">
+          <span class="inventory-action-long">Scan a product</span><span class="inventory-action-short">Scan</span>
         </button>
-        <button class="secondary" data-open-capture="receipt">
-          Record a receipt
+        <button class="secondary" data-open-capture="receipt" aria-label="Record a receipt">
+          <span class="inventory-action-long">Record a receipt</span><span class="inventory-action-short">Receipt</span>
         </button>
-        <button class="secondary" data-setup-household>
-          Set up my cupboard</button
-        ><button class="primary" data-add-item>Add an essential</button>
+        <button class="secondary" data-setup-household aria-label="Set up my cupboard">
+          <span class="inventory-action-long">Set up my cupboard</span><span class="inventory-action-short">Cupboard</span></button
+        ><button class="primary" data-add-item aria-label="Add an essential"><span class="inventory-action-long">Add an essential</span><span class="inventory-action-short">Add</span></button>
       </div>
     </div>`;
   const stock = /* HTML */ `<section class="panel inventory-panel" aria-label="Household stock overview">
@@ -129,11 +129,11 @@ export function renderInventory(state) {
           </tbody>
         </table>
       </div>
-      ${workspacePager("stock-history", "库存历史分页")}
+      ${workspacePager("stock-history", "Stock history pagination")}
       ${!state.ledger.length
         ? '<p class="muted">Purchases, usage, discarded stock and corrections will appear here.</p>'
         : ""}
-    </section>${state.ledger.length ? "" : '<p class="muted">尚无库存变动记录。</p>'}`;
+    </section>${state.ledger.length ? "" : '<p class="muted">No stock changes yet.</p>'}`;
   const dialogs = /* HTML */ `<dialog id="inventoryDialog" aria-labelledby="dialogTitle">
       <form id="inventoryForm">
         <div class="dialog-header">
@@ -268,7 +268,7 @@ export function renderInventory(state) {
     </dialog>
     ${renderQuickStockDialog(state)}${renderSetupDialog(state)}`;
   return `${toolbar}${workspaceTabs("inventory", [
-    { id: "stock", label: "当前库存", content: stock },
-    { id: "history", label: `变动记录 · ${state.ledger.length}`, content: history },
+    { id: "stock", label: "Current stock", content: stock },
+    { id: "history", label: `History · ${state.ledger.length}`, content: history },
   ])}${dialogs}`;
 }

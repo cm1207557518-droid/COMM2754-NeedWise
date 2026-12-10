@@ -35,7 +35,7 @@ function renderConversation() {
     <form id="assistantForm">
       <label for="assistantQuestion"
         >Tell me what you need
-        <span class="field-hint">中文 or English</span></label
+        <span class="field-hint">Ask in plain language</span></label
       >
       <textarea
         id="assistantQuestion"

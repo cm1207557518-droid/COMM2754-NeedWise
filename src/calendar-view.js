@@ -185,9 +185,9 @@ export function renderConsumptionCalendar(state, options) {
         ><button class="secondary" data-add-scenario>
           Add scenario
         </button><button class="text-button" type="button" id="calendarExport">Export calendar (.ics)</button>
-        <details class="calendar-legend" data-workspace-detail><summary>图例 · 余量为估计</summary>
-          <p>蓝色标记表示访客，绿色表示外出，灰色表示自定义情境。黄色采购标记表示待购买，红色表示逾期。点击日期查看完整情境、库存估计和采购内容。</p>
-          <p class="field-hint">未来余量是估计值，不是实际库存；情境数量和采购数量分别显示。</p>
+        <details class="calendar-legend" data-workspace-detail><summary>Legend · estimated stock</summary>
+          <p>Blue marks visitors, green marks travel and grey marks custom scenarios. Yellow marks planned purchases and red marks overdue purchases. Select a date for scenarios, stock estimates and purchases.</p>
+          <p class="field-hint">Future stock is an estimate, not a recorded count. Scenario and purchase counts are shown separately.</p>
         </details>
         ${overdueTasks.length ? /* HTML */ `<button class="text-button calendar-overdue-link" type="button"
           data-calendar-date="${overdueTasks[0].date}" data-calendar-tab-open="purchases"

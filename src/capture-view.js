@@ -146,7 +146,7 @@ export function renderRoutineShortcut() {
           name="sentence"
           type="text"
           maxlength="500"
-          placeholder="全家下周出门7天 / guests next week, 1.5x usage"
+          placeholder="Away next week for 7 days / guests next week, 1.5x usage"
           required
       /></label>
       <div class="actions">

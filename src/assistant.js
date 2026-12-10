@@ -242,7 +242,7 @@ function budgetReply(state, question, asOf) {
   )
     return help(
       state,
-      "The current household uses GBP. Enter an amount such as £10 or 10英镑; this preview does not convert currencies.",
+      "The current household uses GBP. Enter an amount such as £10 or 10 GBP; this preview does not convert currencies.",
     );
   const match =
     question.match(/(?:£|GBP\s*)(-?\d+(?:\.\d+)?)/i) ||
@@ -250,7 +250,7 @@ function budgetReply(state, question, asOf) {
   if (!match && /\d/.test(question))
     return help(
       state,
-      "Include GBP with the budget, for example £10 or 10英镑, so the draft does not guess a currency.",
+      "Include GBP with the budget, for example £10 or 10 GBP, so the draft does not guess a currency.",
     );
   const requested = match
     ? Number(match[1])

@@ -1,10 +1,10 @@
-import { renderRoutineShortcut } from "./capture-view.js?v=0.4.26";
-import { todayISO } from "./engine.js?v=0.4.26";
-import { preferenceOptions } from "./preference-options.js?v=0.4.26";
-import { renderScenarioFields, scenarioType } from "./scenarios.js?v=0.4.26";
-import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.26";
-import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.26";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.26";
+import { renderRoutineShortcut } from "./capture-view.js?v=0.4.27";
+import { todayISO } from "./engine.js?v=0.4.27";
+import { preferenceOptions } from "./preference-options.js?v=0.4.27";
+import { renderScenarioFields, scenarioType } from "./scenarios.js?v=0.4.27";
+import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.27";
+import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.27";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.27";
 
 function preferenceGroup(topic, title, content) {
   return /* HTML */ `<section class="preference-group" data-page-item aria-labelledby="preference-group-${topic}">
@@ -42,9 +42,9 @@ export function renderPreferences(state) {
   const prefs = state.prefs;
   const options = preferenceOptions(state);
   const tabs = [
-    ["household", "Household & shopping"],
-    ["products", "Product choices"],
-    ["routines", "Routine changes"],
+    ["household", "Household"],
+    ["products", "Products"],
+    ["routines", "Scenarios"],
   ];
   const household = preferenceGroup("household", "Household & budget", /* HTML */ `
     <div class="formgrid">
@@ -106,7 +106,7 @@ export function renderPreferences(state) {
       ${renderScenarioFields({ start: todayISO(), end: todayISO(), scenarioType: "custom", multiplier: 1 })}
       <button class="primary" type="submit">Add scenario</button>
     </form>
-    <details data-workspace-detail><summary>一句话设置情境</summary>${renderRoutineShortcut()}</details>`;
+    <details data-workspace-detail><summary>Describe a scenario</summary>${renderRoutineShortcut()}</details>`;
   const routineHistory = /* HTML */ `<div class="routine-history" ${(prefs.adjustments || []).length ? "" : "hidden"}>
       <div class="scenario-list" data-paged-list="routines" data-page-size="5" data-mobile-size="3">
         ${(prefs.adjustments || []).map((item) => /* HTML */ `<div class="line" data-page-item>
@@ -115,11 +115,11 @@ export function renderPreferences(state) {
           <button class="secondary" data-remove-adjustment="${escapeHtml(item.id)}">Remove</button>
         </div>`).join("")}
       </div>
-      ${workspacePager("routines", "情境分页")}
-    </div>${(prefs.adjustments || []).length ? "" : '<p class="muted">暂无情境。外出或有访客时再添加即可。</p>'}`;
+      ${workspacePager("routines", "Scenario pagination")}
+    </div>${(prefs.adjustments || []).length ? "" : '<p class="muted">No scenarios yet. Add one when you travel or have visitors.</p>'}`;
   const routines = preferenceGroup("routines", "Travel & visitors", workspaceTabs("routines", [
-    { id: "create", label: "新增情境", content: routineForm },
-    { id: "saved", label: "已有情境", content: routineHistory },
+    { id: "create", label: "Add scenario", content: routineForm },
+    { id: "saved", label: "Saved scenarios", content: routineHistory },
   ]));
   return /* HTML */ `<section class="panel preferences-panel" id="preferencesWorkspace">
     <div class="preference-tabs" role="tablist" aria-label="Preference settings">
@@ -132,12 +132,12 @@ export function renderPreferences(state) {
       <section class="preference-tabpanel" id="preference-panel-household"
         role="tabpanel" aria-labelledby="preference-tab-household">
         <div class="preference-groups" data-paged-list="household-settings" data-page-size="2" data-mobile-size="1">${household}${shopping}</div>
-        ${workspacePager("household-settings", "家庭与购物设置分页")}
+        ${workspacePager("household-settings", "Household and shopping settings pagination")}
       </section>
       <section class="preference-tabpanel" id="preference-panel-products" hidden
         role="tabpanel" aria-labelledby="preference-tab-products">
         <div class="preference-groups" data-paged-list="product-settings" data-page-size="2" data-mobile-size="1">${products}${weights}</div>
-        ${workspacePager("product-settings", "商品偏好设置分页")}
+        ${workspacePager("product-settings", "Product preference pagination")}
       </section>
       <div class="preference-save" id="preferenceSave">
         <div id="preferenceImpact" class="preference-impact" aria-live="polite">${renderPreferenceImpact(state)}</div>

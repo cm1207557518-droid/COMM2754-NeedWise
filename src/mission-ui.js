@@ -27,6 +27,7 @@ export function installMission(app) {
     document.querySelectorAll("[data-mission-panel]").forEach((panel) => {
       panel.hidden = panel.dataset.missionPanel !== value;
     });
+    app.onLayout?.();
     if (focus) selected.focus({ preventScroll: true });
   }
 

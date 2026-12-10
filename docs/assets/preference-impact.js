@@ -1,6 +1,6 @@
-import { addDays, money, normalisedWeights, predict, productCheck, todayISO } from "./engine.js?v=0.4.26";
-import { availableBudget, catalogue, nextShoppingDate, recommendationCatalogue } from "./household.js?v=0.4.26";
-import { escapeHtml, formatNumber, modeLabels } from "./ui.js?v=0.4.26";
+import { addDays, money, normalisedWeights, predict, productCheck, todayISO } from "./engine.js?v=0.4.27";
+import { availableBudget, catalogue, nextShoppingDate, recommendationCatalogue } from "./household.js?v=0.4.27";
+import { escapeHtml, formatNumber, modeLabels } from "./ui.js?v=0.4.27";
 
 export function renderPreferenceImpact(state) {
   const prefs = state.prefs;

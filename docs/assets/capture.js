@@ -1,4 +1,4 @@
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.26";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.27";
 
 let receiptLibrary = null;
 let receiptSession = null;
@@ -403,7 +403,7 @@ function scenarioDates(text, referenceDate) {
   }
   if (!start || !end)
     throw new Error(
-      "Include a clear date range, such as ‘2026-12-14 to 2026-12-20’ or ‘全家下周出门7天’. You can also fill the dates manually.",
+      "Include a clear date range, such as '2026-12-14 to 2026-12-20' or 'away next week for 7 days'. You can also fill the dates manually.",
     );
   if (!isISODate(start) || !isISODate(end) || start > end)
     throw new Error(

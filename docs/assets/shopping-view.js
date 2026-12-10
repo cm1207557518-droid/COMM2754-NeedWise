@@ -1,21 +1,21 @@
-import { renderMissionShopping } from "./mission-view.js?v=0.4.26";
-import { candidateDetails, money, totals } from "./engine.js?v=0.4.26";
+import { renderMissionShopping } from "./mission-view.js?v=0.4.27";
+import { candidateDetails, money, totals } from "./engine.js?v=0.4.27";
 import {
   availableBudget,
   catalogue,
   recommendationCatalogue,
   currentPlan,
   taskList,
-} from "./household.js?v=0.4.26";
-import { unitPrice } from "./format.js?v=0.4.26";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.26";
+} from "./household.js?v=0.4.27";
+import { unitPrice } from "./format.js?v=0.4.27";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.27";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   metricCard,
   modeOptions,
-} from "./ui.js?v=0.4.26";
+} from "./ui.js?v=0.4.27";
 export function taskActions(task) {
   if (task.status === "completed") return '<span class="pill">Purchased</span>';
   if (task.status === "cancelled")
@@ -84,33 +84,33 @@ export function renderShopping(state) {
   const tasks = taskList(state);
   const suggestions = /* HTML */ `<div class="toolbar shopping-toolbar">
       <label class="inline-field"
-        >排序<select id="planMode" aria-label="Plan priority">
+        >Priority<select id="planMode" aria-label="Plan priority">
           ${modeOptions(state.prefs.mode)}
         </select></label
       >
       <div class="actions">
-        <button class="secondary" data-open-capture="barcode" aria-label="扫描商品">扫码</button>
-        <button class="secondary" data-open-capture="receipt" aria-label="记录小票">小票</button>
-        <details class="shopping-tools" data-workspace-detail><summary>更多</summary>
+        <button class="secondary" data-open-capture="barcode" aria-label="Scan a product">Scan</button>
+        <button class="secondary" data-open-capture="receipt" aria-label="Record a receipt">Receipt</button>
+        <details class="shopping-tools" data-workspace-detail><summary>More tools</summary>
           <div class="actions">
             <button class="secondary" data-go="calendar">View refill dates</button>
-            <button class="secondary" id="calendarExport">导出日历</button>
+            <button class="secondary" id="calendarExport">Export calendar</button>
           </div>
-          <p class="field-hint">先核对库存，仅记录已买商品；不会自动下单。</p>
+          <p class="field-hint">Check stock first and record only what you bought. Orders are not placed automatically.</p>
         </details>
       </div>
     </div>
     <div class="cards shopping-summary">
       ${metricCard(
-        "总计",
+        "Plan total",
         money(summary.cost),
         "",
       )}${metricCard(
-        "需求覆盖",
+        "Need coverage",
         `${Math.round(summary.coverage * 100)}%`,
         "",
       )}${metricCard(
-        "预算余量",
+        "Budget left",
         money(availableBudget(state) - summary.cost),
         "",
       )}
@@ -153,7 +153,7 @@ export function renderShopping(state) {
               ? `<p class="task-date">${task.date} · ${task.manual ? "Your edited plan" : "Suggested date"}${task.issue ? `<span class="warning-text">${escapeHtml(task.issue)}</span>` : ""}</p>${taskActions(task)}`
               : '<button class="secondary" data-go="inventory">Review stock</button>'}
             <details class="reason-details" data-workspace-detail>
-              <summary>推荐理由与商品比较</summary>
+              <summary>Why this product & comparison</summary>
               <p>${escapeHtml(choice.reason)}</p>
               <p class="muted">Estimated stock ${formatNumber(item.forecast.estimatedStock)}
                 ${escapeHtml(category.unit)} · Forecast gap
@@ -187,13 +187,13 @@ export function renderShopping(state) {
         })
         .join("")}
     </div>
-    ${workspacePager("suggestions", "商品建议分页")}
+    ${workspacePager("suggestions", "Product suggestion pagination")}
     ${!plan.length
       ? '<div class="panel empty-state"><h2>Start with your cupboard.</h2><p>Add an essential and a matching product to create a shopping plan.</p><button class="primary" data-go="inventory">Open inventory</button></div>'
       : ""}
     `;
   return workspaceTabs("shopping", [
-    { id: "list", label: "本次清单", content: renderMissionShopping(state) },
-    { id: "suggestions", label: "其他建议", content: `<div class="mission-other-suggestions">${suggestions}</div>` },
+    { id: "list", label: "Shopping list", content: renderMissionShopping(state) },
+    { id: "suggestions", label: "Other suggestions", content: `<div class="mission-other-suggestions">${suggestions}</div>` },
   ]) + taskDialog();
 }

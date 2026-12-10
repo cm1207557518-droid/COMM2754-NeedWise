@@ -600,6 +600,7 @@ assistant = installAssistant({
 mission = installMission({
   getState: () => state,
   reveal: (element) => workspace?.reveal(element),
+  onLayout: () => workspace?.paginate(),
   canSave: () => storageReady && !savePending && !conflictPending,
   persist,
   go,

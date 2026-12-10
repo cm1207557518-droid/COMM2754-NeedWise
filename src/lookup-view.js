@@ -316,10 +316,10 @@ export function renderLookup(state) {
           </article>`;
         }).join("")}
       </div>
-      ${workspacePager("catalogue", "商品目录分页")}
+      ${workspacePager("catalogue", "Product catalogue pagination")}
     </section>`;
   return workspaceTabs("lookup", [
-    { id: "tools", label: "扫码与小票", content: tools },
-    { id: "catalogue", label: `商品目录 · ${products.length}`, content: productList },
+    { id: "tools", label: "Scan & receipts", content: tools },
+    { id: "catalogue", label: `Catalogue · ${products.length}`, content: productList },
   ]);
 }

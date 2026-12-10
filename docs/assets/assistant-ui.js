@@ -1,8 +1,8 @@
-import { assistantReply } from "./assistant.js?v=0.4.26";
-import { availableBudget, currentPlan } from "./household.js?v=0.4.26";
-import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.26";
-import { startMission } from "./mission.js?v=0.4.26";
-import { escapeHtml } from "./ui.js?v=0.4.26";
+import { assistantReply } from "./assistant.js?v=0.4.27";
+import { availableBudget, currentPlan } from "./household.js?v=0.4.27";
+import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.27";
+import { startMission } from "./mission.js?v=0.4.27";
+import { escapeHtml } from "./ui.js?v=0.4.27";
 
 const prompts = [
   ["Help me set up a shop", "Help me set up a shop"],
@@ -35,7 +35,7 @@ function renderConversation() {
     <form id="assistantForm">
       <label for="assistantQuestion"
         >Tell me what you need
-        <span class="field-hint">中文 or English</span></label
+        <span class="field-hint">Ask in plain language</span></label
       >
       <textarea
         id="assistantQuestion"

@@ -1,3 +1,5 @@
+import { listRoom } from "./viewport.js";
+
 export function installWorkspace(app) {
   const tabs = new Map();
   const pages = new Map();
@@ -21,15 +23,16 @@ export function installWorkspace(app) {
 
   function pageSize(list, items) {
     const mobile = window.innerWidth <= 650;
-    const maximum = Number(mobile ? list.dataset.mobileSize : list.dataset.pageSize) || 4;
+    const fallback = Number(mobile ? list.dataset.mobileSize : list.dataset.pageSize) || 4;
     const visible = items.filter((item) => !item.hidden);
     const height = Math.max(0, ...visible.map((item) => item.getBoundingClientRect().height));
-    const bottom = get("content")?.getBoundingClientRect().bottom || window.innerHeight;
-    if (!height || !list.getBoundingClientRect().width || !bottom) return maximum;
+    if (!height || !list.getBoundingClientRect().width) return fallback;
     const columns = Math.max(1, Math.round(list.getBoundingClientRect().width /
       (visible[0]?.getBoundingClientRect().width || list.getBoundingClientRect().width)));
-    const room = bottom - list.getBoundingClientRect().top - 64;
-    return Math.max(1, Math.min(maximum, Math.floor(room / (height + 12)) * columns));
+    const pager = document.querySelector(`[data-workspace-pager="${list.dataset.pagedList}"]`);
+    const gap = Number.parseFloat(window.getComputedStyle(list).rowGap) || 0;
+    const room = listRoom(list, pager);
+    return Math.max(1, Math.min(items.length, Math.floor((room + gap) / (height + gap)) * columns));
   }
 
   function paginate(focusList = null) {
@@ -49,7 +52,7 @@ export function installWorkspace(app) {
       pages.set(id, { page, size });
       pager.hidden = count === 1;
       const status = pager.querySelector("[data-workspace-page-status]");
-      status.textContent = `第 ${page} / ${count} 页`;
+      status.textContent = `Page ${page} of ${count}`;
       for (const button of pager.querySelectorAll("[data-workspace-page]")) {
         const disabled = Number(button.dataset.workspacePage) < 0 ? page === 1 : page === count;
         button.disabled = disabled;
@@ -100,7 +103,7 @@ export function installWorkspace(app) {
       close.className = "dialog-close";
       close.dataset.workspaceClose = "";
       close.textContent = "×";
-      close.setAttribute("aria-label", "关闭详情");
+      close.setAttribute("aria-label", "Close details");
       header.append(title, close);
       dialog.append(header);
       for (const node of [...detail.childNodes]) if (node !== summary) dialog.append(node);
@@ -109,7 +112,13 @@ export function installWorkspace(app) {
         openers.set(dialog, button);
         dialog.showModal();
       });
-      dialog.addEventListener("close", () => openers.get(dialog)?.isConnected && openers.get(dialog).focus({ preventScroll: true }));
+      dialog.addEventListener("close", () => {
+        const opener = openers.get(dialog);
+        if (opener?.isConnected) {
+          reveal(opener);
+          opener.focus({ preventScroll: true });
+        }
+      });
       wrapper.append(button, dialog);
       detail.replaceWith(wrapper);
     }
@@ -193,5 +202,11 @@ export function installWorkspace(app) {
     if (window.innerWidth > 850) menu(false, false);
   });
   window.visualViewport?.addEventListener("resize", () => paginate());
+  document.addEventListener("close", (event) => {
+    if (event.target?.tagName === "DIALOG" && available() && !document.querySelector("dialog[open]")) {
+      paginate();
+      app.onLayout?.();
+    }
+  }, true);
   return { render, reveal, paginate, details };
 }

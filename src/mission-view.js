@@ -268,7 +268,7 @@ function stockChecks(summary, state) {
         })
         .join("")}
     </div>
-    ${workspacePager("mission-checks", "库存核对分页")}
+    ${workspacePager("mission-checks", "Stock check pagination")}
     <div class="mission-plan-next">
       <button
         class="primary"
@@ -296,11 +296,12 @@ function previewItems(summary) {
   if (!summary.items.length) {
     return '<p class="mission-empty">No purchase is needed for this shopping visit under the current estimates.</p>';
   }
-  return /* HTML */ `<ul class="mission-preview-list">
+  return /* HTML */ `<ul class="mission-preview-list" data-paged-list="mission-preview" data-page-size="6" data-mobile-size="1">
     ${summary.items
       .map(
         (item) =>
-          /* HTML */ `<li>
+          /* HTML */ `<li data-page-item>
+            <div class="product-art mission-preview-art">${categoryImage({ id: item.categoryId, name: item.name })}</div>
             <span
               ><strong>${escapeHtml(item.name)}</strong
               ><small
@@ -311,7 +312,7 @@ function previewItems(summary) {
           </li>`,
       )
       .join("")}
-  </ul>`;
+  </ul>${workspacePager("mission-preview", "Shopping preview pagination")}`;
 }
 
 function reviewPreview(state, summary) {
@@ -494,7 +495,7 @@ function resultTable(summary, controls = false, state = null) {
           .join("")}
       </tbody>
     </table>
-    ${workspacePager(controls ? "mission-purchases" : "mission-review", "购物清单分页")}
+    ${workspacePager(controls ? "mission-purchases" : "mission-review", "Shopping list pagination")}
   </div>`;
 }
 
@@ -843,7 +844,7 @@ export function renderMissionHome(state, assistantSupport = "") {
         height="440"
       />
     </section>
-    ${workspaceTabs("home", [{ id: "assistant", label: "购物助手", content: `
+    ${workspaceTabs("home", [{ id: "assistant", label: "Shopping assistant", content: `
     <section
       id="workspaceAssistant"
       class="workspace-assistant-panel"
@@ -852,7 +853,7 @@ export function renderMissionHome(state, assistantSupport = "") {
       aria-label="Shopping assistant"
     >
       ${assistantSupport}
-    </section>` }, { id: "manual", label: "手动设置与进度", content: `
+    </section>` }, { id: "manual", label: "Setup & progress", content: `
     <section
       id="workspaceTask"
       class="manual-shopping-panel"

@@ -20,7 +20,7 @@ function visibleRows(ui) {
     .filter((row) => !row.hidden);
 }
 
-test("stock pages show four rows and change no household records", async (t) => {
+test("unmeasured stock pages fall back to four rows and change no household records", async (t) => {
   const factory = new IDBFactory();
   const before = household();
   await rawState(factory, before);
@@ -133,7 +133,8 @@ test("stock pages shrink to fit the measured space below notifications", async (
       get() { return this.classList.contains("inventory-panel") ? 900 : 0; },
     });
     window.Element.prototype.getBoundingClientRect = function () {
-      const top = this.classList.contains("inventory-panel") ? panelTop : 0;
+      const top = this.classList.contains("inventory-panel") ? panelTop
+        : this.tagName === "TBODY" ? panelTop + 56 : 0;
       const height = this.classList.contains("inventory-row") ? 72
         : this.tagName === "THEAD" ? 40
           : this.classList.contains("inventory-pagination") ? 58 : 0;
@@ -146,6 +147,42 @@ test("stock pages shrink to fit the measured space below notifications", async (
   ui.window.dispatchEvent(new ui.window.Event("resize"));
   assert.equal(visibleRows(ui).length, 3);
   assert.equal(ui.get("#stockPageStatus").textContent, "Page 1 of 3");
+  assert.deepEqual(await rawState(factory), before);
+});
+
+test("tall measured stock views show all essentials and retain the focused item on resize", async (t) => {
+  const factory = new IDBFactory();
+  const before = household();
+  await rawState(factory, before);
+  const ui = await mount(t, factory, "#inventory", (window) => {
+    window.innerWidth = 2000;
+    window.innerHeight = 1047;
+    Object.defineProperty(window.HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get() { return this.classList.contains("inventory-panel") ? 1700 : 0; },
+    });
+    window.Element.prototype.getBoundingClientRect = function () {
+      const top = this.classList.contains("inventory-panel") ? 180
+        : this.tagName === "TBODY" ? 236 : 0;
+      const height = this.classList.contains("inventory-row") ? 72
+        : this.classList.contains("inventory-pagination") ? 58 : 0;
+      return { x: 0, y: top, top, left: 0, right: 1700,
+        bottom: top + height, width: 1700, height };
+    };
+  });
+  assert.equal(visibleRows(ui).length, 7);
+  assert.equal(ui.get(".inventory-pagination").hidden, true);
+  const focused = visibleRows(ui).at(-1).querySelector("button");
+  focused.focus();
+  ui.window.innerHeight = 650;
+  ui.window.dispatchEvent(new ui.window.Event("resize"));
+  assert.equal(visibleRows(ui).length, 3);
+  assert.equal(ui.get("#stockPageStatus").textContent, "Page 2 of 2");
+  assert.equal(focused.closest("[data-stock-row]").hidden, false);
+  assert.equal(ui.document.activeElement, focused);
+  ui.window.innerHeight = 1047;
+  ui.window.dispatchEvent(new ui.window.Event("resize"));
+  assert.equal(visibleRows(ui).length, 7);
   assert.deepEqual(await rawState(factory), before);
 });
 

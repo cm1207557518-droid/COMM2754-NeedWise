@@ -1,32 +1,27 @@
+import { listRoom } from "./viewport.js";
+
 export function installInventory(app) {
   let page = 1;
   let pageSize = 4;
   let previousIds = [];
 
   function visiblePageSize(panel, rows) {
+    panel.style.removeProperty("--inventory-row-height");
     const width = panel.clientWidth || window.innerWidth;
-    const maximum = width <= 650
+    const fallback = width <= 650
       ? window.innerHeight < 800 ? 2 : 3
       : window.innerHeight < 700 ? 3 : 4;
     const rowHeight = rows.reduce((height, row) => Math.max(
       height, row.hidden ? 0 : row.getBoundingClientRect().height,
     ), 0);
-    if (!panel.clientWidth || !rowHeight) return maximum;
-    const headerHeight = panel.querySelector("thead").getBoundingClientRect().height;
-    const footerHeight = Math.max(
-      panel.querySelector(".inventory-pagination").getBoundingClientRect().height,
-      width <= 650 ? 80 : 58,
-    );
-    const history = document.querySelector(".inventory-history");
-    const historyHeight = history && !history.closest("[hidden]") ? 48 : 0;
-    const available = window.innerHeight - panel.getBoundingClientRect().top
-      - headerHeight - footerHeight - historyHeight - 32;
-    return Math.max(1, Math.min(maximum, Math.floor(available / rowHeight)));
+    if (!panel.clientWidth || !rowHeight) return fallback;
+    const room = listRoom(panel.querySelector("tbody"), panel.querySelector(".inventory-pagination"));
+    return Math.max(1, Math.min(rows.length, Math.floor(room / rowHeight)));
   }
 
   function render(trackChanges = true, focus = false) {
     const panel = document.querySelector(".inventory-panel");
-    if (!panel) return;
+    if (!panel || panel.closest("[hidden]")) return;
     const rows = [...panel.querySelectorAll("[data-stock-row]")];
     const ids = rows.map((row) => row.dataset.stockRow);
     const nextSize = visiblePageSize(panel, rows);
@@ -49,6 +44,13 @@ export function installInventory(app) {
       row.hidden = index < first || index >= last;
       row.classList.toggle("inventory-page-end", index === last - 1);
     });
+    if (panel.clientWidth > 650 && last > first) {
+      const natural = Math.max(...rows.slice(first, last).map((row) => row.getBoundingClientRect().height));
+      if (natural) {
+        const room = listRoom(panel.querySelector("tbody"), panel.querySelector(".inventory-pagination"));
+        panel.style.setProperty("--inventory-row-height", `${Math.min(104, Math.max(natural, Math.floor(room / (last - first))))}px`);
+      }
+    }
     const pager = panel.querySelector(".inventory-pagination");
     pager.hidden = pageCount === 1;
     panel.querySelector("#stockPageRange").textContent =
