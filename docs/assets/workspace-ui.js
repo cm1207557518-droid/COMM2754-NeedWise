@@ -1,4 +1,4 @@
-import { listRoom } from "./viewport.js?v=0.4.35";
+import { listRoom } from "./viewport.js?v=0.4.36";
 
 export function installWorkspace(app) {
   const tabs = new Map();

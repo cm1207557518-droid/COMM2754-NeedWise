@@ -1,7 +1,7 @@
-import { catalogue } from "./household.js?v=0.4.35";
-import { renderLookupResult, sameBarcode } from "./lookup-view.js?v=0.4.35";
-import { lookupPublicProduct } from "./product-provider.js?v=0.4.35";
-import { compareProduct } from "./recommendation.js?v=0.4.35";
+import { catalogue } from "./household.js?v=0.4.36";
+import { renderLookupResult, sameBarcode } from "./lookup-view.js?v=0.4.36";
+import { lookupPublicProduct } from "./product-provider.js?v=0.4.36";
+import { compareProduct } from "./recommendation.js?v=0.4.36";
 
 export function installProductLookup(app) {
   let controller = null;

@@ -7,6 +7,7 @@ import {
   recordStock,
   saveMissionSelection,
   taskList,
+  taskPurchase,
 } from "./household.js";
 import {
   setupChoices,
@@ -79,10 +80,20 @@ export function installExperience(app) {
     receiptRows = [];
   }
 
+  function taskForAction(state, id, action = taskAction) {
+    const mission = state.mission;
+    const item = action === "postpone" && mission?.stage === "shopping"
+      ? mission.plan.find((entry) => entry.taskId === id)
+      : null;
+    if (item && !mission.unavailableCategoryIds.includes(item.categoryId))
+      return taskPurchase(state, id, todayISO(), "mission").task;
+    return taskList(state).find((task) => task.id === id);
+  }
+
   function taskEdit() {
     const data = new FormData(get("taskForm"));
     const id = text(data, "taskId");
-    const task = taskList(app.getState()).find((item) => item.id === id);
+    const task = taskForAction(app.getState(), id);
     if (!task)
       throw new Error("This purchase changed. Review the latest plan.");
     if (taskAction === "skip") return { id, status: "cancelled" };
@@ -104,7 +115,7 @@ export function installExperience(app) {
 
   function previewEdit(state, edit) {
     const mission = state.mission;
-    const missionItem = taskAction === "edit" && mission?.stage === "shopping"
+    const missionItem = ["edit", "postpone"].includes(taskAction) && mission?.stage === "shopping"
       ? mission.plan.find((item) => item.taskId === edit.id)
       : null;
     const source = missionItem && !mission.unavailableCategoryIds.includes(missionItem.categoryId)
@@ -118,7 +129,7 @@ export function installExperience(app) {
     try {
       const edit = taskEdit();
       const state = app.getState();
-      const task = taskList(state).find((item) => item.id === edit.id);
+      const task = taskForAction(state, edit.id);
       const unit = state.categories.find(
         (item) => item.id === task?.categoryId,
       )?.unit;
@@ -141,7 +152,7 @@ export function installExperience(app) {
 
   function openTask(id, action = "edit", proposed = null) {
     const state = app.getState();
-    const task = taskList(state).find((item) => item.id === id);
+    const task = taskForAction(state, id, action);
     if (!task) return;
     taskAction = action;
     app.setFormValues("taskForm", {
@@ -316,7 +327,10 @@ export function installExperience(app) {
         ? mission.plan.find((item) => item.taskId === edit.id)
         : null;
     if (missionItem) {
-      if (mission.unavailableCategoryIds.includes(missionItem.categoryId))
+      if (edit.status === "postponed") {
+        if (!mission.unavailableCategoryIds.includes(missionItem.categoryId))
+          taskPurchase(preview.nextState, edit.id, todayISO(), "mission");
+      } else if (mission.unavailableCategoryIds.includes(missionItem.categoryId))
         deferMissionSelection(preview.nextState, edit.id, mission.id);
       else saveMissionSelection(preview.nextState, edit.id, mission.id);
     }
@@ -461,7 +475,7 @@ export function installExperience(app) {
       const edit = taskEdit();
       await savePlan(
         previewEdit(app.getState(), edit),
-        taskAction === "edit" ? edit : null,
+        ["edit", "postpone"].includes(taskAction) ? edit : null,
       );
       return;
     }

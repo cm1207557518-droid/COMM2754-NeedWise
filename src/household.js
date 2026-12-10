@@ -483,6 +483,33 @@ export function deferMissionSelection(next, id, missionId) {
     cost: task.count * product?.price,
   }, missionId);
 }
+export function postponeMissionSelection(next, edit, asOf = todayISO()) {
+  const purchase = taskPurchase(next, edit.id, asOf, "mission");
+  const { validationState } = missionSelectionContext(next, edit.id, asOf);
+  if (
+    !Number.isInteger(purchase.cost) ||
+    purchase.cost < 0 ||
+    purchase.cost > availableBudget(validationState, asOf)
+  )
+    throw new Error("This confirmed purchase exceeds the remaining budget after other shopping selections.");
+  const date = edit.date ?? purchase.task.date;
+  requireDate(date);
+  if (date < asOf)
+    throw new Error("Choose today or a future date for a planned purchase.");
+  const updated = {
+    ...purchase.task,
+    date,
+    status: "postponed",
+    manual: true,
+    updatedAt: new Date().toISOString(),
+  };
+  delete updated.issue;
+  // Existing snapshots stay frozen; only an original-plan purchase needs one.
+  updated.missionSelection ??= selectionSnapshot(updated, purchase, next.mission.id);
+  next.tasks = (next.tasks ?? []).filter((task) => task.id !== edit.id);
+  next.tasks.push(updated);
+  taskPurchase(next, edit.id, asOf, "mission");
+}
 export function missionSelectionContext(state, id, date = todayISO()) {
   const mission = state.mission;
   const plannedItem = mission?.plan.find((item) => item.taskId === id);

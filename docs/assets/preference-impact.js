@@ -1,11 +1,11 @@
-import { renderTemplate, replaceText } from "./dom.js?v=0.4.35";
-import { money, productCheck } from "./engine.js?v=0.4.35";
+import { renderTemplate, replaceText } from "./dom.js?v=0.4.36";
+import { money, productCheck } from "./engine.js?v=0.4.36";
 import {
   availableBudget,
   nextShoppingDate,
   recommendationCatalogue,
-} from "./household.js?v=0.4.35";
-import { modeLabels } from "./ui.js?v=0.4.35";
+} from "./household.js?v=0.4.36";
+import { modeLabels } from "./ui.js?v=0.4.36";
 
 export function renderPreferenceImpact(state) {
   const prefs = state.prefs;

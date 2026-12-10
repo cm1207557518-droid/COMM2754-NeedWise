@@ -1,7 +1,7 @@
-import { replaceContent, renderTemplate, replaceText, setAttributes } from "./dom.js?v=0.4.35";
-import { todayISO } from "./engine.js?v=0.4.35";
-import { taskList, taskPurchase } from "./household.js?v=0.4.35";
-import { workspacePager } from "./workspace-view.js?v=0.4.35";
+import { replaceContent, renderTemplate, replaceText, setAttributes } from "./dom.js?v=0.4.36";
+import { todayISO } from "./engine.js?v=0.4.36";
+import { taskList, taskPurchase } from "./household.js?v=0.4.36";
+import { workspacePager } from "./workspace-view.js?v=0.4.36";
 
 export function taskPlanActions(task, { edit = true, skip = true, restore = true } = {}) {
   if (task.status === "completed") return "";
