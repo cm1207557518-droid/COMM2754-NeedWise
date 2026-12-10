@@ -1,13 +1,14 @@
-import { addDays, money, todayISO } from "./engine.js?v=0.4.25";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.26";
 import {
   availableBudget,
   catalogue,
   nextShoppingDate,
   taskList,
-} from "./household.js?v=0.4.25";
-import { missionChecks, missionSummary, previewMissionPlan } from "./mission.js?v=0.4.25";
-import { weeklyDecisions } from "./planning.js?v=0.4.25";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.25";
+} from "./household.js?v=0.4.26";
+import { missionChecks, missionSummary, previewMissionPlan } from "./mission.js?v=0.4.26";
+import { weeklyDecisions } from "./planning.js?v=0.4.26";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.26";
+import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js?v=0.4.26";
 
 // All three planning steps happen on the Plan this shop page. Recording
 // purchases and seeing the result belong to the separate Review & shop page.
@@ -93,10 +94,6 @@ function progress(summary, selected) {
         })
         .join("")}
     </div>
-    <p class="mission-progress-note">
-      Click a tab to switch sections. A tick means that step is complete;
-      the highlighted tab is the one you are viewing.
-    </p>
   </div>`;
 }
 
@@ -241,13 +238,13 @@ function stockChecks(summary, state) {
         </p>
       </div>
     </div>
-    <div class="mission-check-list">
+    <div class="mission-check-list" data-paged-list="mission-checks" data-page-size="3" data-mobile-size="1">
       ${summary.checks
         .map((item) => {
           const category = state.categories.find(
             (entry) => entry.id === item.categoryId,
           );
-          return /* HTML */ `<article class="panel mission-check-card">
+          return /* HTML */ `<article class="panel mission-check-card" data-page-item>
             <div class="product-art">${categoryImage(category)}</div>
             <div>
               <h3>${escapeHtml(item.name)}</h3>
@@ -271,6 +268,7 @@ function stockChecks(summary, state) {
         })
         .join("")}
     </div>
+    ${workspacePager("mission-checks", "库存核对分页")}
     <div class="mission-plan-next">
       <button
         class="primary"
@@ -440,7 +438,7 @@ function resultTable(summary, controls = false, state = null) {
           ${controls ? '<th scope="col">Next step</th>' : ""}
         </tr>
       </thead>
-      <tbody>
+      <tbody data-paged-list="${controls ? "mission-purchases" : "mission-review"}" data-page-size="6" data-mobile-size="1">
         ${summary.items
           .map((item) => {
             const task = tasks.find((entry) => entry.id === item.taskId);
@@ -452,7 +450,7 @@ function resultTable(summary, controls = false, state = null) {
               (task.productId !== item.productId ||
                 task.count !== item.count ||
                 task.date !== item.date);
-            return /* HTML */ `<tr>
+            return /* HTML */ `<tr data-page-item>
               <th scope="row">
                 <div class="mission-item-name">
                   <span class="product-art"
@@ -496,6 +494,7 @@ function resultTable(summary, controls = false, state = null) {
           .join("")}
       </tbody>
     </table>
+    ${workspacePager(controls ? "mission-purchases" : "mission-review", "购物清单分页")}
   </div>`;
 }
 
@@ -675,9 +674,10 @@ function setupPreview(state) {
   </div>`;
 }
 
-function householdContext(state, summary) {
-  return /* HTML */ `<details class="workspace-context">
+function householdContext(state, summary, overview = "") {
+  return /* HTML */ `<details class="workspace-context" data-workspace-detail>
     <summary>Household details &amp; setup</summary>
+    ${overview}
     ${!state.setupCompleted
       ? `<p class="field-hint">You are using example stock. Try it first, or enter three essentials from your own home.</p><button class="secondary" type="button" data-setup-household>Set up my cupboard</button>`
       : ""}
@@ -843,6 +843,7 @@ export function renderMissionHome(state, assistantSupport = "") {
         height="440"
       />
     </section>
+    ${workspaceTabs("home", [{ id: "assistant", label: "购物助手", content: `
     <section
       id="workspaceAssistant"
       class="workspace-assistant-panel"
@@ -851,7 +852,7 @@ export function renderMissionHome(state, assistantSupport = "") {
       aria-label="Shopping assistant"
     >
       ${assistantSupport}
-    </section>
+    </section>` }, { id: "manual", label: "手动设置与进度", content: `
     <section
       id="workspaceTask"
       class="manual-shopping-panel"
@@ -876,7 +877,7 @@ export function renderMissionHome(state, assistantSupport = "") {
         </button>
       </div>
       ${householdContext(state, summary)}
-    </section>`;
+    </section>` }])}`;
 }
 
 export function renderMissionSetup(state) {
@@ -885,7 +886,7 @@ export function renderMissionSetup(state) {
   const idle = summary.stage === "idle";
   const selected = idle ? "date" : summary.stage === "checking" ? "checks" : "review";
   const panels = {
-    date: `<div class="mission-setup-layout ${idle ? "mission-setup-layout--idle" : ""}"><div class="mission-setup-main">${active ? datePanel(state, summary) : startForm(state, !idle)}</div>${idle ? setupPreview(state) : ""}</div>`,
+    date: `<div class="mission-setup-layout"><div class="mission-setup-main">${active ? datePanel(state, summary) : startForm(state, !idle)}</div></div>`,
     checks: checksPanel(state, summary),
     review: reviewPanel(state, summary),
   };
@@ -908,7 +909,7 @@ export function renderMissionSetup(state) {
           ${value === selected ? "" : "hidden"}
         >${panels[value]}</div>`).join("")}
       </div>
-      ${householdContext(state, summary)}
+      ${householdContext(state, summary, idle ? setupPreview(state) : "")}
     </div>
   </section>`;
 }

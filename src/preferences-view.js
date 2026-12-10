@@ -4,9 +4,10 @@ import { preferenceOptions } from "./preference-options.js";
 import { renderScenarioFields, scenarioType } from "./scenarios.js";
 import { renderPreferenceImpact } from "./preference-impact.js";
 import { escapeHtml, field, modeOptions } from "./ui.js";
+import { workspaceTabs, workspacePager } from "./workspace-view.js";
 
 function preferenceGroup(topic, title, content) {
-  return /* HTML */ `<section class="preference-group" aria-labelledby="preference-group-${topic}">
+  return /* HTML */ `<section class="preference-group" data-page-item aria-labelledby="preference-group-${topic}">
     <div class="preference-group-head">
       <h2 id="preference-group-${topic}">${escapeHtml(title)}</h2>
       <figure class="preference-art" aria-hidden="true">
@@ -21,7 +22,7 @@ function preferenceGroup(topic, title, content) {
 function choiceDropdown(label, name, values, selected) {
   return /* HTML */ `<div class="preference-field">
     <span id="${name}Label">${label}</span>
-    <details class="preference-picker">
+    <details class="preference-picker" data-workspace-detail>
       <summary aria-labelledby="${name}Label ${name}Prompt">
         <span id="${name}Prompt">${selected.length ? escapeHtml(selected.join(", ")) : "Choose from the list"}</span>
         <span class="preference-chevron" aria-hidden="true">⌄</span>
@@ -99,24 +100,27 @@ export function renderPreferences(state) {
       </label>`).join("")}
     </div>
     <p id="weightModeHint" class="field-hint">Editing a slider uses Custom weights. Firm filters, budget and stock coverage still come first. Packaging weight needs the packaging option switched on.</p>`);
-  const routines = preferenceGroup("routines", "Travel & visitors", /* HTML */ `
-    ${renderRoutineShortcut()}
+  const routineForm = /* HTML */ `
     <p id="routineDraft" class="notice" role="status" hidden></p>
     <form id="adjustmentForm" class="formgrid">
       ${renderScenarioFields({ start: todayISO(), end: todayISO(), scenarioType: "custom", multiplier: 1 })}
       <button class="primary" type="submit">Add scenario</button>
     </form>
-    <p class="field-hint">0 pauses use; 1 is normal; 1.5 is 50% more. Overlapping changes multiply.</p>
-    <details class="routine-history" ${(prefs.adjustments || []).length ? "" : "hidden"}>
-      <summary>Saved changes <span class="pill">${(prefs.adjustments || []).length}</span></summary>
-      <div class="scenario-list">
-        ${(prefs.adjustments || []).map((item) => /* HTML */ `<div class="line">
+    <details data-workspace-detail><summary>一句话设置情境</summary>${renderRoutineShortcut()}</details>`;
+  const routineHistory = /* HTML */ `<div class="routine-history" ${(prefs.adjustments || []).length ? "" : "hidden"}>
+      <div class="scenario-list" data-paged-list="routines" data-page-size="5" data-mobile-size="3">
+        ${(prefs.adjustments || []).map((item) => /* HTML */ `<div class="line" data-page-item>
           <div><strong>${escapeHtml(item.label)}</strong><small>${item.start} – ${item.end} · ${scenarioType(item)} · ×${item.multiplier}</small></div>
           <button class="secondary" data-edit-scenario="${escapeHtml(item.id)}">Edit</button>
           <button class="secondary" data-remove-adjustment="${escapeHtml(item.id)}">Remove</button>
         </div>`).join("")}
       </div>
-    </details>`);
+      ${workspacePager("routines", "情境分页")}
+    </div>${(prefs.adjustments || []).length ? "" : '<p class="muted">暂无情境。外出或有访客时再添加即可。</p>'}`;
+  const routines = preferenceGroup("routines", "Travel & visitors", workspaceTabs("routines", [
+    { id: "create", label: "新增情境", content: routineForm },
+    { id: "saved", label: "已有情境", content: routineHistory },
+  ]));
   return /* HTML */ `<section class="panel preferences-panel" id="preferencesWorkspace">
     <div class="preference-tabs" role="tablist" aria-label="Preference settings">
       ${tabs.map(([id, label], index) => /* HTML */ `<button type="button"
@@ -127,11 +131,13 @@ export function renderPreferences(state) {
     <form id="settingsForm" novalidate>
       <section class="preference-tabpanel" id="preference-panel-household"
         role="tabpanel" aria-labelledby="preference-tab-household">
-        <div class="preference-groups">${household}${shopping}</div>
+        <div class="preference-groups" data-paged-list="household-settings" data-page-size="2" data-mobile-size="1">${household}${shopping}</div>
+        ${workspacePager("household-settings", "家庭与购物设置分页")}
       </section>
       <section class="preference-tabpanel" id="preference-panel-products" hidden
         role="tabpanel" aria-labelledby="preference-tab-products">
-        <div class="preference-groups">${products}${weights}</div>
+        <div class="preference-groups" data-paged-list="product-settings" data-page-size="2" data-mobile-size="1">${products}${weights}</div>
+        ${workspacePager("product-settings", "商品偏好设置分页")}
       </section>
       <div class="preference-save" id="preferenceSave">
         <div id="preferenceImpact" class="preference-impact" aria-live="polite">${renderPreferenceImpact(state)}</div>

@@ -198,9 +198,10 @@ test("cupboard setup can be cancelled, merges selected essentials, and replaces 
 
 test("the assistant snapshot groups needs by the shopping visit and the list explains sufficient stock", async (t) => {
   const ui = await householdUI(t);
-  assert.equal(ui.get(".workspace-context").open, false);
-  ui.get(".workspace-context > summary").click();
-  assert.equal(ui.get(".workspace-context").open, true);
+  assert.equal(ui.get(".workspace-context dialog").open, false);
+  ui.get('[data-workspace="home"] [data-workspace-tab="manual"]').click();
+  ui.get(".workspace-context > button").click();
+  assert.equal(ui.get(".workspace-context dialog").open, true);
   const counts = () => [...ui.document.querySelectorAll(".mission-snapshot-counts span")]
     .map((item) => item.textContent.replace(/\s+/g, " ").trim());
   assert.deepEqual(counts(), ["1 need attention", "1 can wait", "1 already enough"]);
@@ -222,7 +223,8 @@ test("the assistant snapshot groups needs by the shopping visit and the list exp
   ui.submit("#missionForm");
   await ui.settled();
   ui.nav("dashboard");
-  ui.get(".workspace-context > summary").click();
+  ui.get('[data-workspace="home"] [data-workspace-tab="manual"]').click();
+  ui.get(".workspace-context > button").click();
   assert.deepEqual(counts(), ["2 need attention", "0 can wait", "1 already enough"]);
   const after = await rawState(ui.factory);
   assert.equal(after.prefs.nextShoppingDate, addDays(todayISO(), 20));

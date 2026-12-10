@@ -1,4 +1,4 @@
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.25";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.26";
 import {
   confirmMissionCheck,
   finishMission,
@@ -6,7 +6,7 @@ import {
   setMissionUnavailable,
   startMission,
   startMissionShopping,
-} from "./mission.js?v=0.4.25";
+} from "./mission.js?v=0.4.26";
 
 // The page prepares a draft. app.persist owns the revision-checked save.
 export function installMission(app) {
@@ -138,6 +138,7 @@ export function installMission(app) {
   function showTask() {
     const task = document.getElementById("workspaceTask");
     if (!task) return;
+    app.reveal?.(task);
     task.focus({ preventScroll: true });
     task.scrollIntoView?.({ block: "start", behavior: "auto" });
   }

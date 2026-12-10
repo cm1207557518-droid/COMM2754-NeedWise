@@ -1,5 +1,6 @@
 import { money, predict, productCheck } from "./engine.js";
 import { catalogue } from "./household.js";
+import { workspaceTabs, workspacePager } from "./workspace-view.js";
 import { compareProduct } from "./recommendation.js";
 import { isValidGTIN } from "./product-provider.js";
 import { unitPrice } from "./format.js";
@@ -275,7 +276,7 @@ export function renderLookup(state) {
   const products = catalogue(state).filter((product) =>
     state.categories.some((category) => category.id === product.category),
   );
-  return /* HTML */ `<div class="capture-launch-grid">
+  const tools = /* HTML */ `<div class="capture-launch-grid">
       <section class="capture-launch-card">
         <span class="capture-launch-icon" aria-hidden="true">
           <svg viewBox="0 0 48 48"><path d="M5 16V6h10M33 6h10v10M43 32v10H33M15 42H5V32M14 15v18M20 15v18M25 15v18M31 15v18M35 15v18" /></svg>
@@ -292,16 +293,16 @@ export function renderLookup(state) {
         <p>Add purchases from a photo or pasted text, then review them together.</p>
         <button class="primary" type="button" data-open-capture="receipt">Open receipt reader</button>
       </section>
-    </div>
-    <section class="catalogue-section">
+    </div>`;
+  const productList = /* HTML */ `<section class="catalogue-section">
       <div class="section-heading">
         <h2>Your product catalogue</h2>
         <span>${products.length} products</span>
       </div>
-      <div class="catalogue-grid">
+      <div class="catalogue-grid" data-paged-list="catalogue" data-page-size="4" data-mobile-size="2">
         ${products.map((product) => {
           const category = state.categories.find((item) => item.id === product.category);
-          return /* HTML */ `<article class="catalogue-card">
+          return /* HTML */ `<article class="catalogue-card" data-page-item>
             <div class="product-art">${categoryImage(category)}</div>
             <div class="catalogue-copy">
               <span class="small-label">${escapeHtml(product.barcode)}</span>
@@ -315,5 +316,10 @@ export function renderLookup(state) {
           </article>`;
         }).join("")}
       </div>
+      ${workspacePager("catalogue", "商品目录分页")}
     </section>`;
+  return workspaceTabs("lookup", [
+    { id: "tools", label: "扫码与小票", content: tools },
+    { id: "catalogue", label: `商品目录 · ${products.length}`, content: productList },
+  ]);
 }

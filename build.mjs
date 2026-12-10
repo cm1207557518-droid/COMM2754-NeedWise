@@ -31,7 +31,7 @@ const html = readFileSync(indexFile, "utf8");
 writeFileSync(
   indexFile,
   html.replace(
-    /(\.\/styles\.css|\.\/assets\/app\.js)(?:\?v=[^"']*)?/g,
+    /(\.\/styles\.css|\.\/workspace\.css|\.\/assets\/app\.js)(?:\?v=[^"']*)?/g,
     `$1?v=${packageInfo.version}`,
   ),
 );

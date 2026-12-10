@@ -8,6 +8,7 @@ import {
   taskList,
 } from "./household.js";
 import { unitPrice } from "./format.js";
+import { workspaceTabs, workspacePager } from "./workspace-view.js";
 import {
   escapeHtml,
   formatNumber,
@@ -81,52 +82,40 @@ export function renderShopping(state) {
   const plan = currentPlan(state);
   const summary = totals(plan);
   const tasks = taskList(state);
-  const recording =
-    state.mission?.stage === "shopping" || state.mission?.stage === "completed";
-  return /* HTML */ `${renderMissionShopping(state)}
-    ${recording
-      ? '<details class="panel mission-other-suggestions"><summary>Other suggestions and detailed comparisons</summary>'
-      : ""}
-    <div class="actions capture-actions">
-      <button class="secondary" data-open-capture="barcode">
-        Scan a product
-      </button>
-      <button class="secondary" data-open-capture="receipt">
-        Record a receipt
-      </button>
-    </div>
-    <div class="toolbar shopping-toolbar">
+  const suggestions = /* HTML */ `<div class="toolbar shopping-toolbar">
       <label class="inline-field"
-        >Plan priority<select id="planMode" aria-label="Plan priority">
+        >排序<select id="planMode" aria-label="Plan priority">
           ${modeOptions(state.prefs.mode)}
         </select></label
       >
       <div class="actions">
-        <button class="primary" data-go="assistant">
-          Ask your shopping assistant
-        </button>
-        <button class="secondary" data-go="calendar">View refill dates</button
-        ><button class="secondary" id="calendarExport">
-          Export calendar (.ics)
-        </button>
+        <button class="secondary" data-open-capture="barcode" aria-label="扫描商品">扫码</button>
+        <button class="secondary" data-open-capture="receipt" aria-label="记录小票">小票</button>
+        <details class="shopping-tools" data-workspace-detail><summary>更多</summary>
+          <div class="actions">
+            <button class="secondary" data-go="calendar">View refill dates</button>
+            <button class="secondary" id="calendarExport">导出日历</button>
+          </div>
+          <p class="field-hint">先核对库存，仅记录已买商品；不会自动下单。</p>
+        </details>
       </div>
     </div>
     <div class="cards shopping-summary">
       ${metricCard(
-        "Basket total",
+        "总计",
         money(summary.cost),
-        "Planned purchases, including your edits",
+        "",
       )}${metricCard(
-        "Demand coverage",
+        "需求覆盖",
         `${Math.round(summary.coverage * 100)}%`,
-        "Unmet needs remain visible below",
+        "",
       )}${metricCard(
-        "Budget after this plan",
+        "预算余量",
         money(availableBudget(state) - summary.cost),
-        "No order is placed by this website",
+        "",
       )}
     </div>
-    <div class="plan-grid shopping-plan-grid">
+    <div class="plan-grid shopping-plan-grid" data-paged-list="suggestions" data-page-size="2" data-mobile-size="1">
       ${plan
         .map((item) => {
           const category = item.forecast.category;
@@ -140,9 +129,10 @@ export function renderShopping(state) {
             state.prefs,
           );
           const choice = item.choice;
-          return /* HTML */ `<article class="plan-card">
+          return /* HTML */ `<article class="plan-card" data-page-item>
             <div class="plan-card-top">
               <div class="product-art">${categoryImage(category)}</div>
+              <h2>${escapeHtml(category.name)}</h2>
               <span
                 class="pill ${item.forecast.need > 0 && !choice.count
                   ? "warn"
@@ -156,21 +146,18 @@ export function renderShopping(state) {
                       : "Unmet need"}</span
               >
             </div>
-            <h2>${escapeHtml(category.name)}</h2>
-            <p class="muted">
-              Estimated stock ${formatNumber(item.forecast.estimatedStock)}
-              ${escapeHtml(category.unit)} · Forecast gap
-              ${formatNumber(item.forecast.need)} ${escapeHtml(category.unit)}
-            </p>
             ${choice.product
               ? `<div class="plan-product-name">${choice.count} × ${escapeHtml(choice.product.name)}</div><div class="split price-row"><strong class="plan-price">${money(choice.cost)}</strong><span>${formatNumber(choice.coverage * 100)}% covered</span></div><p class="unit-price">${escapeHtml(unitPrice(choice.product, category.unit))} · Extra ${formatNumber(choice.extra)} ${escapeHtml(category.unit)}</p>`
               : '<div class="empty-plan"><p>No purchase selected.</p></div>'}
-            <p>${escapeHtml(choice.reason)}</p>
             ${task
               ? `<p class="task-date">${task.date} · ${task.manual ? "Your edited plan" : "Suggested date"}${task.issue ? `<span class="warning-text">${escapeHtml(task.issue)}</span>` : ""}</p>${taskActions(task)}`
               : '<button class="secondary" data-go="inventory">Review stock</button>'}
-            <details class="reason-details">
-              <summary>Compare candidates & scoring</summary>
+            <details class="reason-details" data-workspace-detail>
+              <summary>推荐理由与商品比较</summary>
+              <p>${escapeHtml(choice.reason)}</p>
+              <p class="muted">Estimated stock ${formatNumber(item.forecast.estimatedStock)}
+                ${escapeHtml(category.unit)} · Forecast gap
+                ${formatNumber(item.forecast.need)} ${escapeHtml(category.unit)}</p>
               <p class="field-hint">
                 Metric contributions use your normalised weights. Coverage,
                 urgency and the selected mode determine the final basket. Checked local prices replace demo candidates for the same essential.
@@ -200,13 +187,13 @@ export function renderShopping(state) {
         })
         .join("")}
     </div>
+    ${workspacePager("suggestions", "商品建议分页")}
     ${!plan.length
       ? '<div class="panel empty-state"><h2>Start with your cupboard.</h2><p>Add an essential and a matching product to create a shopping plan.</p><button class="primary" data-go="inventory">Open inventory</button></div>'
       : ""}
-    <p class="notice">
-      Confirm purchased records a purchase you already made. It increases
-      recorded stock, deducts the cost once, and replans the remaining needs.
-      Check actual stock before buying.
-    </p>
-    ${recording ? "</details>" : ""} ${taskDialog()}`;
+    `;
+  return workspaceTabs("shopping", [
+    { id: "list", label: "本次清单", content: renderMissionShopping(state) },
+    { id: "suggestions", label: "其他建议", content: `<div class="mission-other-suggestions">${suggestions}</div>` },
+  ]) + taskDialog();
 }

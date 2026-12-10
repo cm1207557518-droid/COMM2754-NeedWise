@@ -177,7 +177,7 @@ test("saving and removing routines do not overwrite unsubmitted preferences or r
   assert.equal(ui.get('#priceWeightValue').textContent, "80");
   assert.equal(ui.get('#settingsForm [name="fragranceFree"]').checked, !before.prefs.fragranceFree);
   ui.fill("label", "Next visit", "#adjustmentForm");
-  ui.get(".routine-history").open = true;
+  ui.get('[data-workspace="routines"] [data-workspace-tab="saved"]').click();
   ui.get("[data-remove-adjustment]").focus();
   ui.get("[data-remove-adjustment]").click();
   await ui.settled();

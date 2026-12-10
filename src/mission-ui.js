@@ -138,6 +138,7 @@ export function installMission(app) {
   function showTask() {
     const task = document.getElementById("workspaceTask");
     if (!task) return;
+    app.reveal?.(task);
     task.focus({ preventScroll: true });
     task.scrollIntoView?.({ block: "start", behavior: "auto" });
   }

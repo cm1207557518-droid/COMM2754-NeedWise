@@ -1,5 +1,6 @@
 import { predict, todayISO, money } from "./engine.js";
 import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js";
+import { workspaceTabs, workspacePager } from "./workspace-view.js";
 import {
   escapeHtml,
   formatNumber,
@@ -7,7 +8,7 @@ import {
   field,
 } from "./ui.js";
 export function renderInventory(state) {
-  return /* HTML */ `<div class="toolbar inventory-toolbar">
+  const toolbar = /* HTML */ `<div class="toolbar inventory-toolbar">
       <span class="inventory-count">
         <strong>${state.categories.length}</strong> essentials
       </span>
@@ -22,8 +23,8 @@ export function renderInventory(state) {
           Set up my cupboard</button
         ><button class="primary" data-add-item>Add an essential</button>
       </div>
-    </div>
-    <section class="panel inventory-panel" aria-label="Household stock overview">
+    </div>`;
+  const stock = /* HTML */ `<section class="panel inventory-panel" aria-label="Household stock overview">
       <div class="tablewrap">
         <table id="stockTable" class="inventory-table">
           <thead>
@@ -106,9 +107,8 @@ export function renderInventory(state) {
       ${!state.categories.length
         ? '<div class="empty-state"><h2>Your cupboard is ready.</h2><p>Add your first essential to start a plan.</p></div>'
         : ""}
-    </section>
-    <details class="inventory-history" ${state.ledger.length ? "" : "hidden"}>
-      <summary>Stock history · ${state.ledger.length}</summary>
+    </section>`;
+  const history = /* HTML */ `<section class="panel inventory-history" ${state.ledger.length ? "" : "hidden"}>
       <div class="tablewrap">
         <table>
           <thead>
@@ -119,22 +119,22 @@ export function renderInventory(state) {
               <th>Note</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody data-paged-list="stock-history" data-page-size="7" data-mobile-size="3">
             ${state.ledger
-              .slice(0, 100)
               .map(
                 (entry) =>
-                  `<tr><td>${entry.date}</td><td>${escapeHtml(state.categories.find((c) => c.id === entry.categoryId)?.name || entry.categoryId)}<small>${entry.kind}</small></td><td>${formatNumber(entry.before)} → ${formatNumber(entry.after)}</td><td>${escapeHtml(entry.note || "")}${entry.cost !== undefined ? " " + money(entry.cost) : ""}</td></tr>`,
+                  `<tr data-page-item><td data-label="Date">${entry.date}</td><td data-label="Essential">${escapeHtml(state.categories.find((c) => c.id === entry.categoryId)?.name || entry.categoryId)}<small>${entry.kind}</small></td><td data-label="Amount">${formatNumber(entry.before)} → ${formatNumber(entry.after)}</td><td data-label="Note">${escapeHtml(entry.note || "")}${entry.cost !== undefined ? " " + money(entry.cost) : ""}</td></tr>`,
               )
               .join("")}
           </tbody>
         </table>
       </div>
+      ${workspacePager("stock-history", "库存历史分页")}
       ${!state.ledger.length
         ? '<p class="muted">Purchases, usage, discarded stock and corrections will appear here.</p>'
         : ""}
-    </details>
-    <dialog id="inventoryDialog" aria-labelledby="dialogTitle">
+    </section>${state.ledger.length ? "" : '<p class="muted">尚无库存变动记录。</p>'}`;
+  const dialogs = /* HTML */ `<dialog id="inventoryDialog" aria-labelledby="dialogTitle">
       <form id="inventoryForm">
         <div class="dialog-header">
           <h2 id="dialogTitle">Update item</h2>
@@ -267,4 +267,8 @@ export function renderInventory(state) {
       </form>
     </dialog>
     ${renderQuickStockDialog(state)}${renderSetupDialog(state)}`;
+  return `${toolbar}${workspaceTabs("inventory", [
+    { id: "stock", label: "当前库存", content: stock },
+    { id: "history", label: `变动记录 · ${state.ledger.length}`, content: history },
+  ])}${dialogs}`;
 }

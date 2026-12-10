@@ -1,6 +1,6 @@
-import { addDays, money, normalisedWeights, predict, productCheck, todayISO } from "./engine.js?v=0.4.25";
-import { availableBudget, catalogue, nextShoppingDate, recommendationCatalogue } from "./household.js?v=0.4.25";
-import { escapeHtml, formatNumber, modeLabels } from "./ui.js?v=0.4.25";
+import { addDays, money, normalisedWeights, predict, productCheck, todayISO } from "./engine.js?v=0.4.26";
+import { availableBudget, catalogue, nextShoppingDate, recommendationCatalogue } from "./household.js?v=0.4.26";
+import { escapeHtml, formatNumber, modeLabels } from "./ui.js?v=0.4.26";
 
 export function renderPreferenceImpact(state) {
   const prefs = state.prefs;
@@ -16,7 +16,7 @@ export function renderPreferenceImpact(state) {
     <span>${money(availableBudget(state))} available</span>
     <span>${checks.length - excluded} eligible / ${products.length} products</span>
   </div>
-  <details class="impact-details">
+  <details class="impact-details" data-workspace-detail>
     <summary>See what these settings change</summary>
     <p class="field-hint">Preview only. Save to recalculate suggestions; your confirmed list still needs review.</p>
     <dl class="product-facts">

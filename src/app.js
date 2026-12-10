@@ -2,6 +2,7 @@ import { installExperience } from "./experience.js";
 import { installAssistant } from "./assistant-ui.js";
 import { installMission } from "./mission-ui.js";
 import { installInventory } from "./inventory-ui.js";
+import { installWorkspace } from "./workspace-ui.js";
 import { installPreferences } from "./preferences-ui.js";
 import { installProductLookup } from "./lookup-ui.js";
 import { installScenarios, syncScenarioType } from "./scenarios-ui.js";
@@ -43,6 +44,7 @@ let inventory = null;
 let preferences = null;
 let productLookup = null;
 let calendarDetails = null;
+let workspace = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
 let captureSession = 0;
@@ -135,12 +137,12 @@ function restoreWorkspaceDrafts(drafts) {
 }
 function updatePreferenceSummary(picker) {
   const selected = [...picker.querySelectorAll("input:checked")].map((input) => input.value);
-  picker.querySelector("summary span[id$='Prompt']").textContent =
+  picker.querySelector("span[id$='Prompt']").textContent =
     selected.join(", ") || "Choose from the list";
 }
 function hasOpenEditor() {
   return (
-    Boolean(document.querySelector("dialog[open]:not(#calendarDateDialog)")) ||
+    Boolean(document.querySelector("dialog[open]:not(#calendarDateDialog):not(.workspace-detail-dialog)")) ||
     formDirty ||
     workspaceDrafts().length > 0 ||
     Boolean(experience?.hasDraft()) ||
@@ -290,6 +292,7 @@ function render(animatePage = false) {
   showStatus();
   inventory?.render();
   calendarDetails?.render();
+  workspace?.render();
   const reduceMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -547,6 +550,11 @@ function listInput(data, name) {
     ),
   ];
 }
+workspace = installWorkspace({
+  getPage: () => page,
+  canNavigate: () => !savePending,
+  onLayout: () => inventory?.render(false),
+});
 experience = installExperience({
   getState: () => state,
   canSave: () => storageReady && !savePending && !conflictPending,
@@ -591,6 +599,7 @@ assistant = installAssistant({
 // A mission uses the same committed save path as stock and receipt edits.
 mission = installMission({
   getState: () => state,
+  reveal: (element) => workspace?.reveal(element),
   canSave: () => storageReady && !savePending && !conflictPending,
   persist,
   go,
@@ -605,7 +614,12 @@ mission = installMission({
   },
 });
 inventory = installInventory({ canNavigate: () => !savePending });
-preferences = installPreferences({ canNavigate: () => !savePending, getState: () => state });
+preferences = installPreferences({
+  canNavigate: () => !savePending, getState: () => state,
+  reveal: (element) => workspace?.reveal(element),
+  refreshDetails: () => workspace?.details(),
+  onLayout: () => workspace?.paginate(),
+});
 calendarDetails = installCalendarDetails({
   getPage: () => page, getOptions: () => calendarOptions,
   canInteract: () => !savePending, render,
@@ -1148,7 +1162,7 @@ document.addEventListener("change", (event) => {
   if (event.target.classList.contains("candidate-sort")) {
     const sort = event.target.value;
     const list = event.target
-      .closest("details")
+      .closest(".reason-details")
       ?.querySelector(".candidate-list");
     if (list)
       Array.from(list.querySelectorAll(".candidate-row"))

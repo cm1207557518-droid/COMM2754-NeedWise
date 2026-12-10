@@ -56,7 +56,8 @@ test("editing weights selects custom mode while an explicit priority choice rema
   assert.equal(ui.get('#settingsForm [name="mode"]').value, "balanced");
   ui.submit("#settingsForm"); await ui.settled();
   assert.equal((await rawState(factory)).prefs.mode, "balanced");
-  assert.equal(ui.document.querySelectorAll('[role="tab"]').length, 3);
+  assert.equal(ui.document.querySelectorAll('[data-preference-tab][role="tab"]').length, 3);
+  assert.equal(ui.document.querySelectorAll('[data-workspace="routines"] [role="tab"]').length, 2);
   ui.get('[data-preference-tab="household"]').click();
   ui.fill("mode", "minimal-waste", "#settingsForm");
   ui.submit("#settingsForm"); await ui.settled();

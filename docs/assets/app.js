@@ -1,15 +1,16 @@
-import { installExperience } from "./experience.js?v=0.4.25";
-import { installAssistant } from "./assistant-ui.js?v=0.4.25";
-import { installMission } from "./mission-ui.js?v=0.4.25";
-import { installInventory } from "./inventory-ui.js?v=0.4.25";
-import { installPreferences } from "./preferences-ui.js?v=0.4.25";
-import { installProductLookup } from "./lookup-ui.js?v=0.4.25";
-import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.25";
-import { readScenario } from "./scenarios.js?v=0.4.25";
-import { renderScenarioDialog } from "./calendar-view.js?v=0.4.25";
-import { installCalendarDetails } from "./calendar-ui.js?v=0.4.25";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.25";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.25";
+import { installExperience } from "./experience.js?v=0.4.26";
+import { installAssistant } from "./assistant-ui.js?v=0.4.26";
+import { installMission } from "./mission-ui.js?v=0.4.26";
+import { installInventory } from "./inventory-ui.js?v=0.4.26";
+import { installWorkspace } from "./workspace-ui.js?v=0.4.26";
+import { installPreferences } from "./preferences-ui.js?v=0.4.26";
+import { installProductLookup } from "./lookup-ui.js?v=0.4.26";
+import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.26";
+import { readScenario } from "./scenarios.js?v=0.4.26";
+import { renderScenarioDialog } from "./calendar-view.js?v=0.4.26";
+import { installCalendarDetails } from "./calendar-ui.js?v=0.4.26";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.26";
+import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.26";
 import {
   catalogue,
   currentPlan,
@@ -18,13 +19,13 @@ import {
   recordStock,
   taskPurchase,
   completeTask,
-} from "./household.js?v=0.4.25";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.25";
-import { sameBarcode } from "./lookup-view.js?v=0.4.25";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.25";
-import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.25";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.25";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.25";
+} from "./household.js?v=0.4.26";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.26";
+import { sameBarcode } from "./lookup-view.js?v=0.4.26";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.26";
+import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.26";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.26";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.26";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -43,6 +44,7 @@ let inventory = null;
 let preferences = null;
 let productLookup = null;
 let calendarDetails = null;
+let workspace = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
 let captureSession = 0;
@@ -135,12 +137,12 @@ function restoreWorkspaceDrafts(drafts) {
 }
 function updatePreferenceSummary(picker) {
   const selected = [...picker.querySelectorAll("input:checked")].map((input) => input.value);
-  picker.querySelector("summary span[id$='Prompt']").textContent =
+  picker.querySelector("span[id$='Prompt']").textContent =
     selected.join(", ") || "Choose from the list";
 }
 function hasOpenEditor() {
   return (
-    Boolean(document.querySelector("dialog[open]:not(#calendarDateDialog)")) ||
+    Boolean(document.querySelector("dialog[open]:not(#calendarDateDialog):not(.workspace-detail-dialog)")) ||
     formDirty ||
     workspaceDrafts().length > 0 ||
     Boolean(experience?.hasDraft()) ||
@@ -290,6 +292,7 @@ function render(animatePage = false) {
   showStatus();
   inventory?.render();
   calendarDetails?.render();
+  workspace?.render();
   const reduceMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -547,6 +550,11 @@ function listInput(data, name) {
     ),
   ];
 }
+workspace = installWorkspace({
+  getPage: () => page,
+  canNavigate: () => !savePending,
+  onLayout: () => inventory?.render(false),
+});
 experience = installExperience({
   getState: () => state,
   canSave: () => storageReady && !savePending && !conflictPending,
@@ -591,6 +599,7 @@ assistant = installAssistant({
 // A mission uses the same committed save path as stock and receipt edits.
 mission = installMission({
   getState: () => state,
+  reveal: (element) => workspace?.reveal(element),
   canSave: () => storageReady && !savePending && !conflictPending,
   persist,
   go,
@@ -605,7 +614,12 @@ mission = installMission({
   },
 });
 inventory = installInventory({ canNavigate: () => !savePending });
-preferences = installPreferences({ canNavigate: () => !savePending, getState: () => state });
+preferences = installPreferences({
+  canNavigate: () => !savePending, getState: () => state,
+  reveal: (element) => workspace?.reveal(element),
+  refreshDetails: () => workspace?.details(),
+  onLayout: () => workspace?.paginate(),
+});
 calendarDetails = installCalendarDetails({
   getPage: () => page, getOptions: () => calendarOptions,
   canInteract: () => !savePending, render,
@@ -1148,7 +1162,7 @@ document.addEventListener("change", (event) => {
   if (event.target.classList.contains("candidate-sort")) {
     const sort = event.target.value;
     const list = event.target
-      .closest("details")
+      .closest(".reason-details")
       ?.querySelector(".candidate-list");
     if (list)
       Array.from(list.querySelectorAll(".candidate-row"))

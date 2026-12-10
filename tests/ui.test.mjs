@@ -221,6 +221,8 @@ test('populated calendar exports work, while empty plans show feedback without a
   const ui = await mount(t, new IDBFactory(), '#settings');
   assert.equal(ui.document.querySelector('#exportData'), null);
   ui.nav('shopping');
+  ui.get('[data-workspace="shopping"] [data-workspace-tab="suggestions"]').click();
+  ui.get('.shopping-tools > button').click();
   ui.get('#calendarExport').click();
   assert.equal(ui.downloads.length, 1);
   assert.equal(ui.downloads[0].name, 'needwise-shopping-plan.ics');
@@ -232,6 +234,8 @@ test('populated calendar exports work, while empty plans show feedback without a
   await ui.settled();
   ui.nav('shopping');
   assert.equal(ui.document.querySelectorAll('[data-complete-task]').length, 0);
+  ui.get('[data-workspace="shopping"] [data-workspace-tab="suggestions"]').click();
+  ui.get('.shopping-tools > button').click();
   ui.get('#calendarExport').click();
   assert.equal(ui.downloads.length, 1);
   assert.match(ui.status(), /no planned purchases to export/);

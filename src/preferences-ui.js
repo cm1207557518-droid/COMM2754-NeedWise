@@ -17,6 +17,7 @@ export function installPreferences(app) {
     }
     document.getElementById("settingsForm").hidden = active === "routines";
     updateImpact();
+    app.onLayout?.();
   }
 
   function updateImpact() {
@@ -49,6 +50,7 @@ export function installPreferences(app) {
     const opened = container.querySelector("details")?.open;
     container.innerHTML = renderPreferenceImpact(state);
     if (opened) container.querySelector("details").open = true;
+    app.refreshDetails?.();
   }
 
   function settingsChanged(event) {
@@ -70,6 +72,7 @@ export function installPreferences(app) {
     if (!panel) return;
     active = panel.id.replace("preference-panel-", "");
     render();
+    app.reveal?.(element);
   }
 
   function validate(form) {

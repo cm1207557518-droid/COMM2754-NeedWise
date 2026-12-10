@@ -5,16 +5,16 @@ import {
   predict,
   projectedStock,
   todayISO,
-} from "./engine.js?v=0.4.25";
-import { catalogue, taskList } from "./household.js?v=0.4.25";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.25";
-import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.25";
+} from "./engine.js?v=0.4.26";
+import { catalogue, taskList } from "./household.js?v=0.4.26";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.26";
+import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.26";
 import {
   renderScenarioFields,
   scenarioMultiplier,
   scenariosOn,
   scenarioType,
-} from "./scenarios.js?v=0.4.25";
+} from "./scenarios.js?v=0.4.26";
 
 const scenarioLabels = { visitors: "Visitors", away: "Away", custom: "Custom" };
 
@@ -117,7 +117,7 @@ export function renderConsumptionCalendar(state, options) {
           products,
         )
       : null;
-  return /* HTML */ `<section class="panel calendar-panel">
+  return /* HTML */ `<section class="panel calendar-panel" data-calendar-layout="${options.view}">
       <div class="toolbar calendar-toolbar">
         <div class="actions calendar-period">
           <button
@@ -145,9 +145,6 @@ export function renderConsumptionCalendar(state, options) {
             <span aria-hidden="true">→</span>
           </button>
           <button class="text-button" data-calendar-today>Today</button>
-          ${overdueTasks.length ? /* HTML */ `<button class="text-button calendar-overdue-link" type="button"
-            data-calendar-date="${overdueTasks[0].date}" data-calendar-tab-open="purchases"
-            aria-haspopup="dialog" aria-controls="calendarDateDialog">${overdueTasks.length} overdue</button>` : ""}
         </div>
         <div class="segmented" aria-label="Calendar view">
           ${["day", "week", "month"]
@@ -188,11 +185,14 @@ export function renderConsumptionCalendar(state, options) {
         ><button class="secondary" data-add-scenario>
           Add scenario
         </button><button class="text-button" type="button" id="calendarExport">Export calendar (.ics)</button>
+        <details class="calendar-legend" data-workspace-detail><summary>图例 · 余量为估计</summary>
+          <p>蓝色标记表示访客，绿色表示外出，灰色表示自定义情境。黄色采购标记表示待购买，红色表示逾期。点击日期查看完整情境、库存估计和采购内容。</p>
+          <p class="field-hint">未来余量是估计值，不是实际库存；情境数量和采购数量分别显示。</p>
+        </details>
+        ${overdueTasks.length ? /* HTML */ `<button class="text-button calendar-overdue-link" type="button"
+          data-calendar-date="${overdueTasks[0].date}" data-calendar-tab-open="purchases"
+          aria-haspopup="dialog" aria-controls="calendarDateDialog">${overdueTasks.length} overdue</button>` : ""}
       </div>
-      <p class="field-hint">
-        Highlighted dates have pending purchases. Labels show scenarios and stock status.
-        Future amounts are estimates in ${escapeHtml(category?.unit || "stock units")}.
-      </p>
       <div class="consumption-grid ${options.view === "day" ? "day-view" : ""}">
         ${options.view === "day"
           ? ""
@@ -233,6 +233,7 @@ export function renderConsumptionCalendar(state, options) {
           if (amount === 0) statuses.push(["empty", "Empty"]);
           else if (low) statuses.push(["low", "Low stock"]);
           const description = [date];
+          if (date === today) description.push("Today");
           if (amount !== null) description.push(`estimated ${formatNumber(amount)} ${category.unit}`);
           description.push(...statuses.map(([, label]) => label));
           if (dayTasks.length) {
@@ -278,6 +279,9 @@ export function renderConsumptionCalendar(state, options) {
               ${statuses.map(([status, label]) => `<span class="calendar-status-tag calendar-status-${status}">${label}</span>`).join("")}
               ${dayTasks.length ? `<span class="calendar-purchase-tag">${purchaseLabel}</span>` : ""}
               ${needsReview ? '<span class="calendar-status-tag calendar-status-low">Needs review</span>' : ""}
+            </span><span class="calendar-mobile-tags" aria-hidden="true">
+              ${dayScenarios.length ? `<span class="scenario-${dayScenarios.length === 1 ? scenarioType(dayScenarios[0]) : "custom"}"><span class="scenario-swatch"></span>${dayScenarios.length > 1 ? dayScenarios.length : ""}</span>` : ""}
+              ${dayTasks.length ? `<span class="calendar-mobile-purchase">${dayTasks.length}</span>` : ""}
             </span><span class="calendar-count"
               >${date === today
                   ? "Today"

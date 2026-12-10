@@ -1,6 +1,6 @@
-import { isISODate } from "./engine.js?v=0.4.25";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.25";
-import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.25";
+import { isISODate } from "./engine.js?v=0.4.26";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.26";
+import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.26";
 
 export function installPreferences(app) {
   let active = "household";
@@ -17,6 +17,7 @@ export function installPreferences(app) {
     }
     document.getElementById("settingsForm").hidden = active === "routines";
     updateImpact();
+    app.onLayout?.();
   }
 
   function updateImpact() {
@@ -49,6 +50,7 @@ export function installPreferences(app) {
     const opened = container.querySelector("details")?.open;
     container.innerHTML = renderPreferenceImpact(state);
     if (opened) container.querySelector("details").open = true;
+    app.refreshDetails?.();
   }
 
   function settingsChanged(event) {
@@ -70,6 +72,7 @@ export function installPreferences(app) {
     if (!panel) return;
     active = panel.id.replace("preference-panel-", "");
     render();
+    app.reveal?.(element);
   }
 
   function validate(form) {

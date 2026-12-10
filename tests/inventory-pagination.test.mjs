@@ -56,7 +56,7 @@ test("editing stock on a later page retains that page after saving", async (t) =
   assert.match(row.textContent, /9/);
   assert.equal((await rawState(factory)).categories.at(-1).stock, 9);
   assert.equal(ui.get(".inventory-history").hidden, false);
-  assert.equal(ui.get(".inventory-history").open, false);
+  assert.equal(ui.get(".inventory-history").closest('[data-workspace-panel="history"]').hidden, true);
 });
 
 test("deleting the last page clamps to an existing stock page", async (t) => {

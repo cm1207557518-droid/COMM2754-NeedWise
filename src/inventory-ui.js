@@ -18,10 +18,10 @@ export function installInventory(app) {
       width <= 650 ? 80 : 58,
     );
     const history = document.querySelector(".inventory-history");
-    const historyHeight = history && !history.hidden ? 48 : 0;
+    const historyHeight = history && !history.closest("[hidden]") ? 48 : 0;
     const available = window.innerHeight - panel.getBoundingClientRect().top
       - headerHeight - footerHeight - historyHeight - 32;
-    return Math.max(2, Math.min(maximum, Math.floor(available / rowHeight)));
+    return Math.max(1, Math.min(maximum, Math.floor(available / rowHeight)));
   }
 
   function render(trackChanges = true, focus = false) {
