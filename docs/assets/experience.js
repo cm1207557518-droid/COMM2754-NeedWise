@@ -1,32 +1,32 @@
-import { renderQuickStockSummary } from "./quick-entry-view.js?v=0.4.34";
-import { renderTemplate } from "./dom.js?v=0.4.34";
-import { addDays, todayISO } from "./engine.js?v=0.4.34";
+import { renderQuickStockSummary } from "./quick-entry-view.js?v=0.4.35";
+import { renderTemplate } from "./dom.js?v=0.4.35";
+import { addDays, todayISO } from "./engine.js?v=0.4.35";
 import {
   catalogue,
   deferMissionSelection,
   recordStock,
   saveMissionSelection,
   taskList,
-} from "./household.js?v=0.4.34";
+} from "./household.js?v=0.4.35";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
-} from "./quick-entry.js?v=0.4.34";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.34";
-import { renderTaskProducts } from "./task-products-view.js?v=0.4.34";
-import { modeLabels } from "./ui.js?v=0.4.34";
+} from "./quick-entry.js?v=0.4.35";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.35";
+import { renderTaskProducts } from "./task-products-view.js?v=0.4.35";
+import { modeLabels } from "./ui.js?v=0.4.35";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.34";
+} from "./decision-view.js?v=0.4.35";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.34";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.34";
+} from "./capture.js?v=0.4.35";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.35";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {
@@ -102,6 +102,16 @@ export function installExperience(app) {
     };
   }
 
+  function previewEdit(state, edit) {
+    const mission = state.mission;
+    const missionItem = taskAction === "edit" && mission?.stage === "shopping"
+      ? mission.plan.find((item) => item.taskId === edit.id)
+      : null;
+    const source = missionItem && !mission.unavailableCategoryIds.includes(missionItem.categoryId)
+      ? "mission" : "task";
+    return previewTaskChange(state, edit, todayISO(), source);
+  }
+
   function updateTaskPreview() {
     const form = get("taskForm");
     if (!form || !get("taskDialog")?.open) return;
@@ -112,7 +122,7 @@ export function installExperience(app) {
       const unit = state.categories.find(
         (item) => item.id === task?.categoryId,
       )?.unit;
-      const preview = previewTaskChange(state, edit);
+      const preview = previewEdit(state, edit);
       get("taskPreview").innerHTML = renderTaskComparison(preview, unit);
       if (get("taskProducts") && taskAction === "edit") {
         get("taskProducts").innerHTML = renderTaskProducts(
@@ -450,7 +460,7 @@ export function installExperience(app) {
     if (id === "taskForm") {
       const edit = taskEdit();
       await savePlan(
-        previewTaskChange(app.getState(), edit),
+        previewEdit(app.getState(), edit),
         taskAction === "edit" ? edit : null,
       );
       return;

@@ -66,6 +66,7 @@ export function installMission(app) {
       "missionConfirm", "missionAction", "missionEdit", "missionCheckStock",
       "missionAvailable", "missionUnavailable", "missionChecks", "missionTab",
       "edit", "go", "openCapture", "completeTask",
+      "editTask", "rejectTask", "postponeTask", "restoreTask",
     ].find((key) => key in focused.dataset);
     return {
       id: focused.id,

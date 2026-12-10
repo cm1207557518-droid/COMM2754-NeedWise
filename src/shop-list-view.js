@@ -10,6 +10,7 @@ import { previewMissionPlan } from "./mission.js";
 
 import { workspacePager } from "./workspace-view.js";
 import { categoryImage, formatNumber } from "./ui.js";
+import { taskPlanActions } from "./task-actions-view.js";
 
 function previewItems(summary, state = null) {
   if (!summary.items.length) {
@@ -74,6 +75,9 @@ function previewItems(summary, state = null) {
                           root,
                           '[data-view="secondary"]',
                           task ? {} : { disabled: "", "data-unavailable": "" },
+                        );
+                        replaceContent(root, '[data-view="task-plan-actions"]',
+                          task ? taskPlanActions(task, { edit: false }) : "",
                         );
                       },
                     )
@@ -200,6 +204,7 @@ function outcomeActions(item, task, selectionIssue = "") {
         .setAttribute("data-mission-available", item.categoryId);
     });
   }
+  if (task?.status === "cancelled") return taskPlanActions(task);
   const canRecord =
     item.status === "pending" && Boolean(item.taskId) && !selectionIssue;
   return renderTemplate("mission-outcome-actions", (root) => {
@@ -224,6 +229,9 @@ function outcomeActions(item, task, selectionIssue = "") {
               .setAttribute("data-mission-edit", item.taskId);
           })
         : "",
+    );
+    replaceContent(root, '[data-view="task-plan-actions"]',
+      task ? taskPlanActions(task, { edit: false, skip: false, restore: false }) : "",
     );
   });
 }

@@ -1,5 +1,5 @@
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.34";
-import { modeLabels } from "./ui.js?v=0.4.34";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.35";
+import { modeLabels } from "./ui.js?v=0.4.35";
 import {
   confirmMissionCheck,
   finishMission,
@@ -7,7 +7,7 @@ import {
   setMissionUnavailable,
   startMission,
   startMissionShopping,
-} from "./mission.js?v=0.4.34";
+} from "./mission.js?v=0.4.35";
 
 // The page prepares a draft. app.persist owns the revision-checked save.
 export function installMission(app) {
@@ -66,6 +66,7 @@ export function installMission(app) {
       "missionConfirm", "missionAction", "missionEdit", "missionCheckStock",
       "missionAvailable", "missionUnavailable", "missionChecks", "missionTab",
       "edit", "go", "openCapture", "completeTask",
+      "editTask", "rejectTask", "postponeTask", "restoreTask",
     ].find((key) => key in focused.dataset);
     return {
       id: focused.id,

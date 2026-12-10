@@ -3,12 +3,12 @@ import {
   renderTemplate,
   setAttributes,
   replaceText,
-} from "./dom.js?v=0.4.34";
-import { candidateDetails, money } from "./engine.js?v=0.4.34";
-import { availableBudget, catalogue, currentPlan } from "./household.js?v=0.4.34";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.34";
-import { unitPrice } from "./format.js?v=0.4.34";
-import { workspacePager } from "./workspace-view.js?v=0.4.34";
+} from "./dom.js?v=0.4.35";
+import { candidateDetails, money } from "./engine.js?v=0.4.35";
+import { availableBudget, catalogue, currentPlan } from "./household.js?v=0.4.35";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.35";
+import { unitPrice } from "./format.js?v=0.4.35";
+import { workspacePager } from "./workspace-view.js?v=0.4.35";
 
 export function renderTaskProducts(state, task, selectedId) {
   const plan = currentPlan(state);

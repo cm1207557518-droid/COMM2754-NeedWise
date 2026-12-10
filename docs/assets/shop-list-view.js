@@ -3,13 +3,14 @@ import {
   setAttributes,
   renderTemplate,
   replaceText,
-} from "./dom.js?v=0.4.34";
-import { money, todayISO } from "./engine.js?v=0.4.34";
-import { catalogue, currentPlan, taskList, taskPurchase } from "./household.js?v=0.4.34";
-import { previewMissionPlan } from "./mission.js?v=0.4.34";
+} from "./dom.js?v=0.4.35";
+import { money, todayISO } from "./engine.js?v=0.4.35";
+import { catalogue, currentPlan, taskList, taskPurchase } from "./household.js?v=0.4.35";
+import { previewMissionPlan } from "./mission.js?v=0.4.35";
 
-import { workspacePager } from "./workspace-view.js?v=0.4.34";
-import { categoryImage, formatNumber } from "./ui.js?v=0.4.34";
+import { workspacePager } from "./workspace-view.js?v=0.4.35";
+import { categoryImage, formatNumber } from "./ui.js?v=0.4.35";
+import { taskPlanActions } from "./task-actions-view.js?v=0.4.35";
 
 function previewItems(summary, state = null) {
   if (!summary.items.length) {
@@ -74,6 +75,9 @@ function previewItems(summary, state = null) {
                           root,
                           '[data-view="secondary"]',
                           task ? {} : { disabled: "", "data-unavailable": "" },
+                        );
+                        replaceContent(root, '[data-view="task-plan-actions"]',
+                          task ? taskPlanActions(task, { edit: false }) : "",
                         );
                       },
                     )
@@ -200,6 +204,7 @@ function outcomeActions(item, task, selectionIssue = "") {
         .setAttribute("data-mission-available", item.categoryId);
     });
   }
+  if (task?.status === "cancelled") return taskPlanActions(task);
   const canRecord =
     item.status === "pending" && Boolean(item.taskId) && !selectionIssue;
   return renderTemplate("mission-outcome-actions", (root) => {
@@ -224,6 +229,9 @@ function outcomeActions(item, task, selectionIssue = "") {
               .setAttribute("data-mission-edit", item.taskId);
           })
         : "",
+    );
+    replaceContent(root, '[data-view="task-plan-actions"]',
+      task ? taskPlanActions(task, { edit: false, skip: false, restore: false }) : "",
     );
   });
 }

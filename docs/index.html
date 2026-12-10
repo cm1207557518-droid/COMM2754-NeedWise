@@ -9,8 +9,8 @@
       content="Plan a thoughtful household shop from the stock you have, the things you need, and the budget you choose."
     />
     <title>NeedWise — a little planning, a lighter basket</title>
-    <link rel="stylesheet" href="./styles.css?v=0.4.34" />
-    <link rel="stylesheet" href="./workspace.css?v=0.4.34" />
+    <link rel="stylesheet" href="./styles.css?v=0.4.35" />
+    <link rel="stylesheet" href="./workspace.css?v=0.4.35" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -2448,6 +2448,7 @@ TOTAL £6.90"
       Record purchased
     </button>
     <template data-view="actions"></template>
+    <template data-view="task-plan-actions"></template>
     <button
       class="text-button"
       type="button"
@@ -2548,13 +2549,13 @@ TOTAL £6.90"
 </template>
 
 <template id="mission-preview-items-secondary">
-  <button
+  <div class="actions"><button
     class="secondary"
     type="button"
     data-mission-edit=""
     data-view="secondary"
     >Compare / change</button
-  >
+  ><template data-view="task-plan-actions"></template></div>
 </template>
 
 <template id="mission-preview-items-li">
@@ -3417,6 +3418,63 @@ TOTAL £6.90"
   ></template
 >
 
+<template id="task-actions">
+  <div class="actions">
+    <template data-view="purchase"></template>
+    <template data-view="plan"></template>
+    <template data-view="skip"></template>
+    <template data-view="shop"></template>
+  </div>
+</template>
+
+<template id="task-purchase">
+  <button class="primary" type="button" data-complete-task="" data-purchase-source="task">
+    Record purchased
+  </button>
+</template>
+
+<template id="task-plan-actions">
+  <template data-view="edit"></template>
+  <button class="secondary" type="button" data-postpone-task="">Buy one day later</button>
+  <template data-view="skip"></template>
+  <template data-view="restore"></template>
+</template>
+
+<template id="task-edit">
+  <button class="secondary" type="button" data-edit-task="">Compare / change</button>
+</template>
+
+<template id="task-skip">
+  <button class="text-button" type="button" data-reject-task="">Skip purchase</button>
+</template>
+
+<template id="task-mission-skip">
+  <button class="text-button" type="button" data-mission-unavailable="">Not bought</button>
+</template>
+
+<template id="task-restore">
+  <button class="secondary" type="button" data-restore-task="">Restore suggested purchase</button>
+</template>
+
+<template id="task-skipped-list">
+  <section class="panel" aria-labelledby="skippedPurchasesTitle">
+    <h2 id="skippedPurchasesTitle">Skipped purchases</h2>
+    <p class="muted">These purchases are not on your list. Restore a suggestion if your decision changes.</p>
+    <ul class="mission-preview-list" data-paged-list="skipped-purchases" data-page-size="3" data-mobile-size="1">
+      <template data-view="items"></template>
+    </ul>
+    <template data-view="pager"></template>
+  </section>
+</template>
+
+<template id="task-skipped-item">
+  <li data-page-item="">
+    <strong><template data-view="name"></template></strong>
+    <small>Skipped for <template data-view="date"></template></small>
+    <div class="actions"><template data-view="actions"></template></div>
+  </li>
+</template>
+
 <template id="ui-image"
   ><img src="" alt="" width="112" height="112"
 /></template>
@@ -3569,6 +3627,6 @@ TOTAL £6.90"
   <p class="warning-text">This essential is no longer available.</p>
 </template>
 
-    <script type="module" src="./assets/app.js?v=0.4.34"></script>
+    <script type="module" src="./assets/app.js?v=0.4.35"></script>
   </body>
 </html>

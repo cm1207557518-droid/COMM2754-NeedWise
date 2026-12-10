@@ -3,7 +3,7 @@ import {
   replaceContent,
   renderTemplate,
   replaceText,
-} from "./dom.js?v=0.4.34";
+} from "./dom.js?v=0.4.35";
 import {
   addDays,
   estimateDemand,
@@ -11,12 +11,12 @@ import {
   predict,
   projectedStock,
   todayISO,
-} from "./engine.js?v=0.4.34";
-import { catalogue, taskList } from "./household.js?v=0.4.34";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.34";
-import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.34";
-import { scenarioMultiplier, scenariosOn, scenarioType } from "./scenarios.js?v=0.4.34";
-import { renderScenarioFields } from "./scenarios-view.js?v=0.4.34";
+} from "./engine.js?v=0.4.35";
+import { catalogue, taskList } from "./household.js?v=0.4.35";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.35";
+import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.35";
+import { scenarioMultiplier, scenariosOn, scenarioType } from "./scenarios.js?v=0.4.35";
+import { renderScenarioFields } from "./scenarios-view.js?v=0.4.35";
 
 const scenarioLabels = { visitors: "Visitors", away: "Away", custom: "Custom" };
 
@@ -139,9 +139,7 @@ export function renderConsumptionCalendar(state, options) {
     start = selected;
     length = 1;
   }
-  const dateTasks = tasks.filter(
-    (task) => task.date === selected && task.status !== "cancelled",
-  );
+  const dateTasks = tasks.filter((task) => task.date === selected);
   const forecast = category ? predict(category, state.prefs) : null;
   const selectedScenarios = scenariosOn(state.prefs, selected);
   const selectedUse = category
@@ -647,7 +645,7 @@ export function renderConsumptionCalendar(state, options) {
               '[data-view="muted"]',
               task.issue ? " · " + escapeHtml(task.issue) : "",
             );
-            replaceContent(root, '[data-view="calendar-task"]', taskActions(task));
+            replaceContent(root, '[data-view="calendar-task"]', taskActions(task, state));
           }),
         )
         .join("") || renderTemplate("calendar-consumption-calendar-muted-2"),

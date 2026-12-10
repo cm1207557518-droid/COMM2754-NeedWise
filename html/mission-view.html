@@ -417,6 +417,7 @@
       Record purchased
     </button>
     <template data-view="actions"></template>
+    <template data-view="task-plan-actions"></template>
     <button
       class="text-button"
       type="button"
@@ -517,13 +518,13 @@
 </template>
 
 <template id="mission-preview-items-secondary">
-  <button
+  <div class="actions"><button
     class="secondary"
     type="button"
     data-mission-edit=""
     data-view="secondary"
     >Compare / change</button
-  >
+  ><template data-view="task-plan-actions"></template></div>
 </template>
 
 <template id="mission-preview-items-li">

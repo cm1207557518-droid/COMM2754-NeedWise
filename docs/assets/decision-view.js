@@ -1,6 +1,6 @@
-import { replaceContent, renderTemplate, replaceText } from "./dom.js?v=0.4.34";
-import { money } from "./engine.js?v=0.4.34";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.34";
+import { replaceContent, renderTemplate, replaceText } from "./dom.js?v=0.4.35";
+import { money } from "./engine.js?v=0.4.35";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.35";
 
 export function renderTaskComparison(preview, unit = "units") {
   if (!preview) return "";

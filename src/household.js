@@ -483,6 +483,31 @@ export function deferMissionSelection(next, id, missionId) {
     cost: task.count * product?.price,
   }, missionId);
 }
+export function missionSelectionContext(state, id, date = todayISO()) {
+  const mission = state.mission;
+  const plannedItem = mission?.plan.find((item) => item.taskId === id);
+  if (mission?.stage !== "shopping" || !plannedItem)
+    throw new Error("This confirmed shopping item is no longer active.");
+  const category = state.categories.find((item) => item.id === plannedItem.categoryId);
+  if (!category) throw new Error("This inventory item was not found.");
+  const reservedPurchases = mission.plan.filter((item) =>
+    item.taskId !== id &&
+    !mission.unavailableCategoryIds.includes(item.categoryId) &&
+    !state.ledger.some((event) =>
+      event.kind === "purchase" &&
+      event.missionId === mission.id &&
+      event.categoryId === item.categoryId,
+    ),
+  ).map((item) => taskPurchase(state, item.taskId, date, "mission"));
+  const reservedCost = reservedPurchases.reduce((sum, purchase) => sum + purchase.cost, 0);
+  const budget = availableBudget(state, date);
+  if (!Number.isInteger(reservedCost) || reservedCost < 0 || reservedCost > budget)
+    throw new Error("Other items on this confirmed shop already use the remaining budget. Review those selections first.");
+  const validationState = structuredClone(state);
+  validationState.categories = validationState.categories.filter((item) => item.id === category.id);
+  validationState.prefs.budget = budget - reservedCost;
+  return { validationState, reservedPurchases, reservedCost, budget };
+}
 export function saveMissionSelection(next, id, missionId, date = todayISO()) {
   const mission = next.mission;
   const plannedItem = mission?.plan.find((item) => item.taskId === id);
@@ -494,11 +519,17 @@ export function saveMissionSelection(next, id, missionId, date = todayISO()) {
     throw new Error("This confirmed shopping item is no longer active.");
   if (mission.unavailableCategoryIds.includes(plannedItem.categoryId))
     throw new Error("Put this item back on your list before recording a purchase.");
-  const purchase = taskPurchase(next, id, date);
+  const { validationState } = missionSelectionContext(next, id, date);
+  const purchase = taskPurchase(validationState, id, date);
   const task = next.tasks.find((item) => item.id === id);
   if (!task || task.categoryId !== plannedItem.categoryId)
     throw new Error("This saved shopping selection no longer matches its task.");
   if (
+    !["planned", "postponed"].includes(task.status) ||
+    !Number.isInteger(task.count) ||
+    task.count < 1 ||
+    task.count > 100 ||
+    !isISODate(task.date) ||
     typeof purchase.productName !== "string" ||
     !purchase.productName.trim() ||
     typeof purchase.unit !== "string" ||
@@ -547,8 +578,44 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
     if (mission.unavailableCategoryIds.includes(plannedItem.categoryId))
       throw new Error("Put this item back on your list before recording a purchase.");
     const savedTask = (next.tasks ?? []).find((task) => task.id === id);
-    const selection = savedTask?.missionSelection;
-    if (selection?.missionId === mission.id) {
+    let selection = savedTask?.missionSelection;
+    if (savedTask && !selection && (
+      savedTask.categoryId !== plannedItem.categoryId ||
+      savedTask.productId !== plannedItem.productId ||
+      savedTask.count !== plannedItem.count ||
+      savedTask.date !== plannedItem.date ||
+      !["planned", "postponed"].includes(savedTask.status) ||
+      savedTask.pendingMissionSelection
+    )) {
+      const unitPrice = plannedItem.cost / plannedItem.count;
+      if (
+        savedTask.manual !== true ||
+        savedTask.pendingMissionSelection ||
+        savedTask.categoryId !== plannedItem.categoryId ||
+        savedTask.productId !== plannedItem.productId ||
+        !isISODate(mission.startedAt) ||
+        typeof savedTask.updatedAt !== "string" ||
+        !Number.isFinite(Date.parse(savedTask.updatedAt)) ||
+        Date.parse(savedTask.updatedAt) < Date.parse(mission.startedAt + "T00:00:00Z") ||
+        !Number.isInteger(plannedItem.count) ||
+        plannedItem.count < 1 ||
+        !Number.isInteger(unitPrice) ||
+        unitPrice < 0
+      )
+        throw new Error("This older shopping selection needs confirmation. Review the product, quantity and price before saving it again.");
+      // A count/date-only legacy edit can reuse the confirmed product terms;
+      // an unknown product change must not invent a historical price.
+      selection = selectionSnapshot(savedTask, {
+        productName: plannedItem.productName,
+        pack: plannedItem.pack,
+        unit: plannedItem.unit,
+        quantity: savedTask.count * plannedItem.pack,
+        cost: savedTask.count * unitPrice,
+      }, mission.id);
+    }
+    if (selection) {
+      if (selection.missionId !== mission.id)
+        throw new Error("This saved shopping selection belongs to another trip. Review and confirm it again.");
       const selectedTask = selection.task;
       const category = next.categories.find(
         (item) => item.id === plannedItem.categoryId,
@@ -582,7 +649,9 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
       )
         throw new Error("This saved shopping selection no longer matches its task. Edit or restore the task.");
       return {
-        task: savedTask,
+        task: selection === savedTask.missionSelection
+          ? savedTask
+          : { ...savedTask, missionSelection: selection },
         productName: selection.productName,
         pack: selection.pack,
         unit: selection.unit,

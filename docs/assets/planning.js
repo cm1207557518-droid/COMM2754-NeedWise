@@ -1,29 +1,33 @@
 import {
   addDays,
   estimateDemand,
+  predict,
   projectedStock,
   todayISO,
   totals,
-} from "./engine.js?v=0.4.34";
+} from "./engine.js?v=0.4.35";
 import {
   availableBudget,
   catalogue,
   currentPlan,
+  missionSelectionContext,
   modifyTask,
   nextShoppingDate,
   restoreTask,
+  saveMissionSelection,
   taskList,
-} from "./household.js?v=0.4.34";
+  taskPurchase,
+} from "./household.js?v=0.4.35";
 
 // Count calendar days with insufficient predicted stock. These are scenarios,
 // not measured shortages. A refill becomes available at the start of its date.
-export function taskSupplyGap(state, task, asOf = todayISO()) {
+export function taskSupplyGap(state, task, asOf = todayISO(), purchaseProduct = null) {
   const category = state.categories.find(
     (item) => item.id === task?.categoryId,
   );
   if (!category)
     return { daysSupplyGap: 0, safetyGapDays: 0, firstGapDate: null };
-  const product = catalogue(state).find((item) => item.id === task?.productId);
+  const product = purchaseProduct ?? catalogue(state).find((item) => item.id === task?.productId);
   const active =
     task &&
     ["planned", "postponed"].includes(task.status) &&
@@ -56,14 +60,14 @@ export function getTaskImpact(
   const line = plan.find(
     (item) => item.forecast.category.id === task?.categoryId,
   );
-  const product = catalogue(state).find((item) => item.id === task?.productId);
+  const product = line?.choice.product ?? catalogue(state).find((item) => item.id === task?.productId);
   const summary = totals(plan);
   const choice = line?.choice;
   return {
     cost: choice?.cost ?? 0,
     coverage: line?.forecast.need === 0 ? 1 : (choice?.coverage ?? 0),
     extra: choice?.extra ?? 0,
-    ...taskSupplyGap(state, task, asOf),
+    ...taskSupplyGap(state, task, asOf, product),
     depletionDate: line?.forecast.depletionDate ?? null,
     date: task?.date ?? null,
     productName: product?.name ?? "No purchase",
@@ -78,11 +82,55 @@ export function getTaskImpact(
   };
 }
 
-export function previewTaskChange(state, edit, asOf = todayISO()) {
-  const beforePlan = currentPlan(state, asOf);
-  const original = taskList(state, asOf, beforePlan).find(
-    (task) => task.id === edit.id,
-  );
+function missionPurchasePlan(state, purchases, asOf) {
+  return purchases.map((purchase) => {
+    const category = state.categories.find((item) => item.id === purchase.task.categoryId);
+    const forecast = predict(category, state.prefs, asOf);
+    const product = {
+      id: purchase.task.productId,
+      category: category.id,
+      name: purchase.productName,
+      pack: purchase.pack,
+      price: purchase.cost / purchase.task.count,
+    };
+    return {
+      forecast,
+      choice: {
+        product,
+        count: purchase.task.count,
+        cost: purchase.cost,
+        coverage: forecast.need > 0 ? Math.min(1, purchase.quantity / forecast.need) : 1,
+        extra: Math.max(0, purchase.quantity - forecast.need),
+      },
+    };
+  });
+}
+
+export function previewTaskChange(state, edit, asOf = todayISO(), source = "task") {
+  const context = source === "mission" ? missionSelectionContext(state, edit.id, asOf) : null;
+  let beforePurchase;
+  if (context) {
+    try {
+      beforePurchase = taskPurchase(state, edit.id, asOf, "mission");
+    } catch (error) {
+      const item = state.mission.plan.find((entry) => entry.taskId === edit.id);
+      beforePurchase = {
+        task: {
+          id: item.taskId, categoryId: item.categoryId, productId: item.productId,
+          count: item.count, date: item.date, status: "planned",
+          issue: error instanceof Error ? error.message : "Review this older selection before saving it again.",
+        },
+        productName: item.productName, pack: item.pack, unit: item.unit,
+        quantity: item.count * item.pack, cost: item.cost,
+      };
+    }
+  }
+  const beforePlan = context
+    ? missionPurchasePlan(state, [...context.reservedPurchases, beforePurchase], asOf)
+    : currentPlan(state, asOf);
+  const original = context
+    ? { ...beforePurchase.task, status: beforePurchase.task.status ?? "planned" }
+    : taskList(state, asOf, beforePlan).find((task) => task.id === edit.id);
   const before = getTaskImpact(state, original, asOf, beforePlan);
   const nextState = structuredClone(state);
   try {
@@ -90,12 +138,24 @@ export function previewTaskChange(state, edit, asOf = todayISO()) {
       throw new Error(
         "This purchase is no longer editable. Review the latest plan.",
       );
-    if (edit.restore) restoreTask(nextState, edit.id);
+    if (context) {
+      if (edit.restore || edit.status === "cancelled")
+        throw new Error("Use this shop's not-bought action to remove a confirmed purchase.");
+      if (!context.validationState.tasks.some((task) => task.id === edit.id))
+        context.validationState.tasks.push({ ...original, updatedAt: state.mission.startedAt + "T00:00:00.000Z" });
+      modifyTask(context.validationState, edit, asOf);
+      const updated = context.validationState.tasks.find((task) => task.id === edit.id);
+      nextState.tasks = nextState.tasks.filter((task) => task.id !== edit.id);
+      nextState.tasks.push(updated);
+      saveMissionSelection(nextState, edit.id, state.mission.id, asOf);
+    } else if (edit.restore) restoreTask(nextState, edit.id);
     else modifyTask(nextState, edit, asOf);
-    const afterPlan = currentPlan(nextState, asOf);
-    const changed = taskList(nextState, asOf, afterPlan).find(
-      (task) => task.id === edit.id,
-    );
+    const afterPlan = context
+      ? missionPurchasePlan(nextState, [...context.reservedPurchases, taskPurchase(nextState, edit.id, asOf, "mission")], asOf)
+      : currentPlan(nextState, asOf);
+    const changed = context
+      ? nextState.tasks.find((task) => task.id === edit.id)
+      : taskList(nextState, asOf, afterPlan).find((task) => task.id === edit.id);
     const after = getTaskImpact(
       nextState,
       changed ?? {

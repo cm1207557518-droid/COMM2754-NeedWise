@@ -1,11 +1,7 @@
 import { renderMissionSetup } from "./mission-view.js";
 import { renderTemplate } from "./dom.js";
 
-export function taskActions(task) {
-  return renderTemplate(
-    task.status === "completed" ? "task-purchased" : "task-open-shop",
-  );
-}
+export { taskActions } from "./task-actions-view.js";
 
 export function taskDialog() {
   return renderTemplate("task-dialog");

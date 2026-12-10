@@ -6,6 +6,7 @@ import {
   checksPanel,
 } from "./shop-setup-view.js";
 import { reviewPanel } from "./shop-list-view.js";
+import { renderSkippedTasks } from "./task-actions-view.js";
 export { renderMissionHome } from "./home-view.js";
 import {
   replaceContent,
@@ -37,7 +38,7 @@ export function renderMissionSetup(state) {
       },
     ),
     checks: checksPanel(state, summary),
-    review: reviewPanel(state, summary),
+    review: reviewPanel(state, summary) + renderSkippedTasks(state),
   };
   return renderTemplate("mission-mission-setup-mission-setup-page", (root) => {
     replaceContent(root, '[data-view="panel"]', progress(summary, selected));
