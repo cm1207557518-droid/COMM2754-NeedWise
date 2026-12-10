@@ -4,15 +4,15 @@ import {
   setAttributes,
   replaceText,
   setValue,
-} from "./dom.js?v=0.4.32";
-import { renderRoutineShortcut } from "./capture-view.js?v=0.4.32";
-import { todayISO } from "./engine.js?v=0.4.32";
-import { preferenceOptions } from "./preference-options.js?v=0.4.32";
-import { scenarioType } from "./scenarios.js?v=0.4.32";
-import { renderScenarioFields } from "./scenarios-view.js?v=0.4.32";
-import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.32";
-import { escapeHtml } from "./ui.js?v=0.4.32";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.32";
+} from "./dom.js?v=0.4.33";
+import { renderRoutineShortcut } from "./capture-view.js?v=0.4.33";
+import { todayISO } from "./engine.js?v=0.4.33";
+import { preferenceOptions } from "./preference-options.js?v=0.4.33";
+import { scenarioType } from "./scenarios.js?v=0.4.33";
+import { renderScenarioFields } from "./scenarios-view.js?v=0.4.33";
+import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.33";
+import { escapeHtml } from "./ui.js?v=0.4.33";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.33";
 
 function preferenceGroup(topic, title, content) {
   return renderTemplate(

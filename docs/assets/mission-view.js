@@ -4,17 +4,17 @@ import {
   startForm,
   datePanel,
   checksPanel,
-} from "./shop-setup-view.js?v=0.4.32";
-import { reviewPanel } from "./shop-list-view.js?v=0.4.32";
-export { renderMissionHome } from "./home-view.js?v=0.4.32";
+} from "./shop-setup-view.js?v=0.4.33";
+import { reviewPanel } from "./shop-list-view.js?v=0.4.33";
+export { renderMissionHome } from "./home-view.js?v=0.4.33";
 import {
   replaceContent,
   setAttributes,
   renderTemplate,
   replaceText,
-} from "./dom.js?v=0.4.32";
+} from "./dom.js?v=0.4.33";
 
-import { missionSummary } from "./mission.js?v=0.4.32";
+import { missionSummary } from "./mission.js?v=0.4.33";
 
 export function renderMissionSetup(state) {
   const summary = missionSummary(state);

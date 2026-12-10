@@ -4,11 +4,11 @@ import {
   replaceText,
   setAttributes,
   setValue,
-} from "./dom.js?v=0.4.32";
-import { seedCategories } from "./data.js?v=0.4.32";
-import { addDays, predict, todayISO } from "./engine.js?v=0.4.32";
-import { remainingLevels, setupChoices } from "./quick-entry.js?v=0.4.32";
-import { categoryImage, field, formatNumber } from "./ui.js?v=0.4.32";
+} from "./dom.js?v=0.4.33";
+import { seedCategories } from "./data.js?v=0.4.33";
+import { addDays, predict, todayISO } from "./engine.js?v=0.4.33";
+import { remainingLevels, setupChoices } from "./quick-entry.js?v=0.4.33";
+import { categoryImage, field, formatNumber } from "./ui.js?v=0.4.33";
 
 function levelOptions(value = 0.5) {
   return remainingLevels

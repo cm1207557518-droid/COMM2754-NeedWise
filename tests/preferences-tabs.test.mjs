@@ -135,6 +135,41 @@ test("saving reveals and focuses invalid fields in a hidden tab", async (t) => {
   assert.equal(await rawState(ui.factory), undefined);
 });
 
+test("compact setup dialog previews drafts without saving and keeps the original save flow", async (t) => {
+  const factory = new IDBFactory();
+  const before = initialState();
+  await rawState(factory, before);
+  const ui = await mount(t, factory, "#settings");
+  ui.fill("budget", "12.50", "#settingsForm");
+  ui.fill("nextShoppingDate", "2027-01-10", "#settingsForm");
+  const opener = ui.get("#preferenceImpact .workspace-detail-open");
+  assert.equal(opener.textContent, "Your setup at a glance");
+  assert.equal(opener.getAttribute("aria-haspopup"), "dialog");
+  opener.focus();
+  opener.click();
+  const dialog = ui.get("#preferenceImpact dialog");
+  assert.equal(dialog.open, true);
+  assert.equal(dialog.querySelectorAll(".impact-facts > div").length, 3);
+  assert.equal(dialog.querySelectorAll("input, select, textarea, .impact-essentials").length, 0);
+  assert.equal(dialog.querySelectorAll("dd")[0].textContent, "£12.50");
+  assert.equal(dialog.querySelectorAll("dd")[1].textContent, "10 Jan 2027");
+  assert.equal(dialog.querySelector(".field-hint").textContent, "Save settings to apply. Review your list in Shop.");
+  assert.deepEqual(await rawState(factory), before);
+  dialog.querySelector("[data-workspace-close]").click();
+  dialog.dispatchEvent(new ui.window.Event("close"));
+  assert.equal(dialog.open, false);
+  assert.equal(ui.document.activeElement, opener);
+  ui.submit("#settingsForm");
+  await ui.settled();
+  const saved = await rawState(factory);
+  assert.equal(saved.prefs.budget, 1250);
+  assert.equal(saved.prefs.nextShoppingDate, "2027-01-10");
+  assert.equal(saved.revision, before.revision + 1);
+  assert.deepEqual(saved.categories, before.categories);
+  assert.deepEqual(saved.ledger, before.ledger);
+  assert.deepEqual(saved.tasks, before.tasks);
+});
+
 test("preference save keeps an unsubmitted routine draft without saving it", async (t) => {
   const ui = await mount(t, new IDBFactory(), "#settings");
   tab(ui, "routines").click();

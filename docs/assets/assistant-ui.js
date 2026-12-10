@@ -3,11 +3,11 @@ import {
   renderTemplate,
   setAttributes,
   replaceText,
-} from "./dom.js?v=0.4.32";
-import { assistantReply } from "./assistant.js?v=0.4.32";
-import { availableBudget, currentPlan } from "./household.js?v=0.4.32";
-import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.32";
-import { startMission } from "./mission.js?v=0.4.32";
+} from "./dom.js?v=0.4.33";
+import { assistantReply } from "./assistant.js?v=0.4.33";
+import { availableBudget, currentPlan } from "./household.js?v=0.4.33";
+import { addDays, isISODate, money, todayISO, totals } from "./engine.js?v=0.4.33";
+import { startMission } from "./mission.js?v=0.4.33";
 
 // This is a front-end preview, not a language-model client. Only reviewed
 // draft actions can reach the existing revision-checked save function.

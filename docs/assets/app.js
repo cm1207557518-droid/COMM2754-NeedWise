@@ -1,17 +1,17 @@
-import { replaceContent, renderTemplate, replaceText } from "./dom.js?v=0.4.32";
-import { installExperience } from "./experience.js?v=0.4.32";
-import { installAssistant } from "./assistant-ui.js?v=0.4.32";
-import { installMission } from "./mission-ui.js?v=0.4.32";
-import { installInventory } from "./inventory-ui.js?v=0.4.32";
-import { installWorkspace } from "./workspace-ui.js?v=0.4.32";
-import { installPreferences } from "./preferences-ui.js?v=0.4.32";
-import { installProductLookup } from "./lookup-ui.js?v=0.4.32";
-import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.32";
-import { readScenario } from "./scenarios.js?v=0.4.32";
-import { renderScenarioDialog } from "./calendar-view.js?v=0.4.32";
-import { installCalendarDetails } from "./calendar-ui.js?v=0.4.32";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.32";
-import { addDays, todayISO, money } from "./engine.js?v=0.4.32";
+import { replaceContent, renderTemplate, replaceText } from "./dom.js?v=0.4.33";
+import { installExperience } from "./experience.js?v=0.4.33";
+import { installAssistant } from "./assistant-ui.js?v=0.4.33";
+import { installMission } from "./mission-ui.js?v=0.4.33";
+import { installInventory } from "./inventory-ui.js?v=0.4.33";
+import { installWorkspace } from "./workspace-ui.js?v=0.4.33";
+import { installPreferences } from "./preferences-ui.js?v=0.4.33";
+import { installProductLookup } from "./lookup-ui.js?v=0.4.33";
+import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.33";
+import { readScenario } from "./scenarios.js?v=0.4.33";
+import { renderScenarioDialog } from "./calendar-view.js?v=0.4.33";
+import { installCalendarDetails } from "./calendar-ui.js?v=0.4.33";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.33";
+import { addDays, todayISO, money } from "./engine.js?v=0.4.33";
 import {
   catalogue,
   taskList,
@@ -19,13 +19,13 @@ import {
   recordStock,
   taskPurchase,
   completeTask,
-} from "./household.js?v=0.4.32";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.32";
-import { sameBarcode } from "./lookup-view.js?v=0.4.32";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.32";
-import { pageLabels, renderPage } from "./views.js?v=0.4.32";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.32";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.32";
+} from "./household.js?v=0.4.33";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.33";
+import { sameBarcode } from "./lookup-view.js?v=0.4.33";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.33";
+import { pageLabels, renderPage } from "./views.js?v=0.4.33";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.33";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.33";
 let state = initialState();
 let page = "dashboard";
 let message = "";

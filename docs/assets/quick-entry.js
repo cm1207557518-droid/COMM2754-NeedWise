@@ -1,6 +1,6 @@
-import { seedCategories, products as seedProducts } from "./data.js?v=0.4.32";
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.32";
-import { recordStock } from "./household.js?v=0.4.32";
+import { seedCategories, products as seedProducts } from "./data.js?v=0.4.33";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.33";
+import { recordStock } from "./household.js?v=0.4.33";
 
 export const remainingLevels = [
   { value: 1, label: "Full" },

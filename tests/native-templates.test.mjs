@@ -10,10 +10,23 @@ import { domContract, viewCases, withFixedDate } from "./view-contract.mjs";
 
 const baseline = JSON.parse(readFileSync(new URL("./fixtures/view-baseline.json", import.meta.url), "utf8"));
 const current = withFixedDate(viewCases);
+
+function unchangedSettings(html) {
+  const dom = new JSDOM(html);
+  const impact = dom.window.document.querySelector("#preferenceImpact");
+  assert.ok(impact);
+  // Only this preview is intentionally redesigned; keep the rest of the baseline.
+  impact.replaceChildren();
+  const result = domContract(dom.window.document.body.innerHTML);
+  dom.window.close();
+  return result;
+}
+
 for (const expected of baseline) {
   test(`native templates preserve the complete ${expected.name} DOM contract`, () => {
     const actual = current.find((item) => item.name === expected.name);
-    assert.deepEqual(domContract(actual.html), domContract(expected.html));
+    const contract = expected.name === "settings" ? unchangedSettings : domContract;
+    assert.deepEqual(contract(actual.html), contract(expected.html));
     const dom = new JSDOM(actual.html);
     assert.equal(dom.window.document.querySelectorAll("template, [data-view]").length, 0);
     dom.window.close();

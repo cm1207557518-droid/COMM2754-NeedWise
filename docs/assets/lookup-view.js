@@ -3,15 +3,15 @@ import {
   renderTemplate,
   replaceText,
   setValue,
-} from "./dom.js?v=0.4.32";
-import { money, predict, productCheck } from "./engine.js?v=0.4.32";
-import { catalogue } from "./household.js?v=0.4.32";
-import { workspacePager } from "./workspace-view.js?v=0.4.32";
-import { compareProduct } from "./recommendation.js?v=0.4.32";
-import { isValidGTIN } from "./product-provider.js?v=0.4.32";
-import { unitPrice } from "./format.js?v=0.4.32";
-import { renderReceiptPanel } from "./capture-view.js?v=0.4.32";
-import { escapeHtml, formatNumber, categoryImage, modeLabels } from "./ui.js?v=0.4.32";
+} from "./dom.js?v=0.4.33";
+import { money, predict, productCheck } from "./engine.js?v=0.4.33";
+import { catalogue } from "./household.js?v=0.4.33";
+import { workspacePager } from "./workspace-view.js?v=0.4.33";
+import { compareProduct } from "./recommendation.js?v=0.4.33";
+import { isValidGTIN } from "./product-provider.js?v=0.4.33";
+import { unitPrice } from "./format.js?v=0.4.33";
+import { renderReceiptPanel } from "./capture-view.js?v=0.4.33";
+import { escapeHtml, formatNumber, categoryImage, modeLabels } from "./ui.js?v=0.4.33";
 export function sameBarcode(left, right) {
   const normalise = (value) =>
     /^\d{12,13}$/.test(value)

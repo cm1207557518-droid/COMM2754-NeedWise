@@ -9,8 +9,8 @@
       content="Plan a thoughtful household shop from the stock you have, the things you need, and the budget you choose."
     />
     <title>NeedWise — a little planning, a lighter basket</title>
-    <link rel="stylesheet" href="./styles.css?v=0.4.32" />
-    <link rel="stylesheet" href="./workspace.css?v=0.4.32" />
+    <link rel="stylesheet" href="./styles.css?v=0.4.33" />
+    <link rel="stylesheet" href="./workspace.css?v=0.4.33" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -2726,77 +2726,29 @@ TOTAL £6.90"
 </template>
 
 <!-- preference-impact: native page structure. -->
-<template id="preference-impact-preference-impact-line">
-  <div class="line"
-    ><span
-      ><template data-view="name"></template
-      ><small
-        ><template data-view="small"></template> ·
-        <template data-view="small-2"></template> eligible</small
-      ></span
-    ><span
-      ><template data-view="span"></template>
-      <template data-view="unit"></template> gap<small
-        >Refill <template data-view="small-3"></template></small></span
-  ></div>
-</template>
-
 <template id="preference-impact-preference-impact-summary">
   <div class="impact-summary">
-    <span class="pill"><template data-view="pill"></template></span>
-    <span><template data-view="span"></template> available</span>
-    <span
-      ><template data-view="span-2"></template> eligible /
-      <template data-view="length"></template> products</span
-    >
+    <span class="pill"><template data-view="mode"></template></span>
+    <span><template data-view="summary-budget"></template> available</span>
+    <span><template data-view="summary-matching"></template> matching products</span>
   </div>
   <details class="impact-details" data-workspace-detail="">
-    <summary>See what these settings change</summary>
-    <p class="field-hint"
-      >Preview only. Save to recalculate suggestions; your confirmed list still
-      needs review.</p
-    >
-    <dl class="product-facts">
-      <div
-        ><dt>Shopping rhythm</dt
-        ><dd
-          ><template data-view="dd"></template> →
-          <template data-view="dd-2"></template> ·
-          <template data-view="horizon"></template> days to cover ·
-          <template data-view="lead"></template>-day reminder lead</dd
-        ></div
-      >
-      <div
-        ><dt>Budget</dt
-        ><dd
-          ><template data-view="dd-3"></template> planning /
-          <template data-view="dd-4"></template> monthly cap, less this month's
-          recorded purchases</dd
-        ></div
-      >
-      <div
-        ><dt>Household</dt
-        ><dd
-          ><template data-view="dd-5"></template> people. Initial usage scales;
-          recorded usage stays factual.</dd
-        ></div
-      >
-      <div
-        ><dt>Product filters</dt
-        ><dd
-          ><template data-view="dd-6"></template> excluded or missing required
-          information. Preferred brands rank options; excluded brands,
-          ingredients and fragrance-free are firm filters.</dd
-        ></div
-      >
+    <summary>Your setup at a glance</summary>
+    <dl class="product-facts impact-facts">
+      <div>
+        <dt>Budget for this shop</dt>
+        <dd><template data-view="budget"></template></dd>
+      </div>
+      <div>
+        <dt>Next shopping date</dt>
+        <dd><template data-view="visit"></template></dd>
+      </div>
+      <div>
+        <dt>Matching products</dt>
+        <dd><template data-view="matching"></template></dd>
+      </div>
     </dl>
-    <div class="impact-essentials">
-      <template data-view="impact-essentials"></template>
-    </div>
-    <p class="field-hint"
-      ><template data-view="field-hint"></template> demo options are kept for
-      lookup only where checked local prices exist.</p
-    >
+    <p class="field-hint">Save settings to apply. Review your list in Shop.</p>
   </details>
 </template>
 
@@ -3520,6 +3472,6 @@ TOTAL £6.90"
   <p class="warning-text">This essential is no longer available.</p>
 </template>
 
-    <script type="module" src="./assets/app.js?v=0.4.32"></script>
+    <script type="module" src="./assets/app.js?v=0.4.33"></script>
   </body>
 </html>

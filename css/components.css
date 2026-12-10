@@ -969,9 +969,16 @@ input[type="range"] {
   color: var(--green-dark);
   cursor: pointer;
 }
-.impact-essentials .line {
-  gap: 14px;
-  padding: 8px 0;
+.impact-facts dt,
+.impact-facts dd {
+  font-size: 14px;
+}
+.impact-facts dd {
+  color: var(--green-dark);
+  font-weight: 600;
+}
+.impact-details .workspace-detail-dialog {
+  width: min(440px, calc(100vw - 32px));
 }
 .preferences-panel .routine-shortcut {
   margin: 0 0 20px;
