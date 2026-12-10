@@ -1,4 +1,4 @@
-import { readScenario, renderScenarioFields } from "./scenarios.js?v=0.4.28";
+import { readScenario, renderScenarioFields } from "./scenarios.js?v=0.4.29";
 
 export function syncScenarioType(form, setDefault = false) {
   const type = form?.elements.namedItem("scenarioType")?.value;

@@ -282,7 +282,11 @@ export function installExperience(app) {
     if (
       edit &&
       mission?.stage === "shopping" &&
-      mission.plan.some((item) => item.taskId === edit.id)
+      mission.plan.some(
+        (item) =>
+          item.taskId === edit.id &&
+          !mission.unavailableCategoryIds.includes(item.categoryId),
+      )
     )
       saveMissionSelection(preview.nextState, edit.id, mission.id);
     const previousTasks = structuredClone(app.getState().tasks);

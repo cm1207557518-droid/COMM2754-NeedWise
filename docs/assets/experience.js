@@ -1,23 +1,23 @@
-import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.28";
-import { catalogue, recordStock, saveMissionSelection, taskList } from "./household.js?v=0.4.28";
+import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.29";
+import { catalogue, recordStock, saveMissionSelection, taskList } from "./household.js?v=0.4.29";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
   renderQuickStockSummary,
-} from "./quick-entry.js?v=0.4.28";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.28";
+} from "./quick-entry.js?v=0.4.29";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.29";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.28";
+} from "./decision-view.js?v=0.4.29";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.28";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.28";
+} from "./capture.js?v=0.4.29";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.29";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {
@@ -282,7 +282,11 @@ export function installExperience(app) {
     if (
       edit &&
       mission?.stage === "shopping" &&
-      mission.plan.some((item) => item.taskId === edit.id)
+      mission.plan.some(
+        (item) =>
+          item.taskId === edit.id &&
+          !mission.unavailableCategoryIds.includes(item.categoryId),
+      )
     )
       saveMissionSelection(preview.nextState, edit.id, mission.id);
     const previousTasks = structuredClone(app.getState().tasks);

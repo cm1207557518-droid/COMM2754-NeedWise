@@ -1,12 +1,12 @@
-import { predict, todayISO, money } from "./engine.js?v=0.4.28";
-import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js?v=0.4.28";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.28";
+import { predict, todayISO, money } from "./engine.js?v=0.4.29";
+import { renderQuickStockDialog, renderSetupDialog } from "./quick-entry.js?v=0.4.29";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.29";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   field,
-} from "./ui.js?v=0.4.28";
+} from "./ui.js?v=0.4.29";
 export function renderInventory(state) {
   const toolbar = /* HTML */ `<div class="toolbar inventory-toolbar">
       <span class="inventory-count">

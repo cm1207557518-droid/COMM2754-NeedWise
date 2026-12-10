@@ -1,16 +1,16 @@
-import { money, predict, productCheck } from "./engine.js?v=0.4.28";
-import { catalogue } from "./household.js?v=0.4.28";
-import { workspacePager } from "./workspace-view.js?v=0.4.28";
-import { compareProduct } from "./recommendation.js?v=0.4.28";
-import { isValidGTIN } from "./product-provider.js?v=0.4.28";
-import { unitPrice } from "./format.js?v=0.4.28";
-import { renderReceiptPanel } from "./capture-view.js?v=0.4.28";
+import { money, predict, productCheck } from "./engine.js?v=0.4.29";
+import { catalogue } from "./household.js?v=0.4.29";
+import { workspacePager } from "./workspace-view.js?v=0.4.29";
+import { compareProduct } from "./recommendation.js?v=0.4.29";
+import { isValidGTIN } from "./product-provider.js?v=0.4.29";
+import { unitPrice } from "./format.js?v=0.4.29";
+import { renderReceiptPanel } from "./capture-view.js?v=0.4.29";
 import {
   escapeHtml,
   formatNumber,
   categoryImage,
   field,
-} from "./ui.js?v=0.4.28";
+} from "./ui.js?v=0.4.29";
 export function sameBarcode(left, right) {
   const normalise = (value) =>
     /^\d{12,13}$/.test(value)
@@ -285,7 +285,7 @@ export function renderLookup(state) {
           <h2>Scan a product</h2>
           <p>Check the label, pack size and price.</p>
         </div>
-        <button class="primary" type="button" data-open-capture="barcode" aria-label="Open product scanner">Scan product</button>
+        <button class="primary" type="button" data-open-capture="barcode">Scan product</button>
       </section>
       <section class="capture-launch-card">
         <span class="capture-launch-icon" aria-hidden="true">
@@ -295,7 +295,7 @@ export function renderLookup(state) {
           <h2>Record a receipt</h2>
           <p>Review purchases from a photo or text.</p>
         </div>
-        <button class="primary" type="button" data-open-capture="receipt" aria-label="Open receipt reader">Read receipt</button>
+        <button class="primary" type="button" data-open-capture="receipt">Read receipt</button>
       </section>
     </div>`;
   const productList = /* HTML */ `<section class="catalogue-section panel" aria-labelledby="catalogueTitle">

@@ -285,7 +285,7 @@ export function renderLookup(state) {
           <h2>Scan a product</h2>
           <p>Check the label, pack size and price.</p>
         </div>
-        <button class="primary" type="button" data-open-capture="barcode" aria-label="Open product scanner">Scan product</button>
+        <button class="primary" type="button" data-open-capture="barcode">Scan product</button>
       </section>
       <section class="capture-launch-card">
         <span class="capture-launch-icon" aria-hidden="true">
@@ -295,7 +295,7 @@ export function renderLookup(state) {
           <h2>Record a receipt</h2>
           <p>Review purchases from a photo or text.</p>
         </div>
-        <button class="primary" type="button" data-open-capture="receipt" aria-label="Open receipt reader">Read receipt</button>
+        <button class="primary" type="button" data-open-capture="receipt">Read receipt</button>
       </section>
     </div>`;
   const productList = /* HTML */ `<section class="catalogue-section panel" aria-labelledby="catalogueTitle">

@@ -1,8 +1,14 @@
-# NeedWise v0.4.28 verification
+# NeedWise v0.4.29 verification
 
 Date: 10 December 2026
 
 ## Current release scope
+
+v0.4.29 addresses exactly three selected findings: short-viewport catalogue cards overlapping the pager, ordinary plan edits blocked after Not bought, and scanner/receipt tool names overriding their visible labels. The catalogue panel and grid retain their min-content height and the product workspace allows local scrolling. Plan edits create a purchase snapshot only for an available shopping row. Tool buttons use their visible text as their accessible name.
+
+All three selected findings passed targeted semantic recheck. No tests, build, compilation, lint, browser interaction, physical-device or voice-control checks were run. Runtime storage failure, cross-tab concurrency and unusual historical states were not exercised. Earlier test totals and browser previews below remain historical results, not v0.4.29 verification.
+
+## Previous release: v0.4.28
 
 v0.4.28 fixes saved product/quantity selections during shopping. The real task-form save path stores a validated choice snapshot; Current selection, the purchase confirmation and the stock/budget entry share it, while the original plan remains unchanged. Targeted semantic recheck passed. No purchase tests, compilation, lint or regression suite were run in this repair workflow.
 

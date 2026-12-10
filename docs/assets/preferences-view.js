@@ -1,10 +1,10 @@
-import { renderRoutineShortcut } from "./capture-view.js?v=0.4.28";
-import { todayISO } from "./engine.js?v=0.4.28";
-import { preferenceOptions } from "./preference-options.js?v=0.4.28";
-import { renderScenarioFields, scenarioType } from "./scenarios.js?v=0.4.28";
-import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.28";
-import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.28";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.28";
+import { renderRoutineShortcut } from "./capture-view.js?v=0.4.29";
+import { todayISO } from "./engine.js?v=0.4.29";
+import { preferenceOptions } from "./preference-options.js?v=0.4.29";
+import { renderScenarioFields, scenarioType } from "./scenarios.js?v=0.4.29";
+import { renderPreferenceImpact } from "./preference-impact.js?v=0.4.29";
+import { escapeHtml, field, modeOptions } from "./ui.js?v=0.4.29";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.29";
 
 function preferenceGroup(topic, title, content) {
   return /* HTML */ `<section class="preference-group" data-page-item aria-labelledby="preference-group-${topic}">

@@ -1,8 +1,10 @@
-# NeedWise v0.4.28 · 家庭采买 Agent
+# NeedWise v0.4.29 · 家庭采买 Agent
 
 NeedWise 帮家庭完成一次采买：**先核对家里还剩什么，再确认清单，记录实际买到的东西，最后回看计划与结果。** 库存、预算和消耗预测是做决定的依据，用户始终负责核对和确认。
 
 [打开网页](https://cm1207557518-droid.github.io/COMM2754-NeedWise/) · [中文使用说明](START-HERE-ZH.md) · [产品需求](PRD-V1.1.md) · [检查范围](TEST-REPORT.md)
+
+v0.4.29 修正短屏目录卡片与分页栏重叠：目录保留内容最小高度，极短屏在商品页内部滚动，分页仍位于卡片之后。已标为 Not bought 的任务可从 Other suggestions 保存普通计划，不会自动恢复待购买状态；Scan product 和 Read receipt 的可访问名称与可见文字一致。
 
 v0.4.28 将 Product & receipt 改为上方扫码／小票工具、下方常驻分页商品目录，不再切换工具与目录 Tab。工具保持紧凑，目录按剩余屏幕空间分页，英文界面和手机适配保留。
 
