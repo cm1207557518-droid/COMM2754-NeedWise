@@ -1,8 +1,14 @@
-# NeedWise v0.4.29 verification
+# NeedWise v0.4.30 verification
 
 Date: 10 December 2026
 
 ## Current release scope
+
+v0.4.30 targets the single selected finding: a Not bought item restored after a saved ordinary plan edit can display one selection but record the original or reject a stale snapshot. The repair preserves a deferred choice during ordinary edits, aligns missing or stale choices at restoration, retains valid frozen prices and uses the same purchase details for the current-selection display. The original plan remains unchanged.
+
+The selected finding passed targeted semantic recheck. No tests, compilation, lint or browser checks were run; reload migration, runtime storage failure, cross-tab concurrency, physical devices and unusual historical states were not exercised. Earlier verification results below belong to their original releases, not v0.4.30.
+
+## Previous release: v0.4.29
 
 v0.4.29 addresses exactly three selected findings: short-viewport catalogue cards overlapping the pager, ordinary plan edits blocked after Not bought, and scanner/receipt tool names overriding their visible labels. The catalogue panel and grid retain their min-content height and the product workspace allows local scrolling. Plan edits create a purchase snapshot only for an available shopping row. Tool buttons use their visible text as their accessible name.
 

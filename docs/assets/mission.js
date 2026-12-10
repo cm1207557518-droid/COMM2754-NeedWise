@@ -1,5 +1,5 @@
-import { daysBetween, isISODate, predict, todayISO } from "./engine.js?v=0.4.29";
-import { catalogue, nextShoppingDate, taskList } from "./household.js?v=0.4.29";
+import { daysBetween, isISODate, predict, todayISO } from "./engine.js?v=0.4.30";
+import { catalogue, nextShoppingDate, saveMissionSelection, taskList, taskPurchase } from "./household.js?v=0.4.30";
 
 // A mission keeps one shopping trip together. Stock and spending still belong
 // to the existing ledger; the plan is a snapshot for a useful comparison later.
@@ -200,7 +200,8 @@ export function startMissionShopping(state, asOf = todayISO()) {
 
 export function setMissionUnavailable(state, categoryId, unavailable = true) {
   const mission = requireMission(state, ["shopping"]);
-  if (!mission.plan.some((item) => item.categoryId === categoryId))
+  const plannedItem = mission.plan.find((item) => item.categoryId === categoryId);
+  if (!plannedItem)
     throw new Error("This item is not in the current shopping trip.");
   const purchased = state.ledger.some(
     (event) =>
@@ -212,9 +213,41 @@ export function setMissionUnavailable(state, categoryId, unavailable = true) {
     throw new Error(
       "This purchase is already recorded. Review its actual amount instead.",
     );
-  mission.unavailableCategoryIds = mission.unavailableCategoryIds.filter(
+  const unavailableCategoryIds = mission.unavailableCategoryIds.filter(
     (id) => id !== categoryId,
   );
+  if (!unavailable && mission.unavailableCategoryIds.includes(categoryId)) {
+    const trial = structuredClone(state);
+    trial.mission.unavailableCategoryIds = unavailableCategoryIds;
+    const task = trial.tasks.find((item) => item.id === plannedItem.taskId);
+    const pending = task?.pendingMissionSelection;
+    const selection = task?.missionSelection;
+    if (pending !== undefined && (
+      !pending || typeof pending !== "object" || Array.isArray(pending) ||
+      typeof pending.missionId !== "string" || !pending.missionId.trim()
+    ))
+      throw new Error("This saved shopping selection no longer matches its task. Edit or restore the task.");
+    if (pending?.missionId === mission.id) {
+      if (pending.task?.date !== task.date)
+        throw new Error("This saved shopping selection no longer matches its task. Edit or restore the task.");
+      task.missionSelection = pending;
+      delete task.pendingMissionSelection;
+    } else if (task) {
+      const selectedTask = selection?.missionId === mission.id
+        ? selection.task
+        : null;
+      const changed = selectedTask
+        ? selectedTask.productId !== task.productId || selectedTask.count !== task.count
+        : task.productId !== plannedItem.productId ||
+          task.count !== plannedItem.count || task.date !== plannedItem.date;
+      // Older tasks have no deferred choice. Explicit restoration can freeze
+      // their current valid choice without replacing an already matching price.
+      if (changed) saveMissionSelection(trial, task.id, mission.id);
+    }
+    taskPurchase(trial, plannedItem.taskId, todayISO(), "mission");
+    state.tasks = trial.tasks;
+  }
+  mission.unavailableCategoryIds = unavailableCategoryIds;
   if (unavailable) mission.unavailableCategoryIds.push(categoryId);
   return mission;
 }

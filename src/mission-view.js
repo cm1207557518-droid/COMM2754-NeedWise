@@ -449,21 +449,22 @@ function resultTable(summary, controls = false, state = null) {
               task?.missionSelection?.missionId === state.mission.id;
             let selection = null;
             let selectionIssue = "";
-            if (savedSelection) {
+            if (controls && item.status === "pending") {
               try {
                 selection = taskPurchase(state, item.taskId, todayISO(), "mission");
               } catch (cause) {
                 selectionIssue = cause.message;
               }
             }
-            const product = savedSelection
+            const product = controls && item.status === "pending"
               ? selection && { name: selection.productName }
               : products.find((entry) => entry.id === task?.productId);
+            const currentTask = selection?.task ?? task;
             const changed =
-              task &&
-              (task.productId !== item.productId ||
-                task.count !== item.count ||
-                task.date !== item.date ||
+              currentTask &&
+              (currentTask.productId !== item.productId ||
+                currentTask.count !== item.count ||
+                currentTask.date !== item.date ||
                 (selection &&
                   (selection.cost !== item.cost ||
                     selection.pack !== item.pack ||
@@ -482,7 +483,7 @@ function resultTable(summary, controls = false, state = null) {
                     changed &&
                     item.status === "pending" &&
                     product
-                      ? `<small class="mission-current-choice">Current selection: ${task.count} × ${escapeHtml(product.name)} · ${money(selection ? selection.cost : task.count * product.price)} on ${escapeHtml(task.date)}</small>`
+                      ? `<small class="mission-current-choice">Current selection: ${currentTask.count} × ${escapeHtml(product.name)} · ${money(selection.cost)} on ${escapeHtml(currentTask.date)}</small>`
                       : ""}${controls && (selectionIssue || (!savedSelection && task?.issue))
                       ? `<small class="warning-text">${escapeHtml(selectionIssue || task.issue)}</small>`
                       : ""}</span

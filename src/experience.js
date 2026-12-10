@@ -1,5 +1,5 @@
 import { addDays, money, todayISO, totals } from "./engine.js";
-import { catalogue, recordStock, saveMissionSelection, taskList } from "./household.js";
+import { catalogue, deferMissionSelection, recordStock, saveMissionSelection, taskList } from "./household.js";
 import {
   setupChoices,
   setupHousehold,
@@ -279,16 +279,14 @@ export function installExperience(app) {
   async function savePlan(preview, edit = null) {
     if (!preview.valid) throw new Error(preview.issue);
     const mission = app.getState().mission;
-    if (
-      edit &&
-      mission?.stage === "shopping" &&
-      mission.plan.some(
-        (item) =>
-          item.taskId === edit.id &&
-          !mission.unavailableCategoryIds.includes(item.categoryId),
-      )
-    )
-      saveMissionSelection(preview.nextState, edit.id, mission.id);
+    const missionItem = edit && mission?.stage === "shopping"
+      ? mission.plan.find((item) => item.taskId === edit.id)
+      : null;
+    if (missionItem) {
+      if (mission.unavailableCategoryIds.includes(missionItem.categoryId))
+        deferMissionSelection(preview.nextState, edit.id, mission.id);
+      else saveMissionSelection(preview.nextState, edit.id, mission.id);
+    }
     const previousTasks = structuredClone(app.getState().tasks);
     const saved = await app.persist(
       preview.nextState,

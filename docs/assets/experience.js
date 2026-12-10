@@ -1,23 +1,23 @@
-import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.29";
-import { catalogue, recordStock, saveMissionSelection, taskList } from "./household.js?v=0.4.29";
+import { addDays, money, todayISO, totals } from "./engine.js?v=0.4.30";
+import { catalogue, deferMissionSelection, recordStock, saveMissionSelection, taskList } from "./household.js?v=0.4.30";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
   renderQuickStockSummary,
-} from "./quick-entry.js?v=0.4.29";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.29";
+} from "./quick-entry.js?v=0.4.30";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.30";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.29";
+} from "./decision-view.js?v=0.4.30";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.29";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.29";
+} from "./capture.js?v=0.4.30";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.30";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {
@@ -279,16 +279,14 @@ export function installExperience(app) {
   async function savePlan(preview, edit = null) {
     if (!preview.valid) throw new Error(preview.issue);
     const mission = app.getState().mission;
-    if (
-      edit &&
-      mission?.stage === "shopping" &&
-      mission.plan.some(
-        (item) =>
-          item.taskId === edit.id &&
-          !mission.unavailableCategoryIds.includes(item.categoryId),
-      )
-    )
-      saveMissionSelection(preview.nextState, edit.id, mission.id);
+    const missionItem = edit && mission?.stage === "shopping"
+      ? mission.plan.find((item) => item.taskId === edit.id)
+      : null;
+    if (missionItem) {
+      if (mission.unavailableCategoryIds.includes(missionItem.categoryId))
+        deferMissionSelection(preview.nextState, edit.id, mission.id);
+      else saveMissionSelection(preview.nextState, edit.id, mission.id);
+    }
     const previousTasks = structuredClone(app.getState().tasks);
     const saved = await app.persist(
       preview.nextState,

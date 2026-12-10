@@ -1,4 +1,4 @@
-import { products } from "./data.js?v=0.4.29";
+import { products } from "./data.js?v=0.4.30";
 import {
   addDays,
   choices,
@@ -8,7 +8,7 @@ import {
   optimise,
   predict,
   todayISO,
-} from "./engine.js?v=0.4.29";
+} from "./engine.js?v=0.4.30";
 function uniqueId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -448,6 +448,41 @@ export function restoreTask(next, id) {
     );
   next.tasks = next.tasks.filter((item) => item.id !== id);
 }
+function selectionSnapshot(task, purchase, missionId) {
+  return {
+    missionId,
+    task: {
+      id: task.id,
+      categoryId: task.categoryId,
+      productId: task.productId,
+      count: task.count,
+      date: task.date,
+    },
+    productName: purchase.productName,
+    pack: purchase.pack,
+    unit: purchase.unit,
+    quantity: purchase.quantity,
+    cost: purchase.cost,
+  };
+}
+export function deferMissionSelection(next, id, missionId) {
+  const task = next.tasks.find((item) => item.id === id);
+  if (!task)
+    throw new Error("This saved shopping selection no longer matches its task.");
+  const product = catalogue(next).find(
+    (item) => item.id === task.productId && item.category === task.categoryId,
+  );
+  const category = next.categories.find((item) => item.id === task.categoryId);
+  // Ordinary planning stays independent; restoration validates this choice
+  // before it can become a purchase selection.
+  task.pendingMissionSelection = selectionSnapshot(task, {
+    productName: product?.name,
+    pack: product?.pack,
+    unit: category?.unit,
+    quantity: task.count * product?.pack,
+    cost: task.count * product?.price,
+  }, missionId);
+}
 export function saveMissionSelection(next, id, missionId, date = todayISO()) {
   const mission = next.mission;
   const plannedItem = mission?.plan.find((item) => item.taskId === id);
@@ -479,21 +514,8 @@ export function saveMissionSelection(next, id, missionId, date = todayISO()) {
     throw new Error("This shopping selection needs a valid purchase quantity and cost.");
   // Keep the submitted choice separate from the original plan and later
   // catalogue edits. The caller persists this validated task clone atomically.
-  task.missionSelection = {
-    missionId,
-    task: {
-      id: task.id,
-      categoryId: task.categoryId,
-      productId: task.productId,
-      count: task.count,
-      date: task.date,
-    },
-    productName: purchase.productName,
-    pack: purchase.pack,
-    unit: purchase.unit,
-    quantity: purchase.quantity,
-    cost: purchase.cost,
-  };
+  task.missionSelection = selectionSnapshot(task, purchase, missionId);
+  delete task.pendingMissionSelection;
 }
 export function taskPurchase(next, id, date = todayISO(), source = "task") {
   const mission = next.mission;
