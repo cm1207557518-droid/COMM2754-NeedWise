@@ -2,21 +2,21 @@ import { addDays, money, todayISO } from "./engine.js";
 import {
   availableBudget,
   catalogue,
+  currentPlan,
   nextShoppingDate,
   taskList,
   taskPurchase,
 } from "./household.js";
-import { missionChecks, missionSummary, previewMissionPlan } from "./mission.js";
+import { missionSummary, previewMissionPlan } from "./mission.js";
 import { weeklyDecisions } from "./planning.js";
 import { workspaceTabs, workspacePager } from "./workspace-view.js";
-import { categoryImage, escapeHtml, field, formatNumber } from "./ui.js";
+import { categoryImage, escapeHtml, field, formatNumber, modeOptions } from "./ui.js";
 
-// All three planning steps happen on the Plan this shop page. Recording
-// purchases and seeing the result belong to the separate Review & shop page.
+// Planning, purchases and results share one mission and one Shop workspace.
 const planStages = [
   ["date", "When are you shopping?"],
   ["checks", "Check what is left"],
-  ["review", "Review the list"],
+  ["review", "Review & shop"],
 ];
 
 const monthNames = [
@@ -43,7 +43,7 @@ function shopDateLabel(value) {
 
 function progress(summary, selected) {
   const started = summary.stage !== "idle";
-  const confirmed = ["shopping", "completed"].includes(summary.stage);
+  const completed = summary.stage === "completed";
   const statuses = {
     date: [started, started ? "Date & budget saved" : "Choose a date & budget"],
     checks: [
@@ -55,9 +55,13 @@ function progress(summary, selected) {
           : "Stock checks complete",
     ],
     review: [
-      confirmed,
-      confirmed
-        ? "List confirmed"
+      completed,
+      completed
+        ? "Shop completed"
+        : summary.stage === "shopping"
+          ? summary.pendingCount
+            ? `${summary.pendingCount} still to record`
+            : "Ready to finish"
         : summary.checks.length
           ? "Finish stock checks first"
           : summary.stage === "ready"
@@ -106,10 +110,6 @@ function startForm(state, completed = false) {
     <h2 id="missionStartTitle" tabindex="-1">
       ${completed ? "Get the next shop ready" : "When are you shopping?"}
     </h2>
-    <p class="muted">
-      Choose a date and the amount you have left to spend. Your monthly limit
-      still applies.
-    </p>
     <form id="missionForm" class="mission-start-form">
       ${field(
         "Shopping date",
@@ -123,19 +123,12 @@ function startForm(state, completed = false) {
         state.prefs.budget / 100,
         'type="number" min="0" max="200" step="0.01" required',
       )}
-      <label class="mission-note-field"
-        >Anything to remember?
-        <span class="field-hint">Optional note, saved with this shop</span
-        ><input
-          type="text"
-          name="note"
-          maxlength="300"
-          placeholder="For example: check the bathroom cupboard first"
-      /></label>
+      <label>Recommendation priority<select name="mode">${modeOptions(state.prefs.mode)}</select></label>
       <button class="primary" type="submit">
         ${completed ? "Start the next shop" : "Start this shop"}
       </button>
     </form>
+    <p class="field-hint">Your monthly budget limit still applies.</p>
   </section>`;
 }
 
@@ -146,7 +139,6 @@ function datePanel(state, summary) {
       aria-labelledby="missionDateTitle"
     >
       <h2 id="missionDateTitle">Shopping date for this shop</h2>
-      <p class="muted">This shop has already started. Its confirmed date and list are saved for this visit.</p>
       <dl class="mission-setup-facts">
         <div>
           <dt>Confirmed shopping date</dt>
@@ -157,7 +149,7 @@ function datePanel(state, summary) {
           <dd>${money(availableBudget(state))}</dd>
         </div>
       </dl>
-      <p class="field-hint">To use a different date or budget, finish this shop and plan the next one. Recorded purchases and this shop's confirmed list stay unchanged.</p>
+      <p class="field-hint">Finish this shop before changing its date or budget.</p>
       <div class="actions">
         <button class="primary" type="button" data-mission-tab="review">
           Continue this shop
@@ -170,10 +162,6 @@ function datePanel(state, summary) {
     aria-labelledby="missionDateTitle"
   >
     <h2 id="missionDateTitle">When are you shopping?</h2>
-    <p class="muted">
-      Choose a date and the amount you have left to spend. Click Update this
-      shop to save and recalculate the list.
-    </p>
     <form id="weeklyPlanForm" class="mission-start-form">
       ${field(
         "Shopping date",
@@ -187,21 +175,15 @@ function datePanel(state, summary) {
         state.prefs.budget / 100,
         'type="number" min="0" max="200" step="0.01" required',
       )}
-      <button class="secondary" type="submit">Update this shop</button>
+      <label>Recommendation priority<select name="mode">${modeOptions(state.prefs.mode)}</select></label>
+      <button class="primary" type="submit">Update this shop</button>
     </form>
     ${summary.planChanged
       ? '<p class="field-hint warning-text">The plan changed after this edit. Confirm it in Review the list before shopping.</p>'
       : ""}
     <p class="field-hint">
-      Your monthly limit still applies. Changing this date does not record a
-      purchase.
+      Your monthly budget limit still applies.
     </p>
-    <div class="actions">
-      <button class="primary" type="button"
-        data-mission-tab="${summary.stage === "checking" || summary.checks.length ? "checks" : "review"}">
-        ${summary.stage === "checking" || summary.checks.length ? "Continue to stock checks" : "Review the list"}
-      </button>
-    </div>
   </section>`;
 }
 
@@ -209,17 +191,11 @@ function stockChecks(summary, state) {
   if (!summary.checks.length) {
     return /* HTML */ `<section class="panel mission-next-step">
       <h2 id="missionChecksTitle" tabindex="-1">Stock checks are done.</h2>
-      <p>
-        Build this shop’s list to see what you are buying, what it costs and
-        what is still covered at home.
-      </p>
       <div class="actions">
         <button class="primary" type="button"
           ${summary.stage === "ready" ? 'data-mission-tab="review"' : 'data-mission-action="prepare"'}>
           ${summary.stage === "ready" ? "Review the list" : "Build my list"}</button
-        ><button class="secondary" type="button" data-go="inventory">
-          Check another essential
-        </button>
+        >
       </div>
     </section>`;
   }
@@ -230,12 +206,10 @@ function stockChecks(summary, state) {
     <div class="section-heading">
       <div>
         <h2 id="missionChecksTitle" tabindex="-1">
-          Check the amounts that matter most.
+          Check your stock
         </h2>
         <p class="muted">
-          ${summary.checks.length}
-          ${summary.checks.length === 1 ? "amount needs" : "amounts need"} a
-          quick check. You can accept them all on this page.
+          ${summary.checks.length} ${summary.checks.length === 1 ? "amount" : "amounts"} left to check.
         </p>
       </div>
     </div>
@@ -280,37 +254,35 @@ function stockChecks(summary, state) {
       >
         Build my list
       </button>
-      <span class="field-hint"
-        >${summary.checks.length}
-        ${summary.checks.length === 1 ? "check" : "checks"} left. Accept each
-        amount above; this button unlocks when the last check is done.</span
-      >
     </div>
-    <p class="field-hint">
-      Checking stock does not record a purchase. You can change the shopping
-      date or budget in the first tab at any time.
-    </p>
   </section>`;
 }
 
-function previewItems(summary) {
+function previewItems(summary, state = null) {
   if (!summary.items.length) {
     return '<p class="mission-empty">No purchase is needed for this shopping visit under the current estimates.</p>';
   }
+  const plan = state ? currentPlan(state) : [];
+  const tasks = state ? taskList(state) : [];
   return /* HTML */ `<ul class="mission-preview-list" data-paged-list="mission-preview" data-page-size="6" data-mobile-size="1">
     ${summary.items
       .map(
-        (item) =>
-          /* HTML */ `<li data-page-item>
+        (item) => {
+          const task = tasks.find((entry) => entry.id === item.taskId);
+          const forecast = plan.find((entry) => entry.forecast.category.id === item.categoryId)?.forecast;
+          return /* HTML */ `<li data-page-item>
             <div class="product-art mission-preview-art">${categoryImage({ id: item.categoryId, name: item.name })}</div>
             <span
               ><strong>${escapeHtml(item.name)}</strong
               ><small
                 >${item.count} × ${escapeHtml(item.productName)} ·
-                ${escapeHtml(item.date)}</small
-              ></span
+                ${formatNumber(item.pack)} ${escapeHtml(item.unit)} per pack</small
+              >${forecast ? `<small>${task?.manual ? "Your selection" : "Recommended"} · Forecast gap ${formatNumber(forecast.need)} ${escapeHtml(item.unit)}</small>` : ""}</span
             ><strong>${money(item.cost)}</strong>
-          </li>`,
+            ${state ? `<button class="secondary" type="button" data-mission-edit="${escapeHtml(item.taskId)}"
+              ${task ? "" : "disabled data-unavailable"}>Compare / change</button>` : ""}
+          </li>`;
+        },
       )
       .join("")}
   </ul>${workspacePager("mission-preview", "Shopping preview pagination")}`;
@@ -332,11 +304,11 @@ function reviewPreview(state, summary) {
   }
 }
 
-function reviewPreviewMarkup(preview, changed) {
+function reviewPreviewMarkup(preview, changed, state = null) {
   if (preview.error) {
     return `<p class="warning-text" role="alert">${escapeHtml(preview.error)} The updated list has not been confirmed.</p>`;
   }
-  return `${changed ? '<p class="field-hint">Updated list to confirm</p>' : ""}${previewItems(preview)}${changed
+  return `${changed ? '<p class="field-hint">Updated list to confirm</p>' : ""}${previewItems(preview, state)}${changed
     ? `<p class="field-hint"><strong>Updated list total: ${money(preview.items.reduce((sum, item) => sum + item.cost, 0))}</strong></p>`
     : ""}`;
 }
@@ -351,17 +323,17 @@ function readyPanel(state, summary) {
     >
     <h2>
       ${changed
-        ? "Your plan changed. Check the new list."
-        : "A short list for this shopping visit."}
+        ? "Review your changes"
+        : "Your shopping list"}
     </h2>
     <p>
       ${needsChecks
         ? "Some stock information changed. Finish Check what is left before starting."
         : changed
-          ? "A date, quantity or product changed since you prepared this list. Review and save an updated list first."
-          : "Review the products and quantities, then start recording the purchases you actually make."}
+          ? "Confirm this updated list before starting."
+          : ""}
     </p>
-    ${reviewPreviewMarkup(preview, changed && !needsChecks)}
+    ${reviewPreviewMarkup(preview, changed && !needsChecks, needsChecks ? null : state)}
     <div class="actions">
       ${needsChecks
         ? '<button class="primary" type="button" data-mission-checks>Finish stock checks</button>'
@@ -371,18 +343,8 @@ function readyPanel(state, summary) {
           ? '<button class="primary" type="button" data-mission-action="prepare">Confirm the updated list</button>'
           : summary.items.length
             ? '<button class="primary" type="button" data-mission-action="shop">Start shopping</button>'
-            : '<button class="primary" type="button" data-mission-action="finish-empty">Finish without buying</button>'}<button
-        class="text-button"
-        type="button"
-        data-go="calendar"
-      >
-        See the dates
-      </button>
+            : '<button class="primary" type="button" data-mission-action="finish-empty">Finish without buying</button>'}
     </div>
-    <p class="field-hint">
-      Next: record what you actually buy on the Review &amp; shop page. Nothing
-      is marked as bought until you save it there.
-    </p>
   </section>`;
 }
 
@@ -412,7 +374,7 @@ function outcomeActions(item, task, selectionIssue = "") {
       Record purchased
     </button>
     ${task
-      ? `<button class="secondary" type="button" data-mission-edit="${escapeHtml(item.taskId)}">Change product / quantity</button>`
+      ? `<button class="secondary" type="button" data-mission-edit="${escapeHtml(item.taskId)}">Compare / change</button>`
       : ""}
     <button
       class="text-button"
@@ -523,7 +485,7 @@ function completedPanel(summary) {
     aria-labelledby="missionSummaryTitle"
   >
     <span class="pill">Shop completed</span>
-    <h2 id="missionSummaryTitle">Here is what actually happened.</h2>
+    <h2 id="missionSummaryTitle">Shopping summary</h2>
     <div class="cards">
       <section class="card">
         <div class="label">Planned basket</div>
@@ -541,21 +503,12 @@ function completedPanel(summary) {
     ${summary.items.length
       ? resultTable(summary)
       : "<p>No outstanding items were on the confirmed list.</p>"}
-    <p class="field-hint">
-      Recorded purchases changed your stock and budget. Items marked “Not
-      bought” did not. Starting another shop keeps your purchase history.
-    </p>
-    <p class="field-hint">
-      Recorded spend includes all purchases saved during this shop. The table
-      follows the original list; household stock keeps the full purchase
-      history.
-    </p>
+    <p class="field-hint">Recorded spend includes extra receipt items.</p>
     <div class="actions">
+      <button class="primary" type="button" data-mission-tab="date">Plan next shop</button>
       <button class="secondary" type="button" data-go="inventory">
         See updated stock</button
-      ><button class="text-button" type="button" data-open-capture="receipt">
-        Record another receipt
-      </button>
+      >
     </div>
   </section>`;
 }
@@ -572,10 +525,6 @@ function shoppingPanel(summary, full = false, state = null) {
           ${summary.purchasedCount} recorded · ${summary.pendingCount} still to
           check
         </h2>
-        <p class="muted">
-          Save an actual purchase, or mark an item “Not bought”. You can come
-          back and continue later.
-        </p>
       </div>
       <strong class="mission-actual-total"
         >${money(summary.actualCost)} recorded</strong
@@ -587,20 +536,8 @@ function shoppingPanel(summary, full = false, state = null) {
         ? '<button class="primary" type="button" data-mission-action="finish">Finish this shop</button>'
         : !full
           ? '<button class="primary" type="button" data-go="shopping">Continue my shopping list</button>'
-          : ""}<button
-        class="secondary"
-        type="button"
-        data-open-capture="receipt"
-      >
-        Read a receipt</button
-      ><button class="secondary" type="button" data-open-capture="barcode">
-        Scan a product
-      </button>
+          : ""}
     </div>
-    <p class="field-hint">
-      A checked item needs a recorded purchase; opening the scanner or reviewing
-      a plan does not mark it as bought.
-    </p>
   </section>`;
 }
 
@@ -617,80 +554,6 @@ function householdSnapshot(state) {
       Open household stock
     </button>
   </section>`;
-}
-
-function setupPreview(state) {
-  const decisions = weeklyDecisions(state);
-  const checks = missionChecks(state);
-  const checkStep = checks.length
-    ? [
-        "Answer a few checks.",
-        "We only ask about essentials that may run out.",
-      ]
-    : [
-        "Build the list.",
-        "No stock check is needed right now, so you can prepare the list straight away.",
-      ];
-  return /* HTML */ `<div
-    class="mission-setup-preview"
-    role="complementary"
-    aria-labelledby="missionSetupPreviewTitle"
-  >
-    <div class="mission-setup-preview-head">
-      <span class="eyebrow">THIS SHOP AT A GLANCE</span>
-      <h2 id="missionSetupPreviewTitle">Before you start</h2>
-      <p class="muted">
-        Your saved household details shape this list. Nothing is recorded until
-        you start the shop.
-      </p>
-    </div>
-    <dl class="mission-setup-facts">
-      <div>
-        <dt>Next shopping date</dt>
-        <dd>${escapeHtml(shopDateLabel(nextShoppingDate(state)))}</dd>
-      </div>
-      <div>
-        <dt>Available to spend</dt>
-        <dd>${money(availableBudget(state))}</dd>
-      </div>
-      <div>
-        <dt>Needs attention</dt>
-        <dd>${decisions.urgent.length}</dd>
-      </div>
-      <div>
-        <dt>Already enough</dt>
-        <dd>${decisions.enough.length}</dd>
-      </div>
-    </dl>
-    <div class="mission-setup-next">
-      <h3>What happens next</h3>
-      <ol>
-        <li>
-          <span class="mission-setup-next-number" aria-hidden="true">1</span>
-          <p>
-            <strong>Start the shop.</strong> Choose the date and amount that fit
-            this visit.
-          </p>
-        </li>
-        <li>
-          <span class="mission-setup-next-number" aria-hidden="true">2</span>
-          <p>
-            <strong>${checkStep[0]}</strong> ${checkStep[1]}
-          </p>
-        </li>
-        <li>
-          <span class="mission-setup-next-number" aria-hidden="true">3</span>
-          <p>
-            <strong>Review the list.</strong> Adjust products or quantities
-            before you shop.
-          </p>
-        </li>
-      </ol>
-    </div>
-    <button class="text-button" type="button" data-go="inventory">
-      Review household stock
-    </button>
-  </div>`;
 }
 
 function householdContext(state, summary, overview = "") {
@@ -784,11 +647,7 @@ function homeMissionStatus(summary) {
 }
 
 function homeNextRoute(summary) {
-  if (summary.stage === "ready" && !summary.checks.length) return "shopping";
-  if (summary.stage === "shopping" || summary.stage === "completed") {
-    return "shopping";
-  }
-  return "shop-setup";
+  return "shopping";
 }
 
 function manualPath(summary) {
@@ -804,14 +663,9 @@ function manualPath(summary) {
       "Update what is left at home before you buy.",
     ],
     [
-      "shop-setup",
-      "Plan this shop",
-      "Choose a date, check estimates and prepare a list.",
-    ],
-    [
       "shopping",
-      "Review & shop",
-      "Compare products, then record what you buy.",
+      "Shop",
+      "Plan, compare and record purchases in one place.",
     ],
   ];
   const nextRoute = homeNextRoute(summary);
@@ -850,7 +704,7 @@ export function renderMissionHome(state, assistantSupport = "") {
   return /* HTML */ `<section class="workspace-intro">
       <div>
         <h1>Let’s plan this shop together.</h1>
-        <p>Ask the assistant, or follow the four steps below.</p>
+        <p>Ask the assistant, or use your household setup below.</p>
         <button class="text-button" type="button" data-manual-start>
           Set it up myself ↓
         </button>
@@ -916,6 +770,10 @@ export function renderMissionSetup(state) {
     <div
       class="panel mission-setup-card"
     >
+      <div class="shop-tools actions">
+        <button class="secondary" type="button" data-open-capture="barcode">Scan product</button>
+        <button class="secondary" type="button" data-open-capture="receipt">Record receipt</button>
+      </div>
       ${progress(summary, selected)}
       <div class="mission-tab-panels">
         ${planStages.map(([value]) => `<div
@@ -928,63 +786,11 @@ export function renderMissionSetup(state) {
           ${value === selected ? "" : "hidden"}
         >${panels[value]}</div>`).join("")}
       </div>
-      ${householdContext(state, summary, idle ? setupPreview(state) : "")}
+      ${!state.setupCompleted && idle ? '<div class="shop-demo-note"><span>Using example stock</span><button class="text-button" type="button" data-setup-household>Set up my stock</button></div>' : ""}
     </div>
   </section>`;
 }
 
 export function renderMissionShopping(state) {
-  const summary = missionSummary(state);
-  if (summary.stage === "shopping") return shoppingPanel(summary, true, state);
-  if (summary.stage === "completed") return completedPanel(summary);
-  if (summary.stage === "ready") {
-    const needsReview = summary.planChanged || summary.checks.length > 0;
-    const preview = reviewPreview(state, summary);
-    return /* HTML */ `<section class="panel mission-next-step">
-      <span class="pill ${needsReview ? "warn" : ""}"
-        >${needsReview ? "Review needed" : "Saved for this visit"}</span
-      >
-      <h2>
-        ${needsReview
-          ? "Check the changes before shopping"
-          : "Your list is ready to use"}
-      </h2>
-      <p>
-        ${summary.checks.length
-          ? "A stock amount changed. Open this shop’s setup to finish the checks."
-          : summary.planChanged
-            ? "Review the products below, then confirm the updated list."
-            : "Check the products and quantities below. Start shopping when you are ready to record actual purchases."}
-      </p>
-      ${reviewPreviewMarkup(preview, summary.planChanged && !summary.checks.length)}
-      <div class="actions">
-        ${summary.checks.length
-          ? '<button class="primary" type="button" data-go="shop-setup">Finish stock checks</button>'
-          : preview.error
-            ? '<button class="primary" type="button" data-go="inventory">Review household stock</button>'
-          : summary.planChanged
-            ? '<button class="primary" type="button" data-mission-action="prepare">Confirm the updated list</button>'
-            : summary.items.length
-              ? '<button class="primary" type="button" data-mission-action="shop">Start shopping</button>'
-              : '<button class="primary" type="button" data-mission-action="finish-empty">Finish without buying</button>'}
-      </div>
-    </section>`;
-  }
-  return /* HTML */ `<section class="panel mission-next-step">
-    <h2>
-      ${summary.stage === "checking"
-        ? "Finish the stock check first"
-        : "Keep this shopping visit together"}
-    </h2>
-    <p>
-      ${summary.stage === "checking"
-        ? "A few amounts need checking before you save this visit's list."
-        : "Start a shop to save your progress and compare the list with what you actually buy."}
-    </p>
-    <button class="primary" type="button" data-go="shop-setup">
-      ${summary.stage === "checking"
-        ? "Continue stock check"
-        : "Plan this shop"}
-    </button>
-  </section>`;
+  return reviewPanel(state, missionSummary(state));
 }

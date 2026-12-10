@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { IDBFactory } from "fake-indexeddb";
 import { initialState } from "../docs/assets/storage.js";
 import { addDays, todayISO } from "../docs/assets/engine.js";
-import { mount, rawState, until } from "./dom-helper.mjs";
+import { mount, rawState, until, prepareShop } from "./dom-helper.mjs";
 
 function fixture() {
   const state = initialState();
@@ -104,7 +104,7 @@ test("unknown ingredients do not produce a positive lookup recommendation when e
   );
 });
 
-test("UPC-A and its EAN-13 representation find the same local product; users can sort candidate prices", async (t) => {
+test("UPC-A and its EAN-13 representation find the same local product without a second suggestion flow", async (t) => {
   const factory = new IDBFactory();
   const before = fixture();
   before.customProducts[0].barcode = "036000291452";
@@ -115,14 +115,11 @@ test("UPC-A and its EAN-13 representation find the same local product; users can
   ui.submit("#lookupForm");
   assert.match(ui.get("#lookupResult").textContent, /My local soap/);
   ui.nav("shopping");
-  ui.change(".candidate-sort", "price");
-  const prices = [...ui.document.querySelectorAll(".candidate-row")].map(
-    (row) => Number(row.dataset.price),
-  );
-  assert.deepEqual(
-    prices,
-    [...prices].sort((a, b) => a - b),
-  );
+  assert.equal(ui.document.querySelector(".candidate-sort"), null);
+  await prepareShop(ui);
+  ui.get("[data-mission-edit]").click();
+  assert.ok(ui.get("#taskProducts [data-task-product]"));
+  assert.equal(ui.get("#taskDialog").open, true);
 });
 
 test("create, correct and delete a household essential with auditable event history", async (t) => {
@@ -217,7 +214,7 @@ test("negative inventory cannot be created by recording more usage than the reco
   assert.equal(ui.get('#recordForm [name="quantity"]').value, "100");
 });
 
-test("household preferences, exclusions, four weights and all optimisation modes persist", async (t) => {
+test("household exclusions and all simple Shop priorities persist without weight controls", async (t) => {
   const ui = await mount(t, new IDBFactory(), "#settings");
   for (const mode of ["lowest-cost", "preference-first", "minimal-waste"]) {
     ui.fill("householdSize", 2, "#settingsForm");
@@ -228,18 +225,9 @@ test("household preferences, exclusions, four weights and all optimisation modes
     ui.change('[name="excludedBrands"][value="Family Home"]', true);
     ui.change('[name="excludedIngredients"][value="Fragrance"]', true);
     ui.fill("ecoPackaging", true, "#settingsForm");
-    for (const weight of [
-      "priceWeight",
-      "needWeight",
-      "preferenceWeight",
-      "ecoWeight",
-    ])
-      ui.fill(weight, 0, "#settingsForm");
-    ui.fill("mode", mode, "#settingsForm");
     ui.submit("#settingsForm");
     await ui.settled();
     const saved = await rawState(ui.factory);
-    assert.equal(saved.prefs.mode, mode);
     assert.equal(saved.prefs.householdSize, 2);
     assert.equal(saved.prefs.shoppingDay, 5);
     assert.equal(saved.prefs.shoppingFrequency, 14);
@@ -247,50 +235,49 @@ test("household preferences, exclusions, four weights and all optimisation modes
     assert.deepEqual(saved.prefs.excludedBrands, ["Family Home"]);
     assert.deepEqual(saved.prefs.excludedIngredients, ["Fragrance"]);
     assert.equal(saved.prefs.ecoPackaging, true);
+    assert.equal(saved.prefs.priceWeight, initialState().prefs.priceWeight);
+    assert.equal(ui.document.querySelector('#settingsForm input[type="range"]'), null);
+    ui.nav("shopping");
+    ui.get("#missionTab-date").click();
+    const form = ui.document.querySelector("#missionForm") ? "#missionForm" : "#weeklyPlanForm";
+    ui.fill("mode", mode, form);
+    ui.submit(form);
+    await ui.settled();
+    assert.equal((await rawState(ui.factory)).prefs.mode, mode);
+    ui.nav("settings");
   }
   ui.nav("shopping");
-  assert.equal(ui.get("#planMode").value, "minimal-waste");
-  ui.change("#planMode", "lowest-cost");
+  ui.get("#missionTab-date").click();
+  assert.equal(ui.get('#weeklyPlanForm [name="mode"]').value, "minimal-waste");
+  ui.fill("mode", "balanced", "#weeklyPlanForm");
+  ui.submit("#weeklyPlanForm");
   await ui.settled();
-  assert.equal((await rawState(ui.factory)).prefs.mode, "lowest-cost");
+  assert.equal((await rawState(ui.factory)).prefs.mode, "balanced");
 });
 
-test("task edits, postponing, rejecting, restoring and confirming affect the real plan once", async (t) => {
+test("shopping selection edits, not-bought restoration and purchase confirmation update the real plan once", async (t) => {
   const factory = new IDBFactory();
   const before = fixture();
   await rawState(factory, before);
   const ui = await mount(t, factory, "#shopping");
-  const id = ui.get("[data-edit-task]").dataset.editTask;
-  ui.get("[data-edit-task]").click();
+  await prepareShop(ui, true);
+  const id = ui.get("[data-mission-edit]").dataset.missionEdit;
+  ui.get("[data-mission-edit]").click();
   ui.fill("productId", "local-soap", "#taskForm");
   ui.fill("count", 2, "#taskForm");
-  ui.fill("date", addDays(todayISO(), 2), "#taskForm");
+  ui.fill("date", todayISO(), "#taskForm");
   ui.submit("#taskForm");
   await ui.settled();
   assert.equal(
     (await rawState(factory)).tasks.find((task) => task.id === id).count,
     2,
   );
-  assert.match(ui.get(".plan-card").textContent, /2 × My local soap/);
-  ui.get(`[data-postpone-task="${id}"]`).click();
-  ui.submit("#taskForm");
+  assert.match(ui.get(".mission-current-choice").textContent, /2 × My local soap/);
+  ui.get('[data-mission-unavailable="soap"]').click();
   await ui.settled();
-  assert.equal(
-    (await rawState(factory)).tasks.find((task) => task.id === id).date,
-    addDays(todayISO(), 3),
-  );
-  ui.get(`[data-reject-task="${id}"]`).click();
-  ui.submit("#taskForm");
+  ui.get('[data-mission-available="soap"]').click();
   await ui.settled();
-  assert.match(ui.get(".plan-card").textContent, /Skipped by you/);
-  ui.get(`[data-restore-task="${id}"]`).click();
-  ui.submit("#taskForm");
-  await ui.settled();
-  assert.equal(
-    (await rawState(factory)).tasks.some((task) => task.id === id),
-    false,
-  );
-  ui.get(`[data-edit-task="${id}"]`).click();
+  ui.get(`[data-mission-edit="${id}"]`).click();
   ui.fill("productId", "local-soap", "#taskForm");
   ui.fill("count", 1, "#taskForm");
   ui.submit("#taskForm");

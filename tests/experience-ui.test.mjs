@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { IDBFactory } from "fake-indexeddb";
 import { initialState } from "../docs/assets/storage.js";
 import { addDays, todayISO } from "../docs/assets/engine.js";
-import { mount, rawState, until } from "./dom-helper.mjs";
+import { mount, rawState, until, prepareShop } from "./dom-helper.mjs";
 
 function household() {
   const state = initialState();
@@ -103,7 +103,9 @@ function household() {
 async function householdUI(t, page = "dashboard", state = household()) {
   const factory = new IDBFactory();
   await rawState(factory, state);
-  return mount(t, factory, "#" + page);
+  const ui = await mount(t, factory, "#" + page);
+  if (page === "shopping") await prepareShop(ui);
+  return ui;
 }
 
 function selectSetupItems(ui, ids) {
@@ -206,18 +208,10 @@ test("the assistant snapshot groups needs by the shopping visit and the list exp
     .map((item) => item.textContent.replace(/\s+/g, " ").trim());
   assert.deepEqual(counts(), ["1 need attention", "1 can wait", "1 already enough"]);
   ui.nav("shopping");
-  const paper = [...ui.document.querySelectorAll(".plan-card")]
-    .find((card) => card.querySelector("h2").textContent === "Toilet paper");
-  assert.ok(paper);
-  assert.match(paper.textContent, /Enough for now/);
-  assert.match(paper.textContent, /Current stock covers the planning period and safety stock/);
-  assert.match(paper.textContent, /No purchase selected/);
-  assert.equal(
-    paper.querySelector("[data-complete-task]"),
-    null,
-  );
+  assert.ok(ui.get("#missionForm"));
+  assert.equal(ui.document.querySelector(".mission-other-suggestions"), null);
   ui.nav("dashboard");
-  ui.get('.shopping-path [data-go="shop-setup"]').click();
+  ui.get('.shopping-path [data-go="shopping"]').click();
   ui.fill("shoppingDate", addDays(todayISO(), 20), "#missionForm");
   ui.fill("budget", "10.50", "#missionForm");
   ui.submit("#missionForm");
@@ -230,7 +224,7 @@ test("the assistant snapshot groups needs by the shopping visit and the list exp
   assert.equal(after.prefs.nextShoppingDate, addDays(todayISO(), 20));
   assert.equal(after.prefs.budget, 1050);
   assert.equal(after.mission.stage, "checking");
-  ui.get('.shopping-path [data-go="shop-setup"]').click();
+  ui.get('.shopping-path [data-go="shopping"]').click();
   ui.get('[data-mission-action="prepare"]').click();
   await ui.settled();
   assert.ok((await rawState(ui.factory)).mission.plan.some((item) => item.categoryId === "bags"));
@@ -298,8 +292,8 @@ test("quick stock actions distinguish approximate stock from a measured recount 
 test("plan changes preview date, money and stock impact before saving, reject invalid budgets, and undo the saved selection", async (t) => {
   const ui = await householdUI(t, "shopping");
   const before = await rawState(ui.factory);
-  const id = ui.get("[data-edit-task]").dataset.editTask;
-  ui.get(`[data-edit-task="${id}"]`).click();
+  const id = ui.get("[data-mission-edit]").dataset.missionEdit;
+  ui.get(`[data-mission-edit="${id}"]`).click();
   ui.fill("productId", "local-soap", "#taskForm");
   ui.fill("count", 2, "#taskForm");
   ui.fill("date", addDays(todayISO(), 5), "#taskForm");
@@ -308,7 +302,7 @@ test("plan changes preview date, money and stock impact before saving, reject in
     ui.get("#taskPreview").textContent,
     /After|Proposed|Your change/,
   );
-  assert.match(ui.get("#taskPreview").textContent, /gap|shortfall|supply/i);
+  assert.equal(ui.get("#taskPreview tbody tr:last-child th").textContent, "Possible shortage (days)");
   assert.deepEqual(await rawState(ui.factory), before);
   ui.fill("count", 100, "#taskForm");
   assert.equal(ui.get("#taskApply").disabled, true);
@@ -330,39 +324,17 @@ test("plan changes preview date, money and stock impact before saving, reject in
   assert.deepEqual(undone.ledger, before.ledger);
 });
 
-test("skip, restore and postponement are reversible reviewed decisions rather than immediate writes", async (t) => {
+test("shopping comparisons cancel without writes and have no second set of task actions", async (t) => {
   const ui = await householdUI(t, "shopping");
   const before = await rawState(ui.factory);
-  const id = ui.get("[data-reject-task]").dataset.rejectTask;
-  ui.get(`[data-reject-task="${id}"]`).click();
+  const id = ui.get("[data-mission-edit]").dataset.missionEdit;
+  ui.get(`[data-mission-edit="${id}"]`).click();
   assert.equal(ui.get("#taskDialog").open, true);
   assert.deepEqual(await rawState(ui.factory), before);
   ui.get("#taskDialog [data-close]").click();
   assert.deepEqual(await rawState(ui.factory), before);
-  ui.get(`[data-reject-task="${id}"]`).click();
-  ui.submit("#taskForm");
-  await ui.settled();
-  assert.equal(
-    (await rawState(ui.factory)).tasks.find((task) => task.id === id).status,
-    "cancelled",
-  );
-  const skipped = await rawState(ui.factory);
-  ui.get(`[data-restore-task="${id}"]`).click();
-  assert.deepEqual(await rawState(ui.factory), skipped);
-  ui.submit("#taskForm");
-  await ui.settled();
-  assert.equal(
-    (await rawState(ui.factory)).tasks.some((task) => task.id === id),
-    false,
-  );
-  ui.get(`[data-postpone-task="${id}"]`).click();
-  assert.equal(ui.get("#taskDialog").open, true);
-  ui.submit("#taskForm");
-  await ui.settled();
-  assert.equal(
-    (await rawState(ui.factory)).tasks.find((task) => task.id === id).status,
-    "postponed",
-  );
+  assert.equal(ui.document.querySelector('[data-reject-task], [data-postpone-task], [data-restore-task]'), null);
+  assert.deepEqual(await rawState(ui.factory), before);
 });
 
 test("receipt rows need explicit review and manual completion for unknown items before an atomic save", async (t) => {
@@ -527,7 +499,10 @@ for (const kind of [
       draft.fill("cost-receipt-1", expected, form);
       draft.change('#receiptReviewForm [name="reviewConfirmed"]', true);
     } else {
-      draft.get("[data-edit-task]").click();
+      await prepareShop(draft);
+      editor.focus();
+      await until(() => editor.status().includes("Updated with changes saved in another tab."), "editor reload after preparing shop");
+      draft.get("[data-mission-edit]").click();
       form = "#taskForm";
       selector = '[name="count"]';
       expected = "2";

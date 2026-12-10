@@ -1,4 +1,4 @@
-import { escapeHtml } from "./ui.js?v=0.4.30";
+import { escapeHtml } from "./ui.js?v=0.4.31";
 
 export function workspaceTabs(id, tabs, selected = tabs[0]?.id) {
   return /* HTML */ `<section class="workspace-tabs" data-workspace="${id}">

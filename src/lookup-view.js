@@ -10,6 +10,7 @@ import {
   formatNumber,
   categoryImage,
   field,
+  modeLabels,
 } from "./ui.js";
 export function sameBarcode(left, right) {
   const normalise = (value) =>
@@ -150,13 +151,12 @@ function renderScanComparison(comparison) {
   }
   return /* HTML */ `<section class="scan-comparison" aria-labelledby="scanComparisonTitle">
     <div class="section-heading"><h3 id="scanComparisonTitle">Compare before buying</h3><span>${escapeHtml(comparison.date)}</span></div>
-    <p class="field-hint">${escapeHtml(comparison.mode)} · ${formatNumber(comparison.forecast.need)} ${escapeHtml(category.unit)} forecast gap · ${money(comparison.remainingBudget)} left for this item</p>
+    <p class="field-hint">${escapeHtml(modeLabels[comparison.mode] || "Balanced")} · ${formatNumber(comparison.forecast.need)} ${escapeHtml(category.unit)} forecast gap · ${money(comparison.remainingBudget)} left for this item</p>
     <div class="scan-options">${column(current, comparison.taskSource === "mission" ? "Current shop list" : "Current suggestion")}${column(scanned, "Scanned product")}</div>
     <p class="scan-decision">${escapeHtml(comparison.replacementReason)}</p>
     ${comparison.canPreviewReplacement ? `<button class="primary" type="button" data-use-scan="${escapeHtml(comparison.product.id)}">Preview this product in my list</button>` : '<button class="secondary" type="button" data-go="shopping">Review Shop</button>'}
     <details class="reason-details"><summary>Why this comparison?</summary>
-      <p>Coverage and urgent needs come first, then your selected priority. Unit price, pack fit, preferred brands and evidenced packaging explain the trade-off; scores are not safety ratings.</p>
-      ${scanned ? `<p>Weighted contribution: price ${formatNumber(scanned.contributions.price * 100)} · fit ${formatNumber(scanned.contributions.need * 100)} · preference ${formatNumber(scanned.contributions.preference * 100)} · packaging ${formatNumber(scanned.contributions.eco * 100)}.</p>` : ""}
+      <p>Stock needs come first, then your chosen priority and product preferences.</p>
       <p class="field-hint">${scanned?.isDemo ? "This is simulated product and price data. Check a real label and price before relying on it." : "Prices are your dated local records, not live store prices."} Previewing or scanning does not record a purchase.</p>
     </details>
   </section>`;

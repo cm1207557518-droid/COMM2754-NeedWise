@@ -1,4 +1,5 @@
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.30";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.31";
+import { modeLabels } from "./ui.js?v=0.4.31";
 import {
   confirmMissionCheck,
   finishMission,
@@ -6,7 +7,7 @@ import {
   setMissionUnavailable,
   startMission,
   startMissionShopping,
-} from "./mission.js?v=0.4.30";
+} from "./mission.js?v=0.4.31";
 
 // The page prepares a draft. app.persist owns the revision-checked save.
 export function installMission(app) {
@@ -64,7 +65,7 @@ export function installMission(app) {
     const identity = [
       "missionConfirm", "missionAction", "missionEdit", "missionCheckStock",
       "missionAvailable", "missionUnavailable", "missionChecks", "missionTab",
-      "edit", "go", "openCapture",
+      "edit", "go", "openCapture", "completeTask",
     ].find((key) => key in focused.dataset);
     return {
       id: focused.id,
@@ -193,6 +194,7 @@ export function installMission(app) {
       const date = String(data.get("shoppingDate") || "");
       const enteredBudget = String(data.get("budget") || "").trim();
       const budget = Number(enteredBudget);
+      const mode = String(data.get("mode") || app.getState().prefs.mode);
       const note = String(data.get("note") || "").trim();
       if (
         !isISODate(date) ||
@@ -214,9 +216,11 @@ export function installMission(app) {
       }
       if (note.length > 300)
         throw new Error("Keep your shopping note within 300 characters.");
+      if (!Object.hasOwn(modeLabels, mode)) throw new Error("Choose a recommendation priority.");
       const next = structuredClone(app.getState());
       next.prefs.nextShoppingDate = date;
       next.prefs.budget = Math.round(budget * 100);
+      next.prefs.mode = mode;
       startMission(next, todayISO(), note);
       await app.persist(
         next,
@@ -280,8 +284,7 @@ export function installMission(app) {
       } else if (data.missionAvailable) {
         await saveAction("available", data.missionAvailable);
       } else if (data.missionAction) {
-        const saved = await saveAction(data.missionAction);
-        if (saved && data.missionAction === "shop") app.go("shopping");
+        await saveAction(data.missionAction);
       }
     } catch (cause) {
       app.notify(cause.message, true);

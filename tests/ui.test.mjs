@@ -5,7 +5,7 @@ import { initialState } from '../docs/assets/storage.js';
 import { products } from '../docs/assets/data.js';
 import { taskList } from '../docs/assets/household.js';
 
-import { mount, rawState, until } from './dom-helper.mjs';
+import { mount, rawState, until, prepareShop } from './dom-helper.mjs';
 
 test('inventory submission persists stock and usage after commit and survives a fresh page mount', async t => {
   const factory = new IDBFactory();
@@ -52,16 +52,15 @@ test('the home stock entry reaches the matching editor and saves a visible updat
   assert.match(laundry.textContent, /180\s+ml/);
 });
 
-test('preference sliders preview their value and only change saved recommendations after submission', async t => {
+test('product preferences preview without sliders and change saved settings only on submission', async t => {
   const ui = await mount(t, new IDBFactory(), '#settings');
-  const slider = ui.get('#settingsForm [name="priceWeight"]');
-  slider.value = '70';
-  slider.dispatchEvent(new ui.window.Event('input', { bubbles: true }));
-  assert.equal(ui.get('#priceWeightValue').textContent, '70');
+  assert.equal(ui.document.querySelector('#settingsForm input[type="range"]'), null);
+  ui.change('#settingsForm [name="ecoPackaging"]', true);
   assert.equal(await rawState(ui.factory), undefined);
   ui.submit('#settingsForm');
   await ui.settled();
-  assert.equal((await rawState(ui.factory)).prefs.priceWeight, 70);
+  assert.equal((await rawState(ui.factory)).prefs.ecoPackaging, true);
+  assert.equal((await rawState(ui.factory)).prefs.priceWeight, initialState().prefs.priceWeight);
 });
 
 test('inventory cancel and invalid negative values leave persisted state unchanged', async t => {
@@ -112,6 +111,7 @@ test('purchase cancellation does not change data; confirmation updates stock, bu
   const factory = new IDBFactory();
   await rawState(factory, initialState());
   const ui = await mount(t, factory, '#shopping');
+  await prepareShop(ui, true);
   const button = ui.get('[data-complete-task]');
   const before = await rawState(factory);
   const task = taskList(before).find(item => item.id === button.dataset.completeTask);
@@ -220,9 +220,7 @@ test('invalid saved data stays untouched while the business form is disabled', a
 test('populated calendar exports work, while empty plans show feedback without a download', async t => {
   const ui = await mount(t, new IDBFactory(), '#settings');
   assert.equal(ui.document.querySelector('#exportData'), null);
-  ui.nav('shopping');
-  ui.get('[data-workspace="shopping"] [data-workspace-tab="suggestions"]').click();
-  ui.get('.shopping-tools > button').click();
+  ui.nav('calendar');
   ui.get('#calendarExport').click();
   assert.equal(ui.downloads.length, 1);
   assert.equal(ui.downloads[0].name, 'needwise-shopping-plan.ics');
@@ -232,10 +230,8 @@ test('populated calendar exports work, while empty plans show feedback without a
   ui.fill('budget', 0, '#settingsForm');
   ui.submit('#settingsForm');
   await ui.settled();
-  ui.nav('shopping');
+  ui.nav('calendar');
   assert.equal(ui.document.querySelectorAll('[data-complete-task]').length, 0);
-  ui.get('[data-workspace="shopping"] [data-workspace-tab="suggestions"]').click();
-  ui.get('.shopping-tools > button').click();
   ui.get('#calendarExport').click();
   assert.equal(ui.downloads.length, 1);
   assert.match(ui.status(), /no planned purchases to export/);

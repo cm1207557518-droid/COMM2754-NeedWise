@@ -132,8 +132,7 @@ test("a receipt save preserves unsaved background preference fields and choices 
   const before = await rawState(ui.factory);
   ui.fill("householdSize", 3, "#settingsForm");
   ui.fill("budget", "12.34", "#settingsForm");
-  ui.fill("priceWeight", 70, "#settingsForm");
-  ui.fill("mode", "preference-first", "#settingsForm");
+  ui.change('#settingsForm [name="ecoPackaging"]', true);
   ui.change('#settingsForm [name="excludedBrands"][value="Everyday Home"]', true);
   // Preferences has no receipt launcher. Opening the shared native dialog
   // directly isolates save-refresh preservation of the sibling settings form.
@@ -148,9 +147,7 @@ test("a receipt save preserves unsaved background preference fields and choices 
   assert.equal(ui.window.location.hash, "#settings");
   assert.equal(ui.get('#settingsForm [name="householdSize"]').value, "3");
   assert.equal(ui.get('#settingsForm [name="budget"]').value, "12.34");
-  assert.equal(ui.get('#settingsForm [name="priceWeight"]').value, "70");
-  assert.equal(ui.get("#priceWeightValue").textContent, "70");
-  assert.equal(ui.get('#settingsForm [name="mode"]').value, "preference-first");
+  assert.equal(ui.get('#settingsForm [name="ecoPackaging"]').checked, true);
   assert.equal(ui.get('#settingsForm [name="excludedBrands"][value="Everyday Home"]').checked, true);
   assert.match(ui.get("#excludedBrandsPrompt").textContent, /Everyday Home/);
 });
@@ -200,7 +197,7 @@ test("each business page has one shared title and the essential editor closes fr
     assert.equal(ui.get("main h1").id, "crumb");
     assert.equal(ui.document.querySelector("#content .setup-page-nav"), null);
     if (["inventory", "settings", "shop-setup", "shopping"].includes(route))
-      assert.ok(ui.get(".workspace-header .setup-page-nav"));
+      assert.equal(ui.document.querySelector(".workspace-header .setup-page-nav"), null);
   }
   ui.nav("inventory");
   ui.get("[data-add-item]").click();

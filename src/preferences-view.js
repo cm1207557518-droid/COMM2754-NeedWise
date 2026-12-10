@@ -3,7 +3,7 @@ import { todayISO } from "./engine.js";
 import { preferenceOptions } from "./preference-options.js";
 import { renderScenarioFields, scenarioType } from "./scenarios.js";
 import { renderPreferenceImpact } from "./preference-impact.js";
-import { escapeHtml, field, modeOptions } from "./ui.js";
+import { escapeHtml, field } from "./ui.js";
 import { workspaceTabs, workspacePager } from "./workspace-view.js";
 
 function preferenceGroup(topic, title, content) {
@@ -54,7 +54,6 @@ export function renderPreferences(state) {
         'type="number" min="0" max="200" step="0.01" required')}
       ${field("Household size", "householdSize", prefs.householdSize || 1,
         'type="number" min="1" max="20" required')}
-      <label>Shopping priority<select name="mode">${modeOptions(prefs.mode)}</select></label>
     </div>`);
   const shopping = preferenceGroup("shopping", "Shopping rhythm", /* HTML */ `
     <div class="formgrid">
@@ -87,19 +86,6 @@ export function renderPreferences(state) {
       </label>
     </div>
     <p class="field-hint">Ingredient exclusions also leave out products with unknown ingredients.</p>`);
-  const weights = preferenceGroup("weights", "What matters most", /* HTML */ `
-    <div class="weight-grid">
-      ${[
-        ["priceWeight", "Unit price", prefs.priceWeight],
-        ["needWeight", "Pack fit", prefs.needWeight],
-        ["preferenceWeight", "Your preferences", prefs.preferenceWeight],
-        ["ecoWeight", "Packaging evidence", prefs.ecoWeight || 0],
-      ].map(([name, label, value]) => /* HTML */ `<label class="weight-card">
-        <span class="weight-title"><span>${label}</span><output id="${name}Value" for="${name}">${value}</output></span>
-        <input id="${name}" name="${name}" type="range" min="0" max="100" step="1" value="${value}" />
-      </label>`).join("")}
-    </div>
-    <p id="weightModeHint" class="field-hint">Editing a slider uses Custom weights. Firm filters, budget and stock coverage still come first. Packaging weight needs the packaging option switched on.</p>`);
   const routineForm = /* HTML */ `
     <p id="routineDraft" class="notice" role="status" hidden></p>
     <form id="adjustmentForm" class="formgrid">
@@ -136,8 +122,7 @@ export function renderPreferences(state) {
       </section>
       <section class="preference-tabpanel" id="preference-panel-products" hidden
         role="tabpanel" aria-labelledby="preference-tab-products">
-        <div class="preference-groups" data-paged-list="product-settings" data-page-size="2" data-mobile-size="1">${products}${weights}</div>
-        ${workspacePager("product-settings", "Product preference pagination")}
+        <div class="preference-groups preference-groups-single">${products}</div>
       </section>
       <div class="preference-save" id="preferenceSave">
         <div id="preferenceImpact" class="preference-impact" aria-live="polite">${renderPreferenceImpact(state)}</div>

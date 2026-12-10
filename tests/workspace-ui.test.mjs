@@ -5,7 +5,7 @@ import { initialState } from "../src/storage.js";
 import { catalogue, recordStock } from "../src/household.js";
 import { startMission, missionChecks, confirmMissionCheck, prepareMission } from "../src/mission.js";
 import { todayISO } from "../src/engine.js";
-import { mount, rawState } from "./dom-helper.mjs";
+import { mount, rawState, prepareShop } from "./dom-helper.mjs";
 
 const visible = (ui, selector) => [...ui.document.querySelectorAll(selector)].filter((element) => !element.closest("[hidden]"));
 
@@ -26,7 +26,7 @@ test("the planning preview paginates as soon as its tab is revealed", async (t) 
   assert.equal(state.mission.plan.length, 7);
   const factory = new IDBFactory();
   await rawState(factory, state);
-  const ui = await mount(t, factory, "#shop-setup", (window) => { window.innerWidth = 390; });
+  const ui = await mount(t, factory, "#shopping", (window) => { window.innerWidth = 390; });
   ui.get('.mission-progress [data-mission-tab="date"]').click();
   assert.equal(ui.get("#missionPanel-review").hidden, true);
   ui.get('.mission-progress [data-mission-tab="review"]').click();
@@ -50,22 +50,23 @@ test("closing a detail after resizing reveals and refocuses its paged opener", a
   const factory = new IDBFactory();
   await rawState(factory, state);
   const ui = await mount(t, factory, "#shopping");
-  ui.get('[data-workspace-tab="suggestions"]').click();
-  const cards = [...ui.document.querySelectorAll('[data-paged-list="suggestions"] > [data-page-item]')];
+  await prepareShop(ui);
+  const saved = await rawState(factory);
+  const cards = [...ui.document.querySelectorAll('[data-paged-list="mission-preview"] > [data-page-item]')];
   assert.ok(cards.length >= 2);
-  const opener = cards[1].querySelector(".workspace-detail-open");
+  const opener = cards[1].querySelector("[data-mission-edit]");
   opener.click();
-  const dialog = cards[1].querySelector("dialog");
+  const dialog = ui.get("#taskDialog");
   assert.equal(dialog.open, true);
   ui.window.innerWidth = 390;
   ui.window.dispatchEvent(new ui.window.Event("resize"));
-  dialog.querySelector("[data-workspace-close]").click();
+  dialog.querySelector("[data-close]").click();
   dialog.dispatchEvent(new ui.window.Event("close"));
   assert.equal(dialog.open, false);
   assert.equal(cards[1].hidden, false);
   assert.equal(ui.document.activeElement, opener);
-  assert.equal(ui.get('[data-workspace-pager="suggestions"] [role=status]').textContent, `Page 2 of ${cards.length}`);
-  assert.deepEqual(await rawState(factory), state);
+  assert.equal(ui.get('[data-workspace-pager="mission-preview"] [role=status]').textContent, `Page 2 of ${cards.length}`);
+  assert.deepEqual(await rawState(factory), saved);
 });
 
 for (const page of ["dashboard", "settings", "inventory", "shop-setup", "shopping", "calendar", "lookup"]) {
@@ -80,7 +81,7 @@ for (const page of ["dashboard", "settings", "inventory", "shop-setup", "shoppin
   });
 }
 
-for (const [page, id] of [["dashboard", "home"], ["inventory", "inventory"], ["shopping", "shopping"], ["lookup", "lookup"]]) {
+for (const [page, id] of [["dashboard", "home"], ["inventory", "inventory"]]) {
   test(`${page} switches exactly one workspace panel without changing saved data`, async (t) => {
     const factory = new IDBFactory();
     const before = initialState();
@@ -234,34 +235,29 @@ test("read-only details never trigger a discard warning on page navigation", asy
   assert.ok(ui.get("#stockTable"));
 });
 
-test("switching mobile preference tabs paginates the newly visible groups", async (t) => {
+test("mobile product preferences need no empty weights page", async (t) => {
   const factory = new IDBFactory(); const before = initialState(); await rawState(factory, before);
   const ui = await mount(t, factory, "#settings", (window) => { window.innerWidth = 390; });
   ui.get('[data-preference-tab="products"]').click();
-  const list = '[data-paged-list="product-settings"]';
-  assert.equal(visible(ui, `${list} > [data-page-item]`).length, 1);
-  assert.equal(ui.get('[data-workspace-pager="product-settings"]').hidden, false);
-  ui.get('[data-workspace-pager="product-settings"] [data-workspace-page="1"]').click();
-  const slider = ui.get('#settingsForm [name="priceWeight"]');
-  assert.equal(slider.closest("[data-page-item]").hidden, false);
-  ui.fill("priceWeight", 88, "#settingsForm");
+  assert.equal(ui.document.querySelector('[data-workspace-pager="product-settings"]'), null);
+  assert.equal(ui.document.querySelector('#settingsForm input[type="range"]'), null);
+  ui.change('#settingsForm [name="ecoPackaging"]', true);
   ui.submit("#settingsForm"); await ui.settled();
-  assert.equal((await rawState(factory)).prefs.priceWeight, 88);
+  assert.equal((await rawState(factory)).prefs.priceWeight, before.prefs.priceWeight);
+  assert.equal((await rawState(factory)).prefs.ecoPackaging, true);
   assert.equal((await rawState(factory)).prefs.budget, before.prefs.budget);
-  assert.equal(ui.get('#settingsForm [name="priceWeight"]').closest("[data-page-item]").hidden, false);
+  assert.equal(ui.get('#preference-panel-products').hidden, false);
 });
 
-test("shopping comparisons and extra tools are modal without losing purchase controls", async (t) => {
+test("Shop compares within the item modal and keeps one set of capture tools", async (t) => {
   const ui = await mount(t, new IDBFactory(), "#shopping");
-  ui.get('[data-workspace="shopping"] [data-workspace-tab="suggestions"]').click();
-  const card = ui.get('.plan-card:not([hidden])');
-  assert.ok(card.querySelector('[data-complete-task][data-purchase-source="task"]'));
-  card.querySelector('.workspace-detail-open').click();
-  const comparison = card.querySelector('dialog');
+  await prepareShop(ui, true);
+  ui.get('[data-mission-edit]').click();
+  const comparison = ui.get('#taskDialog');
   assert.equal(comparison.open, true);
-  assert.ok(comparison.querySelector('.candidate-list'));
-  comparison.querySelector('[data-workspace-close]').click();
-  ui.get('.shopping-tools > button').click();
-  assert.equal(ui.get('.shopping-tools dialog').open, true);
-  assert.equal(ui.get('#calendarExport').closest('dialog'), ui.get('.shopping-tools dialog'));
+  assert.ok(comparison.querySelector('.task-product-list'));
+  comparison.querySelector('[data-close]').click();
+  assert.equal(ui.document.querySelectorAll('.shop-tools [data-open-capture]').length, 2);
+  assert.equal(ui.document.querySelector('.mission-other-suggestions'), null);
+  assert.ok(ui.get('[data-complete-task][data-purchase-source="mission"]'));
 });

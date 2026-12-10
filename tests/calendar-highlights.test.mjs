@@ -92,7 +92,8 @@ test("a blocked task remains discoverable but is marked for review rather than u
   assert.match(ui.get(day).getAttribute("aria-label"), /Toothpaste: needs review/);
   assert.equal(ui.get(`${day} .calendar-full-amount`).textContent.trim(), "0 ml");
   ui.get(day).click();
-  assert.equal(ui.get(`#calendarPanel-purchases [data-complete-task="${ui.source.tasks[0].id}"]`).disabled, true);
+  assert.equal(ui.document.querySelector('#calendarPanel-purchases [data-complete-task]'), null);
+  assert.ok(ui.get('#calendarPanel-purchases [data-go="shopping"]'));
   assert.equal((await rawState(ui.factory)).ledger.length, 0);
 });
 

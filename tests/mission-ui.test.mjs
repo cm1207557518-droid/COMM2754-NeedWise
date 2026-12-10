@@ -63,7 +63,7 @@ function assertSelectedTab(ui, value) {
   }
 }
 
-test("the home page leads to four manual steps without changing household records", async (t) => {
+test("the home page leads to one Shop and household setup without changing records", async (t) => {
   const factory = new IDBFactory();
   const before = household();
   await rawState(factory, before);
@@ -74,8 +74,7 @@ test("the home page leads to four manual steps without changing household record
   const steps = [
     ["settings", "Household preferences", "#settingsForm"],
     ["inventory", "Check your stock", ".inventory-table"],
-    ["shop-setup", "Plan this shop", "#missionForm"],
-    ["shopping", "Review & shop", ".plan-card"],
+    ["shopping", "Shop", "#missionForm"],
   ];
   assert.deepEqual(
     [...ui.document.querySelectorAll(".shopping-path button[data-go]")].map(
@@ -101,7 +100,7 @@ test("sidebar steps match the home path and highlight the page that was opened",
   await rawState(factory, before);
   const ui = await mount(t, factory);
   const manual = ui.get(".nav-manual-steps");
-  const pages = ["settings", "inventory", "shop-setup", "shopping"];
+  const pages = ["settings", "inventory", "shopping"];
   assert.deepEqual(
     [...manual.querySelectorAll("button[data-page]")].map(
       (button) => button.dataset.page,
@@ -133,14 +132,14 @@ test("sidebar steps match the home path and highlight the page that was opened",
   }
 
   ui.nav("dashboard");
-  ui.get('.shopping-path [data-go="shop-setup"]').click();
-  assert.equal(ui.window.location.hash, "#shop-setup");
+  ui.get('.shopping-path [data-go="shopping"]').click();
+  assert.equal(ui.window.location.hash, "#shopping");
   const current = [
     ...ui.document.querySelectorAll('button[data-page][aria-current="page"]'),
   ];
   assert.equal(current.length, 1);
-  assert.equal(current[0], ui.get('.nav-manual-steps [data-page="shop-setup"]'));
-  assert.match(current[0].textContent, /Plan this shop/);
+  assert.equal(current[0], ui.get('.nav-manual-steps [data-page="shopping"]'));
+  assert.equal(current[0].querySelector("span:last-child").textContent, "Shop");
   assert.deepEqual(await rawState(factory), before);
 });
 
@@ -186,39 +185,36 @@ test("an assistant answer focuses the manual path without hiding content or savi
   assert.equal(task.hidden, false);
   assert.equal(
     task.querySelectorAll(".shopping-path button[data-go]").length,
-    4,
+    3,
   );
   assert.deepEqual(await rawState(factory), before);
 });
 
-test("a shopping task saves its date, budget and note and resumes after reopening", async (t) => {
+test("a shopping task saves its date, budget and priority and resumes after reopening", async (t) => {
   const factory = new IDBFactory();
   const before = household();
   await rawState(factory, before);
   const ui = await mount(t, factory);
-  ui.get('.shopping-path [data-go="shop-setup"]').click();
-  assert.equal(ui.window.location.hash, "#shop-setup");
+  ui.get('.shopping-path [data-go="shopping"]').click();
+  assert.equal(ui.window.location.hash, "#shopping");
   ui.fill("shoppingDate", addDays(todayISO(), 2), "#missionForm");
   ui.fill("budget", "18.50", "#missionForm");
-  ui.fill("note", "<img src=x> Check bathroom first", "#missionForm");
+  ui.fill("mode", "preference-first", "#missionForm");
   ui.submit("#missionForm");
   await ui.settled();
   const saved = await rawState(factory);
-  assert.equal(ui.window.location.hash, "#shop-setup");
+  assert.equal(ui.window.location.hash, "#shopping");
   assert.equal(saved.mission.stage, "checking");
   assert.equal(saved.prefs.nextShoppingDate, addDays(todayISO(), 2));
   assert.equal(saved.prefs.budget, 1850);
-  assert.equal(saved.mission.note, "<img src=x> Check bathroom first");
+  assert.equal(saved.prefs.mode, "preference-first");
   assert.deepEqual(saved.categories, before.categories);
   assert.deepEqual(saved.ledger, before.ledger);
   assert.equal(ui.document.querySelector(".workspace-context img"), null);
 
-  const reopened = await mount(t, factory, "#shop-setup");
+  const reopened = await mount(t, factory, "#shopping");
   assert.equal(reopened.document.querySelector("#missionForm"), null);
-  assert.match(
-    reopened.get(".workspace-context").textContent,
-    /Check bathroom first/,
-  );
+  assert.equal(reopened.document.querySelector(".workspace-context"), null);
   assert.ok(reopened.get("#weeklyPlanForm"));
   assert.equal(
     reopened.get('#weeklyPlanForm [name="nextShoppingDate"]').value,
@@ -236,28 +232,28 @@ test("selected planning tabs and completed steps are independent", async (t) => 
   const readyState = preparedShop(household());
   const readyFactory = new IDBFactory();
   await rawState(readyFactory, readyState);
-  const ready = await mount(t, readyFactory, "#shop-setup");
+  const ready = await mount(t, readyFactory, "#shopping");
   assertSelectedTab(ready, "review");
   assert.deepEqual(progressState(ready), {
-    current: "Review the list",
+    current: "Review & shop",
     done: 2,
   });
 
   startMissionShopping(readyState);
   const shoppingFactory = new IDBFactory();
   await rawState(shoppingFactory, readyState);
-  const shopping = await mount(t, shoppingFactory, "#shop-setup");
+  const shopping = await mount(t, shoppingFactory, "#shopping");
   assertSelectedTab(shopping, "review");
   assert.ok(shopping.get("#missionPanel-review .mission-review-table"));
   assert.deepEqual(progressState(shopping), {
-    current: "Review the list",
-    done: 3,
+    current: "Review & shop",
+    done: 2,
   });
   shopping.get("#missionTab-date").click();
   assertSelectedTab(shopping, "date");
   assert.deepEqual(progressState(shopping), {
     current: "When are you shopping?",
-    done: 3,
+    done: 2,
   });
   shopping.get("#missionTab-checks").click();
   assertSelectedTab(shopping, "checks");
@@ -269,32 +265,32 @@ test("selected planning tabs and completed steps are independent", async (t) => 
   finishMission(readyState);
   const completedFactory = new IDBFactory();
   await rawState(completedFactory, readyState);
-  const completed = await mount(t, completedFactory, "#shop-setup");
+  const completed = await mount(t, completedFactory, "#shopping");
   assertSelectedTab(completed, "review");
   assert.equal(progressState(completed).done, 3);
-  assert.match(completed.get("#missionPanel-review").textContent, /Here is what actually happened/);
+  assert.match(completed.get("#missionPanel-review").textContent, /Shopping summary/);
 });
 
 test("planning tabs switch in place and keep an unsaved new-shop form", async (t) => {
   const factory = new IDBFactory();
   const before = household();
   await rawState(factory, before);
-  const ui = await mount(t, factory, "#shop-setup");
+  const ui = await mount(t, factory, "#shopping");
   assertSelectedTab(ui, "date");
   const form = ui.get("#missionForm");
   ui.fill("shoppingDate", addDays(todayISO(), 2), "#missionForm");
   ui.fill("budget", "18.50", "#missionForm");
-  ui.fill("note", "Check bathroom first", "#missionForm");
+  ui.fill("mode", "balanced", "#missionForm");
   for (const value of ["checks", "review", "date"]) {
     ui.get(`#missionTab-${value}`).click();
     assertSelectedTab(ui, value);
-    assert.equal(ui.window.location.hash, "#shop-setup");
+    assert.equal(ui.window.location.hash, "#shopping");
     assert.equal(ui.get("#missionForm"), form);
     assert.deepEqual(await rawState(factory), before);
   }
   assert.equal(form.elements.namedItem("shoppingDate").value, addDays(todayISO(), 2));
   assert.equal(form.elements.namedItem("budget").value, "18.50");
-  assert.equal(form.elements.namedItem("note").value, "Check bathroom first");
+  assert.equal(form.elements.namedItem("mode").value, "balanced");
   ui.submit("#missionForm");
   await ui.settled();
   assertSelectedTab(ui, "checks");
@@ -304,7 +300,7 @@ test("planning tabs support arrow keys, Home and End without saving", async (t) 
   const factory = new IDBFactory();
   const before = household();
   await rawState(factory, before);
-  const ui = await mount(t, factory, "#shop-setup");
+  const ui = await mount(t, factory, "#shopping");
   for (const [from, key, to] of [
     ["date", "ArrowRight", "checks"],
     ["checks", "End", "review"],
@@ -326,7 +322,7 @@ test("opening the review tab cannot bypass stock checks and saves retain date dr
   startMission(state);
   const factory = new IDBFactory();
   await rawState(factory, state);
-  const ui = await mount(t, factory, "#shop-setup");
+  const ui = await mount(t, factory, "#shopping");
   ui.get("#missionTab-date").click();
   ui.fill("budget", "19.25", "#weeklyPlanForm");
   const dateForm = ui.get("#weeklyPlanForm");
@@ -355,7 +351,7 @@ test("saved date edits retain the selected tab and require updated list confirma
   const state = preparedShop(household());
   const factory = new IDBFactory();
   await rawState(factory, state);
-  const ui = await mount(t, factory, "#shop-setup");
+  const ui = await mount(t, factory, "#shopping");
   ui.get("#missionTab-date").click();
   ui.fill("nextShoppingDate", addDays(todayISO(), 2), "#weeklyPlanForm");
   ui.submit("#weeklyPlanForm");
@@ -363,7 +359,7 @@ test("saved date edits retain the selected tab and require updated list confirma
   assertSelectedTab(ui, "date");
   ui.get("#missionTab-review").click();
   assertSelectedTab(ui, "review");
-  assert.match(ui.get("#missionPanel-review").textContent, /Your plan changed/);
+  assert.match(ui.get("#missionPanel-review").textContent, /Review your changes/);
   assert.equal(ui.get("#missionPanel-review").querySelector('[data-mission-action="shop"]'), null);
   ui.get('#missionPanel-review [data-mission-action="prepare"]').click();
   await ui.settled();
@@ -376,7 +372,7 @@ test("an invalidated stock check updates tab status and opens the checks panel",
   state.categories.find((item) => item.id === state.mission.checkCategoryIds[0]).stock += 1;
   const factory = new IDBFactory();
   await rawState(factory, state);
-  const ui = await mount(t, factory, "#shop-setup");
+  const ui = await mount(t, factory, "#shopping");
   assertSelectedTab(ui, "review");
   assert.equal(progressState(ui).done, 1);
   assert.match(ui.get("#missionTab-checks").textContent, /1 still to check/);
@@ -392,7 +388,7 @@ test("stock checks can be reviewed without a purchase and missing usage cannot b
   startMission(state);
   const factory = new IDBFactory();
   await rawState(factory, state);
-  const ui = await mount(t, factory, "#shop-setup");
+  const ui = await mount(t, factory, "#shopping");
   assert.ok(ui.get('[data-edit="toothpaste"]'));
   assert.equal(
     ui.document.querySelector('[data-mission-confirm="toothpaste"]'),
@@ -409,7 +405,7 @@ test("stock checks can be reviewed without a purchase and missing usage cannot b
     1,
   );
   ui.nav("dashboard");
-  ui.get('.shopping-path [data-go="shop-setup"]').click();
+  ui.get('.shopping-path [data-go="shopping"]').click();
   ui.get('[data-mission-confirm="toothpaste"]').click();
   await ui.settled();
   const before = await rawState(factory);
@@ -482,7 +478,7 @@ test("a shopping list records a real purchase, resolves unbought items and produ
   assert.equal(missionSummary(finished).actualCost, actualCost);
   assert.match(
     ui.get(".mission-summary").textContent,
-    /Here is what actually happened/,
+    /Shopping summary/,
   );
   assert.deepEqual(finished.ledger, reconciled.ledger);
 });
@@ -490,9 +486,9 @@ test("a shopping list records a real purchase, resolves unbought items and produ
 test("an older tab keeps a new shopping form and cannot overwrite another tab's changes", async (t) => {
   const factory = new IDBFactory();
   await rawState(factory, household());
-  const draft = await mount(t, factory, "#shop-setup");
+  const draft = await mount(t, factory, "#shopping");
   const editor = await mount(t, factory, "#inventory");
-  draft.fill("note", "Keep my draft", "#missionForm");
+  draft.fill("budget", "17.50", "#missionForm");
   const original = draft.get("#missionForm");
   editor.edit("toothpaste");
   editor.fill("stock", "42");
@@ -505,13 +501,13 @@ test("an older tab keeps a new shopping form and cannot overwrite another tab's 
     "mission form conflict warning",
   );
   assert.equal(draft.get("#missionForm"), original);
-  assert.equal(draft.get('#missionForm [name="note"]').value, "Keep my draft");
+  assert.equal(draft.get('#missionForm [name="budget"]').value, "17.50");
   draft.get("#missionTab-checks").click();
   assertSelectedTab(draft, "checks");
   draft.get("#missionTab-date").click();
   assertSelectedTab(draft, "date");
   assert.equal(draft.get("#missionForm"), original);
-  assert.equal(draft.get('#missionForm [name="note"]').value, "Keep my draft");
+  assert.equal(draft.get('#missionForm [name="budget"]').value, "17.50");
   assert.equal(draft.get('#missionForm button[type="submit"]').disabled, true);
   draft.submit("#missionForm");
   assert.deepEqual(await rawState(factory), committed);

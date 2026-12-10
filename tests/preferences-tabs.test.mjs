@@ -23,8 +23,8 @@ test("preferences merge related settings into three real tabs without changing f
   assert.equal(ui.document.querySelectorAll('.preference-tabpanel').length, 3);
   assert.equal(ui.document.querySelector('#preference-panel-shopping'), null);
   assert.equal(ui.document.querySelector('#preference-panel-weights'), null);
-  const householdNames = ["monthlyBudget", "budget", "householdSize", "mode", "nextShoppingDate", "shoppingFrequency", "lead", "shoppingDay", "horizon"];
-  const productNames = ["preferredBrands", "excludedBrands", "excludedIngredients", "fragranceFree", "ecoPackaging", "priceWeight", "needWeight", "preferenceWeight", "ecoWeight"];
+  const householdNames = ["monthlyBudget", "budget", "householdSize", "nextShoppingDate", "shoppingFrequency", "lead", "shoppingDay", "horizon"];
+  const productNames = ["preferredBrands", "excludedBrands", "excludedIngredients", "fragranceFree", "ecoPackaging"];
   const fields = [...ui.document.querySelectorAll('#settingsForm [name]')];
   assert.deepEqual(new Set(fields.map(field => field.name)), new Set([...householdNames, ...productNames]));
   for (const field of fields) {
@@ -43,13 +43,13 @@ test("preferences merge related settings into three real tabs without changing f
   assert.equal(await rawState(ui.factory), undefined);
 });
 
-test("merged groups keep five local decorative illustrations with stable aspect ratios", async (t) => {
+test("simplified groups keep four local decorative illustrations with stable aspect ratios", async (t) => {
   const ui = await mount(t, new IDBFactory(), "#settings");
   const before = new ui.window.FormData(ui.get("#settingsForm"));
   const sources = new Set();
-  const owners = { household: "household", shopping: "household", products: "products", weights: "products", routines: "routines" };
+  const owners = { household: "household", shopping: "household", products: "products", routines: "routines" };
   assert.equal(panel(ui, "household").querySelectorAll(".preference-art").length, 2);
-  assert.equal(panel(ui, "products").querySelectorAll(".preference-art").length, 2);
+  assert.equal(panel(ui, "products").querySelectorAll(".preference-art").length, 1);
   assert.equal(panel(ui, "routines").querySelectorAll(".preference-art").length, 1);
   for (const [topic, owner] of Object.entries(owners)) {
     const scene = panel(ui, owner).querySelectorAll(`[aria-labelledby="preference-group-${topic}"] .preference-art`);
@@ -74,7 +74,7 @@ test("merged groups keep five local decorative illustrations with stable aspect 
     tab(ui, owner).click();
     selected(ui, owner);
   }
-  assert.equal(sources.size, 5);
+  assert.equal(sources.size, 4);
   assert.deepEqual([...new ui.window.FormData(ui.get("#settingsForm"))], [...before]);
   assert.equal(await rawState(ui.factory), undefined);
 });
@@ -92,7 +92,7 @@ test("tab switches preserve drafts and save all preference fields together once"
   const brand = ui.get('#settingsForm [name="preferredBrands"]');
   ui.change('#settingsForm [name="preferredBrands"]', true);
   const brandValue = brand.value;
-  ui.fill("priceWeight", 70, "#settingsForm");
+  ui.change('#settingsForm [name="ecoPackaging"]', true);
   tab(ui, "routines").click();
   tab(ui, "household").click();
   assert.equal(ui.get('#settingsForm [name="budget"]').value, "12.50");
@@ -110,7 +110,8 @@ test("tab switches preserve drafts and save all preference fields together once"
   assert.equal(saved.prefs.shoppingFrequency, 10);
   assert.equal(saved.prefs.fragranceFree, true);
   assert.ok(saved.prefs.preferredBrands.includes(brandValue));
-  assert.equal(saved.prefs.priceWeight, 70);
+  assert.equal(saved.prefs.priceWeight, before.prefs.priceWeight);
+  assert.equal(saved.prefs.ecoPackaging, true);
   assert.equal(saved.categories[0].daily, before.categories[0].daily * 2 / before.prefs.householdSize);
   ui.submit("#settingsForm");
   await ui.settled();
@@ -163,7 +164,7 @@ test("saving and removing routines do not overwrite unsubmitted preferences or r
   const ui = await mount(t, factory, "#settings");
   ui.fill("budget", 11, "#settingsForm");
   tab(ui, "products").click();
-  ui.fill("priceWeight", 80, "#settingsForm");
+  ui.change('#settingsForm [name="ecoPackaging"]', !before.prefs.ecoPackaging);
   ui.change('#settingsForm [name="fragranceFree"]', !before.prefs.fragranceFree);
   tab(ui, "routines").click();
   assert.equal(ui.get("#settingsForm").hidden, true);
@@ -173,8 +174,7 @@ test("saving and removing routines do not overwrite unsubmitted preferences or r
   selected(ui, "routines");
   assert.equal((await rawState(factory)).prefs.budget, before.prefs.budget);
   assert.equal(ui.get('#settingsForm [name="budget"]').value, "11");
-  assert.equal(ui.get('#settingsForm [name="priceWeight"]').value, "80");
-  assert.equal(ui.get('#priceWeightValue').textContent, "80");
+  assert.equal(ui.get('#settingsForm [name="ecoPackaging"]').checked, !before.prefs.ecoPackaging);
   assert.equal(ui.get('#settingsForm [name="fragranceFree"]').checked, !before.prefs.fragranceFree);
   ui.fill("label", "Next visit", "#adjustmentForm");
   ui.get('[data-workspace="routines"] [data-workspace-tab="saved"]').click();
@@ -206,7 +206,7 @@ test("keyboard tab navigation wraps and keeps one tab in the tab order", async (
 test("a failed preference save keeps the selected tab, entries and focus", async (t) => {
   const ui = await mount(t, new IDBFactory(), "#settings");
   tab(ui, "products").click();
-  ui.fill("priceWeight", 66, "#settingsForm");
+  ui.change('#settingsForm [name="ecoPackaging"]', true);
   const put = IDBObjectStore.prototype.put;
   IDBObjectStore.prototype.put = function () { throw new Error("Simulated write failure"); };
   t.after(() => { IDBObjectStore.prototype.put = put; });
@@ -215,7 +215,7 @@ test("a failed preference save keeps the selected tab, entries and focus", async
   await ui.settled();
   selected(ui, "products");
   assert.match(ui.status(), /Save failed/);
-  assert.equal(ui.get('#settingsForm [name="priceWeight"]').value, "66");
+  assert.equal(ui.get('#settingsForm [name="ecoPackaging"]').checked, true);
   assert.equal(ui.document.activeElement, ui.get('#settingsForm [type="submit"]'));
   assert.equal(await rawState(ui.factory), undefined);
 });

@@ -1,5 +1,5 @@
-import { money } from "./engine.js?v=0.4.30";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.30";
+import { money } from "./engine.js?v=0.4.31";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.31";
 
 export function renderTaskComparison(preview, unit = "units") {
   if (!preview) return "";
@@ -9,23 +9,18 @@ export function renderTaskComparison(preview, unit = "units") {
     ["This purchase", money(before.cost), money(after.cost)],
     ["Whole plan", money(before.totalCost), money(after.totalCost)],
     [
-      "Demand covered",
-      `${Math.round(before.coverage * 100)}%`,
-      `${Math.round(after.coverage * 100)}%`,
-    ],
-    [
       "Extra stock",
       `${formatNumber(before.extra)} ${escapeHtml(unit)}`,
       `${formatNumber(after.extra)} ${escapeHtml(unit)}`,
     ],
     [
-      "Days with a possible shortfall",
+      "Possible shortage (days)",
       before.daysSupplyGap,
       after.daysSupplyGap,
     ],
   ];
   return /* HTML */ `<section class="decision-preview" aria-live="polite">
-    <h3>See what your change does</h3>
+    <h3>Before you save</h3>
     <div class="tablewrap">
       <table>
         <thead>
@@ -49,8 +44,7 @@ export function renderTaskComparison(preview, unit = "units") {
       ? `<p class="notice note-warn">${escapeHtml(preview.issue)}</p>`
       : ""}
     <p class="field-hint">
-      Shortfalls are predictions within this planning period, including days
-      with a partial shortage. No stock or budget changes until you save.
+      Estimated shortage. Saving a selection does not record a purchase.
     </p>
   </section>`;
 }

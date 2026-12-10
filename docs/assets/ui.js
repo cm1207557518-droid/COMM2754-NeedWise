@@ -52,7 +52,7 @@ export const modeLabels = {
   "lowest-cost": "Lowest cost",
   "preference-first": "Preference first",
   "minimal-waste": "Minimal waste",
-  balanced: "Custom weights",
+  balanced: "Balanced",
 };
 export function modeOptions(mode = "lowest-cost") {
   return Object.entries(modeLabels)

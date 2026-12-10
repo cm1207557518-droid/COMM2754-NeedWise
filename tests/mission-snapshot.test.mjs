@@ -323,17 +323,15 @@ test("ordinary suggestions during shopping record their current product and quan
   const taskButton = dom.window.document.querySelector(`.mission-other-suggestions [data-complete-task="${item.taskId}"]`);
 
   assert.ok(missionButton);
-  assert.ok(taskButton);
+  assert.equal(taskButton, null);
   assert.equal(missionButton.disabled, false);
-  assert.equal(taskButton.disabled, false);
-  assert.equal(taskButton.dataset.purchaseSource, "task");
   const frozen = taskPurchase(state, item.taskId, todayISO(), missionButton.dataset.purchaseSource);
   assert.equal(frozen.task.productId, item.productId);
   assert.equal(frozen.task.count, 2);
   assert.equal(frozen.pack, 100);
   assert.equal(frozen.cost, 400);
   const purchase = taskPurchase(state, item.taskId);
-  assert.deepEqual(taskPurchase(state, item.taskId, todayISO(), taskButton.dataset.purchaseSource), purchase);
+  assert.deepEqual(taskPurchase(state, item.taskId, todayISO(), "task"), purchase);
   assert.equal(purchase.productName, currentProduct.name);
   assert.equal(purchase.task.productId, currentProduct.id);
   assert.equal(purchase.task.count, 3);

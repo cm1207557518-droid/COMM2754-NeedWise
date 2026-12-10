@@ -1,31 +1,30 @@
-import { installExperience } from "./experience.js?v=0.4.30";
-import { installAssistant } from "./assistant-ui.js?v=0.4.30";
-import { installMission } from "./mission-ui.js?v=0.4.30";
-import { installInventory } from "./inventory-ui.js?v=0.4.30";
-import { installWorkspace } from "./workspace-ui.js?v=0.4.30";
-import { installPreferences } from "./preferences-ui.js?v=0.4.30";
-import { installProductLookup } from "./lookup-ui.js?v=0.4.30";
-import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.30";
-import { readScenario } from "./scenarios.js?v=0.4.30";
-import { renderScenarioDialog } from "./calendar-view.js?v=0.4.30";
-import { installCalendarDetails } from "./calendar-ui.js?v=0.4.30";
-import { buildTaskCalendar } from "./calendar.js?v=0.4.30";
-import { addDays, todayISO, money, totals } from "./engine.js?v=0.4.30";
+import { installExperience } from "./experience.js?v=0.4.31";
+import { installAssistant } from "./assistant-ui.js?v=0.4.31";
+import { installMission } from "./mission-ui.js?v=0.4.31";
+import { installInventory } from "./inventory-ui.js?v=0.4.31";
+import { installWorkspace } from "./workspace-ui.js?v=0.4.31";
+import { installPreferences } from "./preferences-ui.js?v=0.4.31";
+import { installProductLookup } from "./lookup-ui.js?v=0.4.31";
+import { installScenarios, syncScenarioType } from "./scenarios-ui.js?v=0.4.31";
+import { readScenario } from "./scenarios.js?v=0.4.31";
+import { renderScenarioDialog } from "./calendar-view.js?v=0.4.31";
+import { installCalendarDetails } from "./calendar-ui.js?v=0.4.31";
+import { buildTaskCalendar } from "./calendar.js?v=0.4.31";
+import { addDays, todayISO, money } from "./engine.js?v=0.4.31";
 import {
   catalogue,
-  currentPlan,
   taskList,
   dueTasks,
   recordStock,
   taskPurchase,
   completeTask,
-} from "./household.js?v=0.4.30";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.30";
-import { sameBarcode } from "./lookup-view.js?v=0.4.30";
-import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.30";
-import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.30";
-import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.30";
-import { readPreferenceSelections } from "./preference-options.js?v=0.4.30";
+} from "./household.js?v=0.4.31";
+import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js?v=0.4.31";
+import { sameBarcode } from "./lookup-view.js?v=0.4.31";
+import { initialState, load, save, StorageConflictError } from "./storage.js?v=0.4.31";
+import { pageLabels, renderPage, renderPageNavigation } from "./views.js?v=0.4.31";
+import { renderCaptureDialogs } from "./lookup-view.js?v=0.4.31";
+import { readPreferenceSelections } from "./preference-options.js?v=0.4.31";
 let state = initialState();
 let page = "dashboard";
 let message = "";
@@ -268,6 +267,10 @@ function showStatus() {
   }
 }
 function render(animatePage = false) {
+  if (page === "shop-setup") {
+    page = "shopping";
+    history.replaceState(null, "", "#shopping");
+  }
   if (["assistant", "about", "lab"].includes(page)) page = "dashboard";
   if (!Object.hasOwn(pageLabels, page)) page = "dashboard";
   getElement("crumb").textContent = pageLabels[page];
@@ -307,6 +310,7 @@ function render(animatePage = false) {
   }
 }
 function go(nextPage) {
+  if (nextPage === "shop-setup") nextPage = "shopping";
   if (nextPage === "assistant") nextPage = "dashboard";
   if (savePending) return;
   if (
@@ -557,6 +561,8 @@ workspace = installWorkspace({
 });
 experience = installExperience({
   getState: () => state,
+  reveal: (element) => workspace?.reveal(element),
+  onLayout: () => workspace?.paginate(),
   canSave: () => storageReady && !savePending && !conflictPending,
   persist,
   openDialog,
@@ -855,12 +861,6 @@ document.addEventListener("submit", (event) => {
     }
     const budget = Math.round(number("budget") * 100);
     const monthlyBudget = Math.round(number("monthlyBudget") * 100);
-    const weights = [
-      "priceWeight",
-      "needWeight",
-      "preferenceWeight",
-      "ecoWeight",
-    ].map(number);
     if (
       !validNumber(monthlyBudget, 0, 20000, true) ||
       !validNumber(budget, 0, 20000, true) ||
@@ -868,11 +868,10 @@ document.addEventListener("submit", (event) => {
       !validNumber(number("lead"), 0, 14, true) ||
       !validNumber(number("householdSize"), 1, 20, true) ||
       !validNumber(number("shoppingFrequency"), 1, 30, true) ||
-      !validNumber(number("shoppingDay"), -1, 6, true) ||
-      weights.some((value) => !validNumber(value, 0, 100, true))
+      !validNumber(number("shoppingDay"), -1, 6, true)
     )
       throw new Error(
-        "Please check the budget, planning days and recommendation weights.",
+        "Please check the budget and planning days.",
       );
     const householdChange =
       number("householdSize") / (next.prefs.householdSize || 1);
@@ -889,11 +888,6 @@ document.addEventListener("submit", (event) => {
       shoppingFrequency: number("shoppingFrequency"),
       shoppingDay: number("shoppingDay"),
       nextShoppingDate: text("nextShoppingDate"),
-      mode: text("mode"),
-      priceWeight: weights[0],
-      needWeight: weights[1],
-      preferenceWeight: weights[2],
-      ecoWeight: weights[3],
       fragranceFree: data.has("fragranceFree"),
       ecoPackaging: data.has("ecoPackaging"),
       ...readPreferenceSelections(state, data),
@@ -1147,36 +1141,6 @@ document.addEventListener("change", (event) => {
   if (event.target.id === "includePlanned") {
     calendarOptions.includePlan = event.target.checked;
     render();
-    return;
-  }
-  if (event.target.id === "planMode" && storageReady && !conflictPending) {
-    const next = structuredClone(state);
-    next.prefs.mode = event.target.value;
-    const before = totals(currentPlan(state));
-    const after = totals(currentPlan(next));
-    void persist(
-      next,
-      `Plan priority updated and recommendations recalculated. Planned spend ${money(before.cost)} → ${money(after.cost)}; demand covered ${Math.round(before.coverage * 100)}% → ${Math.round(after.coverage * 100)}%.`,
-    );
-    return;
-  }
-  if (event.target.classList.contains("candidate-sort")) {
-    const sort = event.target.value;
-    const list = event.target
-      .closest(".reason-details")
-      ?.querySelector(".candidate-list");
-    if (list)
-      Array.from(list.querySelectorAll(".candidate-row"))
-        .sort((a, b) =>
-          sort === "price"
-            ? Number(a.dataset.price) - Number(b.dataset.price)
-            : sort === "unit"
-              ? Number(a.dataset.unit) - Number(b.dataset.unit)
-              : sort === "excess"
-                ? Number(a.dataset.excess) - Number(b.dataset.excess)
-                : Number(b.dataset.score) - Number(a.dataset.score),
-        )
-        .forEach((row) => list.append(row));
     return;
   }
   if (event.target.id === "barcodeImage") {

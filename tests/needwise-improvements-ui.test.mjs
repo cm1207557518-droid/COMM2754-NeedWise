@@ -48,19 +48,19 @@ test("invalid scenario dates keep the modal open without changing stored scenari
   assert.equal((await rawState(factory)).prefs.adjustments.length, 0);
 });
 
-test("editing weights selects custom mode while an explicit priority choice remains available", async (t) => {
+test("product settings keep the saved priority and Shop owns the simple priority choice", async (t) => {
   const factory = new IDBFactory(); await rawState(factory, fixture());
   const ui = await mount(t, factory, "#settings");
   ui.get('[data-preference-tab="products"]').click();
-  ui.fill("priceWeight", 90, "#settingsForm");
-  assert.equal(ui.get('#settingsForm [name="mode"]').value, "balanced");
+  assert.equal(ui.document.querySelector('#settingsForm [name="priceWeight"]'), null);
+  ui.change('#settingsForm [name="ecoPackaging"]', true);
   ui.submit("#settingsForm"); await ui.settled();
-  assert.equal((await rawState(factory)).prefs.mode, "balanced");
+  assert.equal((await rawState(factory)).prefs.mode, fixture().prefs.mode);
   assert.equal(ui.document.querySelectorAll('[data-preference-tab][role="tab"]').length, 3);
   assert.equal(ui.document.querySelectorAll('[data-workspace="routines"] [role="tab"]').length, 2);
-  ui.get('[data-preference-tab="household"]').click();
-  ui.fill("mode", "minimal-waste", "#settingsForm");
-  ui.submit("#settingsForm"); await ui.settled();
+  ui.nav("shopping");
+  ui.fill("mode", "minimal-waste", "#missionForm");
+  ui.submit("#missionForm"); await ui.settled();
   assert.equal((await rawState(factory)).prefs.mode, "minimal-waste");
 });
 

@@ -7,6 +7,8 @@ import {
   renderQuickStockSummary,
 } from "./quick-entry.js";
 import { previewTaskChange, weeklyDecisions } from "./planning.js";
+import { renderTaskProducts } from "./task-products-view.js";
+import { modeLabels } from "./ui.js";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
@@ -104,6 +106,10 @@ export function installExperience(app) {
       )?.unit;
       const preview = previewTaskChange(state, edit);
       get("taskPreview").innerHTML = renderTaskComparison(preview, unit);
+      if (get("taskProducts") && taskAction === "edit") {
+        get("taskProducts").innerHTML = renderTaskProducts(state, task, edit.productId);
+        app.onLayout?.();
+      }
       get("taskApply").toggleAttribute("data-unavailable", !preview.valid);
       app.updateStatus();
     } catch (cause) {
@@ -116,16 +122,6 @@ export function installExperience(app) {
     const task = taskList(state).find((item) => item.id === id);
     if (!task) return;
     taskAction = action;
-    const select = get("taskForm").elements.namedItem("productId");
-    select.replaceChildren();
-    for (const product of catalogue(state).filter(
-      (item) => item.category === task.categoryId,
-    )) {
-      const option = document.createElement("option");
-      option.value = product.id;
-      option.textContent = `${product.name} · ${money(product.price)}`;
-      select.append(option);
-    }
     app.setFormValues("taskForm", {
       taskId: id,
       taskAction: action,
@@ -136,7 +132,7 @@ export function installExperience(app) {
     get("taskEditFields").hidden = action !== "edit";
     get("taskEditFields").disabled = action !== "edit";
     get("taskTitle").textContent = {
-      edit: "Try a different plan",
+      edit: "Compare & change",
       skip: "See what skipping changes",
       postpone: "Try buying one day later",
       restore: "Restore the suggested purchase",
@@ -144,6 +140,15 @@ export function installExperience(app) {
     get("taskForm").elements.namedItem("date").min = todayISO();
     app.openDialog("taskDialog");
     updateTaskPreview();
+    app.reveal?.(get("taskProducts")?.querySelector('[aria-pressed="true"]'));
+    const opener = [...document.querySelectorAll("[data-mission-edit]")]
+      .find((button) => button.dataset.missionEdit === id);
+    get("taskDialog").onclose = () => {
+      if (opener?.isConnected) {
+        app.reveal?.(opener);
+        opener.focus({ preventScroll: true });
+      }
+    };
   }
 
   function quickFields() {
@@ -204,6 +209,7 @@ export function installExperience(app) {
     const next = structuredClone(app.getState());
     next.prefs.nextShoppingDate = text(data, "nextShoppingDate");
     next.prefs.budget = Math.round(number(data, "budget") * 100);
+    if (data.has("mode")) next.prefs.mode = text(data, "mode");
     let target = get("weeklyPreview");
     if (!target) {
       target = document.createElement("div");
@@ -300,6 +306,12 @@ export function installExperience(app) {
       app.notify(
         "Shopping plan saved. You can undo this change before making another save.",
       );
+      const opener = [...document.querySelectorAll("[data-mission-edit]")]
+        .find((button) => button.dataset.missionEdit === edit?.id);
+      if (opener) {
+        app.reveal?.(opener);
+        opener.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -395,11 +407,13 @@ export function installExperience(app) {
         );
       const date = text(data, "nextShoppingDate");
       const budget = Math.round(number(data, "budget") * 100);
+      const mode = data.has("mode") ? text(data, "mode") : app.getState().prefs.mode;
       if (
         !checkedDate(date) ||
         date < todayISO() ||
         date > addDays(todayISO(), 90) ||
-        !valid(budget, 0, 20000, true)
+        !valid(budget, 0, 20000, true) ||
+        !Object.hasOwn(modeLabels, mode)
       )
         throw new Error(
           "Choose a shopping date in the next 90 days and a budget from £0 to £200.",
@@ -407,9 +421,10 @@ export function installExperience(app) {
       const next = structuredClone(app.getState());
       next.prefs.nextShoppingDate = date;
       next.prefs.budget = budget;
+      next.prefs.mode = mode;
       await app.persist(
         next,
-        "Shopping date and budget saved. Your weekly groups have been recalculated.",
+        "Shop updated. Review the recalculated list before shopping.",
         false,
         "weeklyPlanForm",
       );
@@ -545,6 +560,7 @@ export function installExperience(app) {
       button.hasAttribute("data-setup-household") ||
       button.hasAttribute("data-quick-stock") ||
       button.hasAttribute("data-calendar-item") ||
+      button.hasAttribute("data-task-product") ||
       [
         "editTask",
         "rejectTask",
@@ -558,6 +574,16 @@ export function installExperience(app) {
     event.stopImmediatePropagation();
     if (!app.canSave()) return;
     try {
+      if (button.dataset.taskProduct) {
+        get("taskForm").elements.namedItem("productId").value = button.dataset.taskProduct;
+        app.markDirty();
+        updateTaskPreview();
+        const selected = [...get("taskProducts").querySelectorAll("[data-task-product]")]
+          .find((item) => item.dataset.taskProduct === button.dataset.taskProduct);
+        app.reveal?.(selected);
+        selected?.focus({ preventScroll: true });
+        return;
+      }
       if (button.hasAttribute("data-setup-household")) {
         app.openDialog("setupDialog");
         return;

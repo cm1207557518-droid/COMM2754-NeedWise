@@ -1,8 +1,14 @@
-# NeedWise v0.4.30 verification
+# NeedWise v0.4.31 verification
 
 Date: 10 December 2026
 
 ## Current release scope
+
+v0.4.31 merges planning and shopping into one Shop workspace, retains three tabs with state-derived completion, moves product comparison and replacement into each list item's modal, and removes weight sliders, technical scores and duplicate navigation/actions. Existing stock, budget, purchase snapshots and old planning URLs remain compatible.
+
+The current complete Node/jsdom regression run passed 312/312 tests. The formal unit-test change report records 38 focused and inherited cases, all passing, including 12 new or updated cases. Tests cover tab state, old URL compatibility, mobile pagination state, replacement preview/save/confirmation, frozen purchase details, budget checks, cancellation, storage failures and cross-tab conflicts. No line coverage was collected. Real browser rendering, phone hardware, camera and OCR service behaviour were not visually verified in this release.
+
+## Previous release: v0.4.30
 
 v0.4.30 targets the single selected finding: a Not bought item restored after a saved ordinary plan edit can display one selection but record the original or reject a stale snapshot. The repair preserves a deferred choice during ordinary edits, aligns missing or stale choices at restoration, retains valid frozen prices and uses the same purchase details for the current-selection display. The original plan remains unchanged.
 

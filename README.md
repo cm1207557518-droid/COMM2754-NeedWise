@@ -1,8 +1,10 @@
-# NeedWise v0.4.30 · 家庭采买 Agent
+# NeedWise v0.4.31 · 家庭采买 Agent
 
 NeedWise 帮家庭完成一次采买：**先核对家里还剩什么，再确认清单，记录实际买到的东西，最后回看计划与结果。** 库存、预算和消耗预测是做决定的依据，用户始终负责核对和确认。
 
 [打开网页](https://cm1207557518-droid.github.io/COMM2754-NeedWise/) · [中文使用说明](START-HERE-ZH.md) · [产品需求](PRD-V1.1.md) · [检查范围](TEST-REPORT.md)
+
+v0.4.31 将规划和购物合并为唯一 **Shop** 工作区，保留三个真实 Tab 和进度条。商品比较与替换从清单项的 **Compare / change** 弹窗完成，展示价格、包装和偏好理由，不再提供独立 Other suggestions 操作。推荐优先级集中在日期与预算表单；删除四个权重滑块、技术分数、重复导航、工具和说明。原有参数、购买快照、预算校验、库存与历史兼容保留。完整 Node/jsdom 回归 312/312 通过；未进行本轮真实浏览器或手机真机视觉验收。
 
 v0.4.30 补齐 Not bought 后编辑计划再放回清单的衔接。普通计划仍独立保存；恢复采购项时校准缺失或过期选择，使 Current selection、购买确认和入账共用有效明细。已有有效冻结选择不重新取价，恢复失败不部分更新未购买状态，原计划仍保留作对照。
 
@@ -34,23 +36,22 @@ v0.4.26 在 1366×900 桌面与 390×844 手机竖屏预览中，七个主要页
 
 采买任务流程为：**准备核对 → 清单确认 → 实际采买 → 完成复盘**，对应 `checking → ready → shopping → completed`。任务保存在 `state.mission`，包括最多三项优先核对、核对凭据、计划快照、进度、备注和完成日期，离开后可在本机继续。
 
-可以让助手准备配置草稿并核对保存，或打开 **Plan this shop** 详细页，填日期、预算和备注后点 **Start this shop**。然后核对提示的用品，再明确接受当前估计。缺少正数日均用量不能跳过。点 **Build my list** 准备清单；在 ready 阶段改商品、数量或日期后，必须 **Confirm the updated list**，才能 **Start shopping**。
+可以让助手准备配置草稿并核对保存，或打开 **Shop**，填日期、预算和推荐优先级后点 **Start this shop**。然后核对提示的用品，再明确接受当前估计。缺少正数日均用量不能跳过。点 **Build my list** 准备清单；在 ready 阶段改商品、数量或日期后，必须 **Confirm the updated list**，才能 **Start shopping**。这套流程与购物结果都留在同一个工作区。
 
 购物时用 **Record purchased** 记实际购买，或选 **Not bought**；全部计划项处理后才能 **Finish this shop**。未买不加库存、不扣预算。**Start the next shop** 替换当前任务快照，保留全部购买／库存事件历史；目前没有历史任务列表。
 
 这里的 Agent 指把家庭资料、计算和后续操作组织起来的任务助手。聊天目前是静态说明和本地规则演示，没有通用大语言模型、后端服务或自动下单能力。真实运行的 AI 是小票照片的 OCR 文字识别。
 
-## 导航：开始首页、手动四步、工具
+## 导航：开始首页、家庭资料、Shop、工具
 
-侧边栏与首页步骤使用同一套名称和顺序。**START HERE** 放 Shopping assistant 首页；**MANUAL SETUP** 放四个编号步骤；**TOOLS** 提供日历、商品和小票工具。当前页高亮表示所在位置，编号不是必须逐项完成的限制。
+侧边栏与首页步骤使用同一套名称和顺序。**START HERE** 放 Shopping assistant 首页；**MY HOUSEHOLD** 放家庭偏好、库存与唯一 Shop 入口；**TOOLS** 提供日历、商品和小票工具。当前页高亮表示所在位置，编号不是必须逐项完成的限制。
 
 | 分组 | 入口 | 主要作用 |
 | --- | --- | --- |
 | START HERE | Shopping assistant | 助手与手动设置分别放在同页 Tab，开始或继续任务 |
-| MANUAL SETUP · 1 | Household preferences | 家庭偏好、预算和商品约束 |
-| MANUAL SETUP · 2 | Check your stock | 更新余量，查看购买／用量／修正及历史 |
-| MANUAL SETUP · 3 | Plan this shop | 日期、预算、备注与本次任务核对 |
-| MANUAL SETUP · 4 | Review & shop | 比较清单，记录实际购买、未买和复盘 |
+| MY HOUSEHOLD · 1 | Household preferences | 家庭偏好、预算和商品约束 |
+| MY HOUSEHOLD · 2 | Check your stock | 更新余量，查看购买／用量／修正及历史 |
+| MY HOUSEHOLD · 3 | Shop | 日期、预算、优先级、库存核对、清单比较、购买与结果 |
 | TOOLS | Refill calendar | 查看日期、预计余量和补货影响 |
 | TOOLS | Product & receipt | 直接打开商品、扫码和小票工具 |
 
@@ -64,16 +65,17 @@ v0.4.26 在 1366×900 桌面与 390×844 手机竖屏预览中，七个主要页
 
 顶部 **Set it up myself ↓** 会切换到 **Setup & progress** Tab 并聚焦手动路径，保留问句草稿；它不保存资料，也不跳转到其他页面。
 
-**PATH 2 · MANUAL SETUP** 位于 **Setup & progress** Tab，是单个四步路径图：
+**PATH 2 · MANUAL SETUP** 位于 **Setup & progress** Tab，连接家庭偏好、库存与 Shop：
 
 | 步骤 | 打开的详细页 |
 | --- | --- |
 | Household preferences | 家庭偏好与预算设置 |
 | Check your stock | 家庭库存与余量记录 |
-| Plan this shop | 本次采买详细配置：日期、预算、备注与任务核对 |
-| Review & shop | 清单比较、实际购买与复盘 |
+| Shop | 本次日期、预算、推荐优先级、核对、商品比较、实际购买与复盘 |
 
-每一步都能独立打开。详细页的紧凑顶部同时显示当前位置和步骤；**Back to setup steps** 返回首页，前三步的 **Next:** 通向下一页，最后一步仅返回。高亮表示建议下一步，不是完成勾选，也不要求四个页面都填一次。任务的必要核对和购买确认仍按原规则执行。
+各页都能独立打开，不再重复提供跨页 Next 或返回路径按钮。Shop 的三个 Tab 只切换查看内容，进度由实际保存、核对和清单确认决定。
+
+第三个 Tab 包含核对与购物，只有 **Finish this shop** 后才标记完成。购物中显示剩余待处理项数，清单确认或开始购物不会提前把进度拉满。
 
 电脑与手机都通过同页 Tab 切换这两个区域，不再上下堆叠。首页只提供选择路径和查看去向，日期／预算表单及逐项核对在详细配置页展开。
 
@@ -107,7 +109,7 @@ v0.4.26 在 1366×900 桌面与 390×844 手机竖屏预览中，七个主要页
 
 未知条码可点 **Find public product details** 预填名称、品牌、规格和成分。选择对应用品与库存单位，补实际 GBP 价格、来源，并确认标签后保存；成分完整性不能从公开结果自动确认。已有本地商品可点 **Update label / price** 更新。同类用品有 `snapshot` 商品时，自动推荐仅使用这些核对记录；缺资料、冲突或超预算时会留出未满足需求，而不是退回演示低价。
 
-**Custom weights** 将价格、包装适配、品牌偏好和有证据的包装权重用于覆盖之后的排序；滑块编辑自动切换该模式。原有低价、少浪费和偏好优先目标保留，硬排除、预算及需求覆盖始终优先。偏好保存栏可展开 **See what these settings change** 查看预算、购物节奏、有效候选和各用品缺口。保存偏好不自动替换确认清单。
+推荐优先级在 Shop 的日期表单中选择 **Lowest cost、Preference first、Minimal waste、Balanced**，随 **Start this shop / Update this shop** 保存。旧内部权重继续兼容，但不再作为普通设置暴露。硬排除、预算及需求覆盖始终优先。偏好保存栏的影响详情只说明预算、购物节奏、候选资格和用品缺口。保存偏好不自动替换已确认清单。
 
 ## 数据和预算
 

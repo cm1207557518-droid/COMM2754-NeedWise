@@ -111,6 +111,25 @@ export async function until(predicate, description, timeout = 4000) {
   assert.fail(`Timed out waiting for ${description}`);
 }
 
+export async function prepareShop(ui, shopping = false) {
+  ui.get("#missionTab-date").click();
+  if (ui.document.querySelector("#missionForm")) {
+    ui.submit("#missionForm");
+    await ui.settled();
+  }
+  ui.get("#missionTab-checks").click();
+  while (ui.document.querySelector("[data-mission-confirm]")) {
+    ui.get("[data-mission-confirm]").click();
+    await ui.settled();
+  }
+  ui.get('#missionPanel-checks [data-mission-action="prepare"]').click();
+  await ui.settled();
+  if (shopping) {
+    ui.get('[data-mission-action="shop"]').click();
+    await ui.settled();
+  }
+}
+
 export async function rawState(factory, ...write) {
   return new Promise((resolve, reject) => {
     const request = factory.open("needwise-v01");
@@ -217,6 +236,7 @@ export async function mount(
     );
   const status = () => get("#status").textContent;
   const nav = (page) => {
+    if (page === "shop-setup") page = "shopping";
     document.querySelector('dialog.capture-dialog[open] [data-close-capture]')?.click();
     if (page === "assistant") page = "dashboard";
     if (page === "lookup") {

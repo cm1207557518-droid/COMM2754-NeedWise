@@ -347,3 +347,42 @@ main { height: 100%; display: flex; flex-direction: column; padding: 0 24px 14px
 @media (prefers-reduced-motion: reduce) {
   .workspace-tablist button { transition: none; }
 }
+
+/* One Shop workspace; comparisons stay with their shopping item. */
+.shop-tools { flex: 0 0 auto; justify-content: flex-end; gap: 8px; margin: 0 0 12px; }
+.shop-tools button { min-height: 44px; }
+.shop-demo-note { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.mission-tab-panel { overflow: auto; overscroll-behavior: contain; }
+.mission-tab-panel > .mission-next-step, .mission-tab-panel > .mission-summary { display: flex; flex-direction: column; min-height: 0; }
+.mission-tab-panel .mission-table-wrap { flex: 1; min-height: 0; }
+.mission-preview-list[data-paged-list] li { flex-wrap: wrap; }
+.mission-preview-list li > button { min-height: 44px; flex: 0 0 auto; }
+.mission-preview-list li small { display: block; }
+.preference-groups-single { grid-template-columns: minmax(0, 1fr); }
+#taskDialog { width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; }
+#taskEditFields { min-width: 0; }
+#taskDialog h2 { margin-bottom: 12px; }
+#taskDialog .formgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#taskDialog input { width: 100%; min-width: 0; }
+.task-products h3 { font-size: 17px; margin: 12px 0; }
+.task-product-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.task-product-card { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
+.task-product-card.selected { border-color: var(--green); background: var(--leaf); }
+.task-product-card .split { align-items: flex-start; gap: 10px; }
+.task-product-card strong { overflow-wrap: anywhere; }
+.task-product-card p { margin: 8px 0; font-size: 13px; }
+.task-product-price > strong { font-size: 20px; }
+.task-product-card button { min-height: 44px; margin-top: 6px; }
+#taskForm > .actions { position: sticky; bottom: -20px; padding: 12px 0; background: var(--paper); z-index: 1; }
+#taskPreview .decision-preview { margin: 8px 0; }
+#taskPreview .decision-preview h3 { font-size: 17px; margin: 10px 0; }
+#taskPreview th, #taskPreview td { padding: 7px 10px; font-size: 13px; }
+@media (max-width: 650px) {
+  .shop-tools { margin-bottom: 8px; }
+  .shop-tools button { flex: 1; font-size: 13px; padding: 8px; }
+  .mission-preview-list li > button { width: 100%; }
+  .task-product-list { grid-template-columns: minmax(0, 1fr); }
+  #taskDialog { padding: 14px; }
+  #taskDialog input { font-size: 16px; min-height: 44px; }
+  #taskForm > .actions { bottom: -14px; }
+}

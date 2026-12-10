@@ -152,8 +152,7 @@ for (const formType of ['stock record', 'shopping task', 'local product', 'routi
       form = '#recordForm'; field = 'quantity'; expected = '2';
       draft.fill(field, expected, form);
     } else if (formType === 'shopping task') {
-      draft.get('[data-edit-task]').click();
-      form = '#taskForm'; field = 'count'; expected = '1';
+      form = '#missionForm'; field = 'budget'; expected = '1';
       draft.fill(field, expected, form);
     } else if (formType === 'local product') {
       form = '#productForm'; field = 'productName'; expected = 'Draft product';

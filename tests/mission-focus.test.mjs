@@ -31,7 +31,7 @@ test("accepting a keyboard-focused stock check restores focus to the selected ta
   const factory = new IDBFactory();
   const state = checkingShop();
   await rawState(factory, state);
-  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  const ui = await mount(t, factory, "#shopping", blurDisabledButtons);
   const button = ui.get('#missionPanel-checks [data-mission-confirm]');
   const categoryId = button.dataset.missionConfirm;
   button.focus();
@@ -52,7 +52,7 @@ test("building a list moves keyboard focus to its newly selected review tab", as
   const state = checkingShop();
   for (const item of missionChecks(state)) confirmMissionCheck(state, item.categoryId);
   await rawState(factory, state);
-  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  const ui = await mount(t, factory, "#shopping", blurDisabledButtons);
   const button = ui.get('#missionPanel-checks [data-mission-action="prepare"]');
   button.focus();
   button.click();
@@ -67,7 +67,7 @@ test("building a list moves keyboard focus to its newly selected review tab", as
 test("saving an unchanged date form restores its stable submit control", async (t) => {
   const factory = new IDBFactory();
   await rawState(factory, checkingShop());
-  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  const ui = await mount(t, factory, "#shopping", blurDisabledButtons);
   ui.get("#missionTab-date").click();
   const button = ui.get('#weeklyPlanForm button[type="submit"]');
   button.focus();
@@ -84,7 +84,7 @@ test("a failed stock-check save returns focus only to a visible available contro
   const factory = new IDBFactory();
   const state = checkingShop();
   await rawState(factory, state);
-  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  const ui = await mount(t, factory, "#shopping", blurDisabledButtons);
   const transaction = IDBDatabase.prototype.transaction;
   t.mock.method(IDBDatabase.prototype, "transaction", function (...args) {
     const result = transaction.apply(this, args);
@@ -106,7 +106,7 @@ test("a failed stock-check save returns focus only to a visible available contro
 test("saving a planning stock dialog restores its opener identity or selected tab", async (t) => {
   const factory = new IDBFactory();
   await rawState(factory, checkingShop());
-  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  const ui = await mount(t, factory, "#shopping", blurDisabledButtons);
   const opener = ui.get('#missionPanel-checks [data-mission-check-stock]');
   const categoryId = opener.dataset.missionCheckStock;
   opener.focus();
@@ -132,7 +132,7 @@ test("saving a planning stock dialog restores its opener identity or selected ta
 test("a failed planning stock-dialog save keeps keyboard focus inside its open modal", async (t) => {
   const factory = new IDBFactory();
   await rawState(factory, checkingShop());
-  const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+  const ui = await mount(t, factory, "#shopping", blurDisabledButtons);
   const opener = ui.get('#missionPanel-checks [data-mission-check-stock]');
   opener.focus();
   opener.click();
@@ -158,7 +158,7 @@ for (const close of ["button", "native", "cancel"]) {
   test(`closing a planning stock dialog by ${close} discards its opener before a generic reopen`, async (t) => {
     const factory = new IDBFactory();
     await rawState(factory, checkingShop());
-    const ui = await mount(t, factory, "#shop-setup", blurDisabledButtons);
+    const ui = await mount(t, factory, "#shopping", blurDisabledButtons);
     const opener = ui.get('#missionPanel-checks [data-mission-check-stock]');
     opener.focus();
     opener.click();

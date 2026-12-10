@@ -27,7 +27,7 @@ export function installPreferences(app) {
     const state = structuredClone(app.getState());
     const data = new FormData(form);
     const priorSize = state.prefs.householdSize || 1;
-    for (const key of ["householdSize", "horizon", "lead", "shoppingFrequency", "shoppingDay", "priceWeight", "needWeight", "preferenceWeight", "ecoWeight"]) {
+    for (const key of ["householdSize", "horizon", "lead", "shoppingFrequency", "shoppingDay"]) {
       const value = Number(data.get(key));
       if (!Number.isFinite(value)) return;
       state.prefs[key] = value;
@@ -39,7 +39,6 @@ export function installPreferences(app) {
     state.prefs.budget = Math.round(Number(data.get("budget")) * 100);
     state.prefs.monthlyBudget = Math.round(Number(data.get("monthlyBudget")) * 100);
     if (![state.prefs.budget, state.prefs.monthlyBudget].every((value) => Number.isInteger(value) && value >= 0 && value <= 20000)) return;
-    state.prefs.mode = String(data.get("mode"));
     state.prefs.fragranceFree = data.has("fragranceFree");
     state.prefs.ecoPackaging = data.has("ecoPackaging");
     Object.assign(state.prefs, readPreferenceSelections(state, data));
@@ -55,12 +54,6 @@ export function installPreferences(app) {
 
   function settingsChanged(event) {
     if (!(event.target instanceof Element) || !event.target.closest("#settingsForm")) return;
-    const field = event.target;
-    if (field.type === "range" || field.name === "ecoPackaging") {
-      document.querySelector('#settingsForm [name="mode"]').value = "balanced";
-      const hint = document.getElementById("weightModeHint");
-      if (hint) hint.textContent = "Custom weights active. Firm filters, budget and stock coverage still come first; unknown packaging receives no bonus.";
-    }
     updateImpact();
   }
 
