@@ -1,4 +1,4 @@
-import { products } from "./data.js?v=0.4.38";
+import { products } from "./data.js?v=0.4.39";
 import {
   addDays,
   choices,
@@ -8,15 +8,25 @@ import {
   optimise,
   predict,
   todayISO,
-} from "./engine.js?v=0.4.38";
+} from "./engine.js?v=0.4.39";
 function uniqueId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
-function localTimestampDate(timestamp) {
-  const date = new Date(timestamp);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const localDate = `${String(date.getFullYear()).padStart(4, "0")}-${month}-${String(date.getDate()).padStart(2, "0")}`;
-  return isISODate(localDate) ? localDate : null;
+function postponementDate(task, missionId) {
+  const origin = task?.postponementOrigin;
+  // Unknown historical dates must not depend on the browser's current timezone.
+  if (
+    !origin || typeof origin !== "object" || Array.isArray(origin) ||
+    origin.version !== 1 ||
+    typeof origin.missionId !== "string" || !origin.missionId.trim() ||
+    origin.missionId !== missionId ||
+    typeof task.id !== "string" || !task.id.trim() || origin.taskId !== task.id ||
+    !isISODate(origin.date) ||
+    typeof task.updatedAt !== "string" || origin.updatedAt !== task.updatedAt ||
+    !Number.isFinite(Date.parse(origin.updatedAt)) ||
+    new Date(origin.updatedAt).toISOString() !== origin.updatedAt
+  ) return null;
+  return origin.date;
 }
 function requireDate(date) {
   if (
@@ -490,6 +500,7 @@ export function deferMissionSelection(next, id, missionId) {
   }, missionId);
 }
 export function postponeMissionSelection(next, edit, asOf = todayISO()) {
+  requireDate(asOf);
   const purchase = taskPurchase(next, edit.id, asOf, "mission");
   if (
     !Number.isInteger(purchase.cost) ||
@@ -511,6 +522,13 @@ export function postponeMissionSelection(next, edit, asOf = todayISO()) {
   delete updated.issue;
   // Freeze this trip's terms; a later confirmed trip uses its own plan.
   updated.missionSelection ??= selectionSnapshot(updated, purchase, next.mission.id);
+  updated.postponementOrigin = {
+    version: 1,
+    missionId: next.mission.id,
+    taskId: updated.id,
+    date: asOf,
+    updatedAt: updated.updatedAt,
+  };
   next.tasks = (next.tasks ?? []).filter((task) => task.id !== edit.id);
   next.tasks.push(updated);
   taskPurchase(next, edit.id, asOf, "mission");
@@ -610,10 +628,7 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
     if (mission.unavailableCategoryIds.includes(plannedItem.categoryId))
       throw new Error("Put this item back on your list before recording a purchase.");
     const savedTask = (next.tasks ?? []).find((task) => task.id === id);
-    const updatedOn = typeof savedTask?.updatedAt === "string"
-      ? localTimestampDate(savedTask.updatedAt)
-      : null;
-    let selection = savedTask?.missionSelection;
+    const selection = savedTask?.missionSelection;
     if (savedTask && !selection && (
       savedTask.categoryId !== plannedItem.categoryId ||
       savedTask.productId !== plannedItem.productId ||
@@ -622,33 +637,10 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
       !["planned", "postponed"].includes(savedTask.status) ||
       savedTask.pendingMissionSelection
     )) {
-      const unitPrice = plannedItem.cost / plannedItem.count;
-      if (
-        savedTask.manual !== true ||
-        savedTask.pendingMissionSelection ||
-        savedTask.categoryId !== plannedItem.categoryId ||
-        savedTask.productId !== plannedItem.productId ||
-        !isISODate(mission.startedAt) ||
-        typeof savedTask.updatedAt !== "string" ||
-        !Number.isFinite(Date.parse(savedTask.updatedAt)) ||
-        updatedOn === null || updatedOn < mission.startedAt ||
-        !Number.isInteger(plannedItem.count) ||
-        plannedItem.count < 1 ||
-        !Number.isInteger(unitPrice) ||
-        unitPrice < 0
-      )
-        throw new Error("This older shopping selection needs confirmation. Review the product, quantity and price before saving it again.");
-      // A count/date-only legacy edit can reuse the confirmed product terms;
-      // an unknown product change must not invent a historical price.
-      selection = selectionSnapshot(savedTask, {
-        productName: plannedItem.productName,
-        pack: plannedItem.pack,
-        unit: plannedItem.unit,
-        quantity: savedTask.count * plannedItem.pack,
-        cost: savedTask.count * unitPrice,
-      }, mission.id);
+      throw new Error("This older shopping selection needs confirmation. Review the product, quantity and price before saving it again.");
     }
     if (selection) {
+      const updatedOn = postponementDate(savedTask, selection.missionId);
       const previousPostponement =
         typeof selection.missionId === "string" && selection.missionId.trim() &&
         savedTask.status === "postponed" && savedTask.manual === true &&

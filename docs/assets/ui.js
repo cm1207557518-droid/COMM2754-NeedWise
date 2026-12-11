@@ -1,4 +1,4 @@
-import { renderTemplate, setText } from "./dom.js?v=0.4.38";
+import { renderTemplate, setText } from "./dom.js?v=0.4.39";
 
 export function escapeHtml(value) {
   const characters = {

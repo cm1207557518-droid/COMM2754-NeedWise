@@ -3,12 +3,12 @@ import {
   setAttributes,
   renderTemplate,
   replaceText,
-} from "./dom.js?v=0.4.38";
-import { money } from "./engine.js?v=0.4.38";
+} from "./dom.js?v=0.4.39";
+import { money } from "./engine.js?v=0.4.39";
 
-import { missionSummary } from "./mission.js?v=0.4.38";
-import { weeklyDecisions } from "./planning.js?v=0.4.38";
-import { workspaceTabs } from "./workspace-view.js?v=0.4.38";
+import { missionSummary } from "./mission.js?v=0.4.39";
+import { weeklyDecisions } from "./planning.js?v=0.4.39";
+import { workspaceTabs } from "./workspace-view.js?v=0.4.39";
 
 function householdSnapshot(state) {
   const decisions = weeklyDecisions(state);
