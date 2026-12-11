@@ -1,4 +1,4 @@
-import { renderTemplate } from "./dom.js?v=0.4.40";
+import { renderTemplate } from "./dom.js?v=0.4.41";
 
 export function installAbout(app) {
   const button = document.getElementById("aboutNeedWise");

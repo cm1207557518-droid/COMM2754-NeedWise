@@ -3,8 +3,8 @@ import {
   replaceContent,
   replaceText,
   setAttributes,
-} from "./dom.js?v=0.4.40";
-import { todayISO, addDays } from "./engine.js?v=0.4.40";
+} from "./dom.js?v=0.4.41";
+import { todayISO, addDays } from "./engine.js?v=0.4.41";
 
 const prompts = [
   ["Help me set up a shop", "Help me set up a shop"],

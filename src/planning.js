@@ -177,6 +177,17 @@ export function previewTaskChange(state, edit, asOf = todayISO(), source = "task
     ? { ...beforePurchase.task, status: beforePurchase.task.status ?? "planned" }
     : taskList(state, asOf, beforePlan).find((task) => task.id === edit.id);
   const before = getTaskImpact(state, original, asOf, beforePlan);
+  const wasNotBought = context && state.mission.unavailableCategoryIds.includes(original.categoryId);
+  if (wasNotBought) {
+    // Keep the frozen item comparison without reserving its inactive purchase.
+    const activeBefore = getTaskImpact(state, original, asOf,
+      missionPurchasePlan(state, context.reservedPurchases, asOf));
+    before.totalCost = activeBefore.totalCost;
+    before.planCoverage = activeBefore.planCoverage;
+    before.budgetRemaining = activeBefore.budgetRemaining;
+    before.unmetCount = activeBefore.unmetCount;
+  }
+  const beforeReservedCost = wasNotBought ? 0 : before.cost;
   const nextState = structuredClone(state);
   try {
     if (!original || original.status === "completed")
@@ -249,9 +260,9 @@ export function previewTaskChange(state, edit, asOf = todayISO(), source = "task
         0,
         (product?.pack ?? 0) * count - (line?.forecast.need ?? 0),
       ),
-      totalCost: before.totalCost - before.cost + cost,
+      totalCost: before.totalCost - beforeReservedCost + cost,
       budgetRemaining:
-        availableBudget(state, asOf) - (before.totalCost - before.cost + cost),
+        availableBudget(state, asOf) - (before.totalCost - beforeReservedCost + cost),
       issue,
     };
     return { valid: false, issue, before, after, nextState: null };

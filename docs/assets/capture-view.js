@@ -3,9 +3,9 @@ import {
   replaceContent,
   setAttributes,
   replaceText,
-} from "./dom.js?v=0.4.40";
-import { field } from "./ui.js?v=0.4.40";
-import { todayISO } from "./engine.js?v=0.4.40";
+} from "./dom.js?v=0.4.41";
+import { field } from "./ui.js?v=0.4.41";
+import { todayISO } from "./engine.js?v=0.4.41";
 
 export function renderReceiptPanel(state) {
   return renderTemplate("capture-receipt-panel-receipt-panel", (root) => {

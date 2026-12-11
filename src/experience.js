@@ -534,12 +534,13 @@ export function installExperience(app) {
       let preview;
       if (taskAction === "confirm") {
         const draft = confirmationDraft;
-        confirmationDraft = null;
         if (!missionSelectionNeedsConfirmation(state, edit.id) || !draft || draft.action !== taskAction ||
             draft.revision !== state.revision || draft.missionId !== state.mission?.id ||
             state.mission?.stage !== "shopping" || draft.date !== todayISO() ||
-            JSON.stringify(draft.edit) !== JSON.stringify(edit))
+            JSON.stringify(draft.edit) !== JSON.stringify(edit)) {
+          confirmationDraft = null;
           throw new Error("This comparison changed. Review the product, quantity and price again before applying.");
+        }
         preview = draft.preview;
       } else preview = previewEdit(state, edit);
       await savePlan(
@@ -799,6 +800,7 @@ export function installExperience(app) {
     hasDraft: () => readingReceipt || receiptRows.length > 0,
     saved: () => {
       lastPlanUndo = null;
+      confirmationDraft = null;
     },
     undoMarkup: () =>
       lastPlanUndo && lastPlanUndo.revision === app.getState().revision

@@ -3,9 +3,9 @@ import {
   replaceContent,
   setAttributes,
   setValue,
-} from "./dom.js?v=0.4.40";
+} from "./dom.js?v=0.4.41";
 
-import { scenarioType } from "./scenarios.js?v=0.4.40";
+import { scenarioType } from "./scenarios.js?v=0.4.41";
 
 function localToday() {
   const date = new Date();

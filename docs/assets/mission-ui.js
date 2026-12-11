@@ -1,5 +1,5 @@
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.40";
-import { modeLabels } from "./ui.js?v=0.4.40";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.41";
+import { modeLabels } from "./ui.js?v=0.4.41";
 import {
   confirmMissionCheck,
   finishMission,
@@ -7,7 +7,7 @@ import {
   setMissionUnavailable,
   startMission,
   startMissionShopping,
-} from "./mission.js?v=0.4.40";
+} from "./mission.js?v=0.4.41";
 
 // The page prepares a draft. app.persist owns the revision-checked save.
 export function installMission(app) {

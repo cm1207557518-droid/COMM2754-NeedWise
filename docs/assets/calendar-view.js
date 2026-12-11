@@ -3,7 +3,7 @@ import {
   replaceContent,
   renderTemplate,
   replaceText,
-} from "./dom.js?v=0.4.40";
+} from "./dom.js?v=0.4.41";
 import {
   addDays,
   estimateDemand,
@@ -11,12 +11,12 @@ import {
   predict,
   projectedStock,
   todayISO,
-} from "./engine.js?v=0.4.40";
-import { catalogue, taskList } from "./household.js?v=0.4.40";
-import { escapeHtml, formatNumber } from "./ui.js?v=0.4.40";
-import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.40";
-import { scenarioMultiplier, scenariosOn, scenarioType } from "./scenarios.js?v=0.4.40";
-import { renderScenarioFields } from "./scenarios-view.js?v=0.4.40";
+} from "./engine.js?v=0.4.41";
+import { catalogue, taskList } from "./household.js?v=0.4.41";
+import { escapeHtml, formatNumber } from "./ui.js?v=0.4.41";
+import { taskActions, taskDialog } from "./shopping-view.js?v=0.4.41";
+import { scenarioMultiplier, scenariosOn, scenarioType } from "./scenarios.js?v=0.4.41";
+import { renderScenarioFields } from "./scenarios-view.js?v=0.4.41";
 
 const scenarioLabels = { visitors: "Visitors", away: "Away", custom: "Custom" };
 
