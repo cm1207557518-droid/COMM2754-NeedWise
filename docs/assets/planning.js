@@ -5,7 +5,7 @@ import {
   projectedStock,
   todayISO,
   totals,
-} from "./engine.js?v=0.4.41";
+} from "./engine.js?v=0.4.42";
 import {
   availableBudget,
   catalogue,
@@ -19,7 +19,7 @@ import {
   saveMissionSelection,
   taskList,
   taskPurchase,
-} from "./household.js?v=0.4.41";
+} from "./household.js?v=0.4.42";
 
 // Count calendar days with insufficient predicted stock. These are scenarios,
 // not measured shortages. A refill becomes available at the start of its date.

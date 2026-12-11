@@ -4267,29 +4267,23 @@ dialog.assistant-conversation-dialog[open] {
 .workspace-assistant-panel #assistantForm {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 8px 14px;
+  align-items: start;
+  gap: 10px 14px;
 }
 .workspace-assistant-panel #assistantForm > label {
   grid-column: 1 / -1;
   margin: 0;
 }
 .workspace-assistant-panel #assistantQuestion {
-  min-height: 76px;
-  padding: 10px 12px;
+  grid-column: 1 / -1;
+  min-height: 120px;
+  padding: 12px 14px;
 }
 .workspace-assistant-panel .assistant-composer-foot {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   justify-content: flex-end;
-  gap: 6px;
   margin: 0;
-}
-.workspace-assistant-panel .assistant-composer-foot > .field-hint {
-  flex: 0 1 auto;
-  max-width: 175px;
-  font-size: 11px;
 }
 .workspace-assistant-panel .assistant-composer-foot .primary {
   width: auto;
@@ -4297,8 +4291,10 @@ dialog.assistant-conversation-dialog[open] {
   flex: 0 0 auto;
 }
 .workspace-assistant-panel .assistant-prompts {
+  min-width: 0;
+  align-items: center;
   gap: 8px;
-  margin: 12px 0 0;
+  margin: 0;
 }
 .workspace-assistant-panel .assistant-prompts button {
   padding: 7px 10px;
@@ -4796,15 +4792,11 @@ dialog.assistant-conversation-dialog[open] {
   .workspace-assistant-panel #assistantForm {
     grid-template-columns: minmax(0, 1fr);
   }
-  .workspace-assistant-panel .assistant-composer-foot {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+  .workspace-assistant-panel #assistantQuestion {
+    min-height: 76px;
   }
-  .workspace-assistant-panel .assistant-composer-foot > .field-hint {
-    max-width: none;
-    flex: 1 1 150px;
+  .workspace-assistant-panel .assistant-composer-foot .primary {
+    width: 100%;
   }
   .shopping-path-step button {
     grid-template-columns: 32px minmax(0, 1fr);

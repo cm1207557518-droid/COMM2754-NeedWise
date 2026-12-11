@@ -1,6 +1,6 @@
-import { renderQuickStockSummary } from "./quick-entry-view.js?v=0.4.41";
-import { renderTemplate } from "./dom.js?v=0.4.41";
-import { addDays, money, todayISO } from "./engine.js?v=0.4.41";
+import { renderQuickStockSummary } from "./quick-entry-view.js?v=0.4.42";
+import { renderTemplate } from "./dom.js?v=0.4.42";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.42";
 import {
   catalogue,
   deferMissionSelection,
@@ -10,26 +10,26 @@ import {
   saveMissionSelection,
   taskList,
   taskPurchase,
-} from "./household.js?v=0.4.41";
+} from "./household.js?v=0.4.42";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
-} from "./quick-entry.js?v=0.4.41";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.41";
-import { renderTaskProducts } from "./task-products-view.js?v=0.4.41";
-import { modeLabels } from "./ui.js?v=0.4.41";
+} from "./quick-entry.js?v=0.4.42";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.42";
+import { renderTaskProducts } from "./task-products-view.js?v=0.4.42";
+import { modeLabels } from "./ui.js?v=0.4.42";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.41";
+} from "./decision-view.js?v=0.4.42";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.41";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.41";
+} from "./capture.js?v=0.4.42";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.42";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {

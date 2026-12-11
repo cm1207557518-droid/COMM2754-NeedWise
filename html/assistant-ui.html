@@ -223,16 +223,15 @@
         required=""
         placeholder="For example: Help me set up a shop, or tell me what needs buying this week."
       ></textarea>
+      <div class="assistant-prompts" aria-label="Suggested questions">
+        <template data-view="assistant-prompts"></template>
+      </div>
       <div class="assistant-composer-foot">
-        <span class="field-hint">Review a suggestion before saving.</span
-        ><button class="primary" type="submit" id="assistantSend">
+        <button class="primary" type="submit" id="assistantSend">
           Ask assistant
         </button>
       </div>
     </form>
-    <div class="assistant-prompts" aria-label="Suggested questions">
-      <template data-view="assistant-prompts"></template>
-    </div>
     <p id="assistantStatus" class="field-hint" role="status"></p>
     <section
       id="assistantThread"
