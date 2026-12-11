@@ -5,7 +5,7 @@ import {
   projectedStock,
   todayISO,
   totals,
-} from "./engine.js?v=0.4.36";
+} from "./engine.js?v=0.4.37";
 import {
   availableBudget,
   catalogue,
@@ -18,7 +18,7 @@ import {
   saveMissionSelection,
   taskList,
   taskPurchase,
-} from "./household.js?v=0.4.36";
+} from "./household.js?v=0.4.37";
 
 // Count calendar days with insufficient predicted stock. These are scenarios,
 // not measured shortages. A refill becomes available at the start of its date.
@@ -107,7 +107,46 @@ function missionPurchasePlan(state, purchases, asOf) {
   });
 }
 
+function previewMissionPostponement(state, edit, asOf) {
+  let purchase;
+  try {
+    purchase = taskPurchase(state, edit.id, asOf, "mission");
+  } catch (error) {
+    const item = state.mission?.plan.find((entry) => entry.taskId === edit.id);
+    if (!item) throw error;
+    purchase = {
+      task: {
+        id: item.taskId, categoryId: item.categoryId, productId: item.productId,
+        count: item.count, date: item.date, status: "planned",
+        issue: error instanceof Error ? error.message : "Review this selection before postponing it.",
+      },
+      productName: item.productName, pack: item.pack, unit: item.unit,
+      quantity: item.count * item.pack, cost: item.cost,
+    };
+  }
+  // A date-only comparison covers this frozen purchase, not unconfirmed rows.
+  const beforePlan = missionPurchasePlan(state, [purchase], asOf);
+  const original = { ...purchase.task, status: purchase.task.status ?? "planned" };
+  const before = getTaskImpact(state, original, asOf, beforePlan);
+  const nextState = structuredClone(state);
+  try {
+    postponeMissionSelection(nextState, edit, asOf);
+    const changed = nextState.tasks.find((task) => task.id === edit.id);
+    const afterPlan = missionPurchasePlan(nextState, [taskPurchase(nextState, edit.id, asOf, "mission")], asOf);
+    const after = getTaskImpact(nextState, changed, asOf, afterPlan);
+    return { valid: true, issue: "", before, after, nextState };
+  } catch (error) {
+    const issue = error instanceof Error ? error.message : "This date cannot be saved.";
+    const proposed = { ...original, date: edit.date, status: "postponed", issue };
+    const after = { ...getTaskImpact(state, proposed, asOf, beforePlan), issue };
+    return { valid: false, issue, before, after, nextState: null };
+  }
+}
+
 export function previewTaskChange(state, edit, asOf = todayISO(), source = "task") {
+  if (source === "mission" && edit.status === "postponed" &&
+      !edit.restore && edit.productId === undefined && edit.count === undefined)
+    return previewMissionPostponement(state, edit, asOf);
   const context = source === "mission" ? missionSelectionContext(state, edit.id, asOf) : null;
   let beforePurchase;
   if (context) {
@@ -142,17 +181,13 @@ export function previewTaskChange(state, edit, asOf = todayISO(), source = "task
     if (context) {
       if (edit.restore || edit.status === "cancelled")
         throw new Error("Use this shop's not-bought action to remove a confirmed purchase.");
-      if (edit.status === "postponed")
-        postponeMissionSelection(nextState, edit, asOf);
-      else {
-        if (!context.validationState.tasks.some((task) => task.id === edit.id))
-          context.validationState.tasks.push({ ...original, updatedAt: state.mission.startedAt + "T00:00:00.000Z" });
-        modifyTask(context.validationState, edit, asOf);
-        const updated = context.validationState.tasks.find((task) => task.id === edit.id);
-        nextState.tasks = nextState.tasks.filter((task) => task.id !== edit.id);
-        nextState.tasks.push(updated);
-        saveMissionSelection(nextState, edit.id, state.mission.id, asOf);
-      }
+      if (!context.validationState.tasks.some((task) => task.id === edit.id))
+        context.validationState.tasks.push({ ...original, updatedAt: state.mission.startedAt + "T00:00:00.000Z" });
+      modifyTask(context.validationState, edit, asOf);
+      const updated = context.validationState.tasks.find((task) => task.id === edit.id);
+      nextState.tasks = nextState.tasks.filter((task) => task.id !== edit.id);
+      nextState.tasks.push(updated);
+      saveMissionSelection(nextState, edit.id, state.mission.id, asOf);
     } else if (edit.restore) restoreTask(nextState, edit.id);
     else modifyTask(nextState, edit, asOf);
     const afterPlan = context
@@ -176,10 +211,6 @@ export function previewTaskChange(state, edit, asOf = todayISO(), source = "task
     const issue =
       error instanceof Error ? error.message : "This plan cannot be saved.";
     const proposed = { ...original, ...edit, issue };
-    if (context && edit.status === "postponed") {
-      const after = { ...getTaskImpact(state, proposed, asOf, beforePlan), issue };
-      return { valid: false, issue, before, after, nextState: null };
-    }
     const product = catalogue(state).find(
       (item) =>
         item.id === proposed.productId &&

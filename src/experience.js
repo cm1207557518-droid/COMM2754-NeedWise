@@ -115,10 +115,13 @@ export function installExperience(app) {
 
   function previewEdit(state, edit) {
     const mission = state.mission;
-    const missionItem = ["edit", "postpone"].includes(taskAction) && mission?.stage === "shopping"
+    const missionItem = mission?.stage === "shopping"
       ? mission.plan.find((item) => item.taskId === edit.id)
       : null;
-    const source = missionItem && !mission.unavailableCategoryIds.includes(missionItem.categoryId)
+    if (taskAction === "postpone" && missionItem &&
+        !mission.unavailableCategoryIds.includes(missionItem.categoryId))
+      return previewTaskChange(state, edit, todayISO(), "mission");
+    const source = taskAction === "edit" && missionItem && !mission.unavailableCategoryIds.includes(missionItem.categoryId)
       ? "mission" : "task";
     return previewTaskChange(state, edit, todayISO(), source);
   }
@@ -134,7 +137,17 @@ export function installExperience(app) {
         (item) => item.id === task?.categoryId,
       )?.unit;
       const preview = previewEdit(state, edit);
-      get("taskPreview").innerHTML = renderTaskComparison(preview, unit);
+      const panel = get("taskPreview");
+      panel.innerHTML = renderTaskComparison(preview, unit);
+      const missionPostponement = taskAction === "postpone" && state.mission?.stage === "shopping" &&
+        state.mission.plan.some((item) => item.taskId === edit.id &&
+          !state.mission.unavailableCategoryIds.includes(item.categoryId));
+      if (missionPostponement) {
+        panel.querySelector('[data-view="tbody"] tr:nth-child(2)')?.remove();
+        const dates = document.createElement("p");
+        dates.textContent = `Only this confirmed purchase is compared. Date: ${preview.before.date} to ${preview.after.date}. Other selections are unchanged.`;
+        panel.prepend(dates);
+      }
       if (get("taskProducts") && taskAction === "edit") {
         get("taskProducts").innerHTML = renderTaskProducts(
           state,
@@ -327,7 +340,8 @@ export function installExperience(app) {
         ? mission.plan.find((item) => item.taskId === edit.id)
         : null;
     if (missionItem) {
-      if (edit.status === "postponed") {
+      if (edit.status === "postponed" && edit.productId === undefined && edit.count === undefined) {
+        // A date-only save validates only this frozen purchase.
         if (!mission.unavailableCategoryIds.includes(missionItem.categoryId))
           taskPurchase(preview.nextState, edit.id, todayISO(), "mission");
       } else if (mission.unavailableCategoryIds.includes(missionItem.categoryId))

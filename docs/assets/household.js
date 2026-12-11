@@ -1,4 +1,4 @@
-import { products } from "./data.js?v=0.4.36";
+import { products } from "./data.js?v=0.4.37";
 import {
   addDays,
   choices,
@@ -8,7 +8,7 @@ import {
   optimise,
   predict,
   todayISO,
-} from "./engine.js?v=0.4.36";
+} from "./engine.js?v=0.4.37";
 function uniqueId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -485,13 +485,12 @@ export function deferMissionSelection(next, id, missionId) {
 }
 export function postponeMissionSelection(next, edit, asOf = todayISO()) {
   const purchase = taskPurchase(next, edit.id, asOf, "mission");
-  const { validationState } = missionSelectionContext(next, edit.id, asOf);
   if (
     !Number.isInteger(purchase.cost) ||
     purchase.cost < 0 ||
-    purchase.cost > availableBudget(validationState, asOf)
+    purchase.cost > availableBudget(next, asOf)
   )
-    throw new Error("This confirmed purchase exceeds the remaining budget after other shopping selections.");
+    throw new Error("This confirmed purchase exceeds the remaining budget.");
   const date = edit.date ?? purchase.task.date;
   requireDate(date);
   if (date < asOf)
@@ -504,7 +503,7 @@ export function postponeMissionSelection(next, edit, asOf = todayISO()) {
     updatedAt: new Date().toISOString(),
   };
   delete updated.issue;
-  // Existing snapshots stay frozen; only an original-plan purchase needs one.
+  // Freeze this trip's terms; a later confirmed trip uses its own plan.
   updated.missionSelection ??= selectionSnapshot(updated, purchase, next.mission.id);
   next.tasks = (next.tasks ?? []).filter((task) => task.id !== edit.id);
   next.tasks.push(updated);
@@ -641,7 +640,17 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
       }, mission.id);
     }
     if (selection) {
-      if (selection.missionId !== mission.id)
+      const previousPostponement =
+        typeof selection.missionId === "string" && selection.missionId.trim() &&
+        savedTask.status === "postponed" && savedTask.manual === true &&
+        savedTask.categoryId === plannedItem.categoryId &&
+        savedTask.productId === plannedItem.productId &&
+        savedTask.count === plannedItem.count && savedTask.date === plannedItem.date &&
+        selection.task?.date <= savedTask.date && isISODate(mission.startedAt) &&
+        typeof savedTask.updatedAt === "string" &&
+        Number.isFinite(Date.parse(savedTask.updatedAt)) &&
+        Date.parse(savedTask.updatedAt) < Date.parse(mission.startedAt + "T00:00:00Z");
+      if (selection.missionId !== mission.id && !previousPostponement)
         throw new Error("This saved shopping selection belongs to another trip. Review and confirm it again.");
       const selectedTask = selection.task;
       const category = next.categories.find(
@@ -675,7 +684,7 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
         selection.cost < 0
       )
         throw new Error("This saved shopping selection no longer matches its task. Edit or restore the task.");
-      return {
+      if (selection.missionId === mission.id) return {
         task: selection === savedTask.missionSelection
           ? savedTask
           : { ...savedTask, missionSelection: selection },
