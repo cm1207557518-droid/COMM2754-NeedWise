@@ -3,14 +3,14 @@ import {
   setAttributes,
   renderTemplate,
   replaceText,
-} from "./dom.js?v=0.4.39";
-import { money, todayISO } from "./engine.js?v=0.4.39";
-import { catalogue, currentPlan, taskList, taskPurchase } from "./household.js?v=0.4.39";
-import { previewMissionPlan } from "./mission.js?v=0.4.39";
+} from "./dom.js?v=0.4.40";
+import { money, todayISO } from "./engine.js?v=0.4.40";
+import { catalogue, currentPlan, missionSelectionNeedsConfirmation, taskList, taskPurchase } from "./household.js?v=0.4.40";
+import { previewMissionPlan } from "./mission.js?v=0.4.40";
 
-import { workspacePager } from "./workspace-view.js?v=0.4.39";
-import { categoryImage, formatNumber } from "./ui.js?v=0.4.39";
-import { taskPlanActions } from "./task-actions-view.js?v=0.4.39";
+import { workspacePager } from "./workspace-view.js?v=0.4.40";
+import { categoryImage, formatNumber } from "./ui.js?v=0.4.40";
+import { taskPlanActions } from "./task-actions-view.js?v=0.4.40";
 
 function previewItems(summary, state = null) {
   if (!summary.items.length) {
@@ -193,15 +193,22 @@ function outcomeLabel(item) {
   return "Still to buy";
 }
 
-function outcomeActions(item, task, selectionIssue = "") {
+function outcomeActions(item, task, selectionIssue = "", needsConfirmation = false) {
   if (item.status === "purchased") {
     return renderTemplate("mission-outcome-actions-field-hint");
   }
   if (item.status === "unavailable") {
     return renderTemplate("mission-outcome-actions-text-button", (root) => {
-      root
-        .querySelector('[data-view="text-button"]')
-        .setAttribute("data-mission-available", item.categoryId);
+      const button = root.querySelector('[data-view="text-button"]');
+      button.setAttribute(needsConfirmation ? "data-edit-task" : "data-mission-available",
+        needsConfirmation ? item.taskId : item.categoryId);
+      if (needsConfirmation) {
+        button.removeAttribute("data-mission-available");
+        button.removeAttribute("data-mission-unavailable");
+        button.removeAttribute("data-mission-edit");
+        button.setAttribute("data-confirm-mission-task", "true");
+        button.textContent = "Review & put back";
+      }
     });
   }
   if (task?.status === "cancelled") return taskPlanActions(task);
@@ -222,11 +229,17 @@ function outcomeActions(item, task, selectionIssue = "") {
     replaceContent(
       root,
       '[data-view="actions"]',
-      task
+      task || needsConfirmation
         ? renderTemplate("mission-outcome-actions-secondary", (root) => {
-            root
-              .querySelector('[data-view="secondary"]')
-              .setAttribute("data-mission-edit", item.taskId);
+            const button = root.querySelector('[data-view="secondary"]');
+            button.setAttribute(needsConfirmation ? "data-edit-task" : "data-mission-edit", item.taskId);
+            if (needsConfirmation) {
+              button.removeAttribute("data-mission-edit");
+              button.removeAttribute("data-mission-available");
+              button.removeAttribute("data-mission-unavailable");
+              button.setAttribute("data-confirm-mission-task", "true");
+              button.textContent = "Review & confirm";
+            }
           })
         : "",
     );
@@ -256,7 +269,10 @@ function resultTable(summary, controls = false, state = null) {
       '[data-view="tbody-2"]',
       summary.items
         .map((item) => {
-          const task = tasks.find((entry) => entry.id === item.taskId);
+          const task = tasks.find((entry) => entry.id === item.taskId) ??
+            (controls ? state.tasks.find((entry) => entry.id === item.taskId) : null);
+          const needsConfirmation = controls && item.status !== "purchased" &&
+            missionSelectionNeedsConfirmation(state, item.taskId);
           const savedSelection =
             controls &&
             item.status === "pending" &&
@@ -377,7 +393,7 @@ function resultTable(summary, controls = false, state = null) {
                     replaceContent(
                       root,
                       '[data-view="td"]',
-                      outcomeActions(item, task, selectionIssue),
+                      outcomeActions(item, task, selectionIssue, needsConfirmation),
                     );
                   })
                 : "",

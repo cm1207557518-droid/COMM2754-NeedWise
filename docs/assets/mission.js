@@ -1,5 +1,5 @@
-import { daysBetween, isISODate, predict, todayISO } from "./engine.js?v=0.4.39";
-import { catalogue, nextShoppingDate, saveMissionSelection, taskList, taskPurchase } from "./household.js?v=0.4.39";
+import { daysBetween, isISODate, predict, todayISO } from "./engine.js?v=0.4.40";
+import { catalogue, missionSelectionContext, nextShoppingDate, saveMissionSelection, taskList, taskPurchase } from "./household.js?v=0.4.40";
 
 // A mission keeps one shopping trip together. Stock and spending still belong
 // to the existing ledger; the plan is a snapshot for a useful comparison later.
@@ -244,7 +244,13 @@ export function setMissionUnavailable(state, categoryId, unavailable = true) {
       // their current valid choice without replacing an already matching price.
       if (changed) saveMissionSelection(trial, task.id, mission.id);
     }
-    taskPurchase(trial, plannedItem.taskId, todayISO(), "mission");
+    const purchase = taskPurchase(trial, plannedItem.taskId, todayISO(), "mission");
+    const { reservedCost, budget } = missionSelectionContext(
+      trial, plannedItem.taskId, todayISO(), "confirmation",
+    );
+    if (!Number.isInteger(purchase.cost) || purchase.cost < 0 ||
+        purchase.cost + reservedCost > budget)
+      throw new Error("Putting this selection back would exceed the remaining shopping budget.");
     state.tasks = trial.tasks;
   }
   mission.unavailableCategoryIds = unavailableCategoryIds;

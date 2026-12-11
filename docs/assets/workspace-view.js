@@ -1,4 +1,4 @@
-import { renderTemplate, setContent } from "./dom.js?v=0.4.39";
+import { renderTemplate, setContent } from "./dom.js?v=0.4.40";
 
 export function workspaceTabs(id, tabs, selected = tabs[0]?.id) {
   const buttons = tabs

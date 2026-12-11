@@ -1,4 +1,4 @@
-import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.39";
+import { addDays, isISODate, todayISO } from "./engine.js?v=0.4.40";
 
 let receiptLibrary = null;
 let receiptSession = null;

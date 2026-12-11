@@ -1,4 +1,4 @@
-import { listRoom } from "./viewport.js?v=0.4.39";
+import { listRoom } from "./viewport.js?v=0.4.40";
 
 export function installInventory(app) {
   let page = 1;

@@ -1,33 +1,35 @@
-import { renderQuickStockSummary } from "./quick-entry-view.js?v=0.4.39";
-import { renderTemplate } from "./dom.js?v=0.4.39";
-import { addDays, todayISO } from "./engine.js?v=0.4.39";
+import { renderQuickStockSummary } from "./quick-entry-view.js?v=0.4.40";
+import { renderTemplate } from "./dom.js?v=0.4.40";
+import { addDays, money, todayISO } from "./engine.js?v=0.4.40";
 import {
   catalogue,
   deferMissionSelection,
+  missionSelectionContext,
+  missionSelectionNeedsConfirmation,
   recordStock,
   saveMissionSelection,
   taskList,
   taskPurchase,
-} from "./household.js?v=0.4.39";
+} from "./household.js?v=0.4.40";
 import {
   setupChoices,
   setupHousehold,
   quickStockChange,
-} from "./quick-entry.js?v=0.4.39";
-import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.39";
-import { renderTaskProducts } from "./task-products-view.js?v=0.4.39";
-import { modeLabels } from "./ui.js?v=0.4.39";
+} from "./quick-entry.js?v=0.4.40";
+import { previewTaskChange, weeklyDecisions } from "./planning.js?v=0.4.40";
+import { renderTaskProducts } from "./task-products-view.js?v=0.4.40";
+import { modeLabels } from "./ui.js?v=0.4.40";
 import {
   renderTaskComparison,
   renderWeeklyComparison,
-} from "./decision-view.js?v=0.4.39";
+} from "./decision-view.js?v=0.4.40";
 import {
   recognizeReceipt,
   stopReceiptRecognition,
   parseReceiptText,
   parseRoutineSentence,
-} from "./capture.js?v=0.4.39";
-import { renderReceiptReview } from "./capture-view.js?v=0.4.39";
+} from "./capture.js?v=0.4.40";
+import { renderReceiptReview } from "./capture-view.js?v=0.4.40";
 
 // New, short planning flows live here; app.js still owns storage and navigation.
 export function installExperience(app) {
@@ -35,6 +37,7 @@ export function installExperience(app) {
   let ocrController = null;
   let readingReceipt = false;
   let taskAction = "edit";
+  let confirmationDraft = null;
   let lastPlanUndo = null;
   const get = (id) => document.getElementById(id);
   const forms = [
@@ -78,14 +81,17 @@ export function installExperience(app) {
   function stop() {
     stopReading();
     receiptRows = [];
+    confirmationDraft = null;
   }
 
   function taskForAction(state, id, action = taskAction) {
     const mission = state.mission;
-    const item = action === "postpone" && mission?.stage === "shopping"
+    const item = ["edit", "confirm", "postpone"].includes(action) && mission?.stage === "shopping"
       ? mission.plan.find((entry) => entry.taskId === id)
       : null;
-    if (item && !mission.unavailableCategoryIds.includes(item.categoryId))
+    if (action === "confirm" && item && missionSelectionNeedsConfirmation(state, id))
+      return state.tasks.find((task) => task.id === id);
+    if (action === "postpone" && item && !mission.unavailableCategoryIds.includes(item.categoryId))
       return taskPurchase(state, id, todayISO(), "mission").task;
     return taskList(state).find((task) => task.id === id);
   }
@@ -121,6 +127,8 @@ export function installExperience(app) {
     if (taskAction === "postpone" && missionItem &&
         !mission.unavailableCategoryIds.includes(missionItem.categoryId))
       return previewTaskChange(state, edit, todayISO(), "mission");
+    if (taskAction === "confirm")
+      return previewTaskChange(state, edit, todayISO(), "confirmation");
     const source = taskAction === "edit" && missionItem && !mission.unavailableCategoryIds.includes(missionItem.categoryId)
       ? "mission" : "task";
     return previewTaskChange(state, edit, todayISO(), source);
@@ -129,6 +137,8 @@ export function installExperience(app) {
   function updateTaskPreview() {
     const form = get("taskForm");
     if (!form || !get("taskDialog")?.open) return;
+    confirmationDraft = null;
+    get("taskApply").setAttribute("data-unavailable", "");
     try {
       const edit = taskEdit();
       const state = app.getState();
@@ -139,6 +149,21 @@ export function installExperience(app) {
       const preview = previewEdit(state, edit);
       const panel = get("taskPreview");
       panel.innerHTML = renderTaskComparison(preview, unit);
+      if (preview.confirmation) {
+        const terms = document.createElement("p");
+        const selection = preview.nextState.tasks.find((item) => item.id === edit.id).missionSelection;
+        terms.textContent = `Review ${preview.after.count} pack(s) of ${selection.productName}, ${selection.pack} ${selection.unit} per pack (${selection.quantity} ${selection.unit} total), at ${money(selection.cost)}. Apply confirms only this item and puts it on the active list. No purchase is recorded.`;
+        panel.prepend(terms);
+        const totalLabel = panel.querySelector('[data-view="tbody"] tr:nth-child(2)')?.querySelector("th, td");
+        if (totalLabel) totalLabel.textContent = "Whole plan (estimate)";
+        if (preview.estimatedReservations) {
+          const estimate = document.createElement("p");
+          estimate.textContent = "Whole-plan totals include current-plan estimates for other items awaiting confirmation. Those items stay unconfirmed and cannot be recorded yet.";
+          panel.prepend(estimate);
+        }
+        confirmationDraft = { preview, edit: structuredClone(edit), action: taskAction, revision: state.revision,
+          missionId: state.mission.id, date: todayISO() };
+      }
       const missionPostponement = taskAction === "postpone" && state.mission?.stage === "shopping" &&
         state.mission.plan.some((item) => item.taskId === edit.id &&
           !state.mission.unavailableCategoryIds.includes(item.categoryId));
@@ -148,7 +173,7 @@ export function installExperience(app) {
         dates.textContent = `Only this confirmed purchase is compared. Date: ${preview.before.date} to ${preview.after.date}. Other selections are unchanged.`;
         panel.prepend(dates);
       }
-      if (get("taskProducts") && taskAction === "edit") {
+      if (get("taskProducts") && ["edit", "confirm"].includes(taskAction)) {
         get("taskProducts").innerHTML = renderTaskProducts(
           state,
           task,
@@ -165,32 +190,40 @@ export function installExperience(app) {
 
   function openTask(id, action = "edit", proposed = null) {
     const state = app.getState();
+    if (action === "confirm" && !missionSelectionNeedsConfirmation(state, id))
+      throw new Error("This selection changed. Review the current shopping list again.");
     const task = taskForAction(state, id, action);
     if (!task) return;
     taskAction = action;
+    confirmationDraft = null;
+    const needsConfirmation = action === "confirm";
     app.setFormValues("taskForm", {
       taskId: id,
       taskAction: action,
       productId: proposed?.productId ?? task.productId,
       count: proposed?.count ?? task.count,
-      date: proposed?.date ?? task.date,
+      date: proposed?.date ?? (needsConfirmation && task.date < todayISO() ? todayISO() : task.date),
     });
-    get("taskEditFields").hidden = action !== "edit";
-    get("taskEditFields").disabled = action !== "edit";
+    get("taskEditFields").hidden = !["edit", "confirm"].includes(action);
+    get("taskEditFields").disabled = !["edit", "confirm"].includes(action);
     get("taskTitle").textContent = {
       edit: "Compare & change",
+      confirm: "Review & confirm",
       skip: "See what skipping changes",
       postpone: "Try buying one day later",
       restore: "Restore the suggested purchase",
     }[action];
+    if (needsConfirmation) get("taskTitle").textContent =
+      state.mission.unavailableCategoryIds.includes(task.categoryId) ? "Review & put back" : "Review & confirm";
     get("taskForm").elements.namedItem("date").min = todayISO();
     app.openDialog("taskDialog");
     updateTaskPreview();
     app.reveal?.(get("taskProducts")?.querySelector('[aria-pressed="true"]'));
-    const opener = [...document.querySelectorAll("[data-mission-edit]")].find(
-      (button) => button.dataset.missionEdit === id,
+    const opener = [...document.querySelectorAll("[data-mission-edit], [data-edit-task]")].find(
+      (button) => (button.dataset.missionEdit ?? button.dataset.editTask) === id,
     );
     get("taskDialog").onclose = () => {
+      confirmationDraft = null;
       if (opener?.isConnected) {
         app.reveal?.(opener);
         opener.focus({ preventScroll: true });
@@ -340,7 +373,15 @@ export function installExperience(app) {
         ? mission.plan.find((item) => item.taskId === edit.id)
         : null;
     if (missionItem) {
-      if (edit.status === "postponed" && edit.productId === undefined && edit.count === undefined) {
+      if (preview.confirmation) {
+        if (!missionSelectionNeedsConfirmation(app.getState(), edit.id) ||
+            preview.nextState.mission.id !== mission.id)
+          throw new Error("This selection changed. Review the current shopping list again.");
+        const purchase = taskPurchase(preview.nextState, edit.id, todayISO(), "mission");
+        const { reservedCost, budget } = missionSelectionContext(app.getState(), edit.id, todayISO(), "confirmation");
+        if (purchase.cost + reservedCost > budget)
+          throw new Error("This confirmed selection would exceed the remaining shopping budget.");
+      } else if (edit.status === "postponed" && edit.productId === undefined && edit.count === undefined) {
         // A date-only save validates only this frozen purchase.
         if (!mission.unavailableCategoryIds.includes(missionItem.categoryId))
           taskPurchase(preview.nextState, edit.id, todayISO(), "mission");
@@ -357,12 +398,14 @@ export function installExperience(app) {
       lastPlanUndo = {
         tasks: previousTasks,
         revision: app.getState().revision,
+        missionId: preview.confirmation ? mission.id : null,
+        unavailableCategoryIds: preview.confirmation ? [...mission.unavailableCategoryIds] : null,
       };
       app.notify(
         "Shopping plan saved. You can undo this change before making another save.",
       );
-      const opener = [...document.querySelectorAll("[data-mission-edit]")].find(
-        (button) => button.dataset.missionEdit === edit?.id,
+      const opener = [...document.querySelectorAll("[data-mission-edit], [data-edit-task]")].find(
+        (button) => (button.dataset.missionEdit ?? button.dataset.editTask) === edit?.id,
       );
       if (opener) {
         app.reveal?.(opener);
@@ -487,9 +530,21 @@ export function installExperience(app) {
     }
     if (id === "taskForm") {
       const edit = taskEdit();
+      const state = app.getState();
+      let preview;
+      if (taskAction === "confirm") {
+        const draft = confirmationDraft;
+        confirmationDraft = null;
+        if (!missionSelectionNeedsConfirmation(state, edit.id) || !draft || draft.action !== taskAction ||
+            draft.revision !== state.revision || draft.missionId !== state.mission?.id ||
+            state.mission?.stage !== "shopping" || draft.date !== todayISO() ||
+            JSON.stringify(draft.edit) !== JSON.stringify(edit))
+          throw new Error("This comparison changed. Review the product, quantity and price again before applying.");
+        preview = draft.preview;
+      } else preview = previewEdit(state, edit);
       await savePlan(
-        previewEdit(app.getState(), edit),
-        ["edit", "postpone"].includes(taskAction) ? edit : null,
+        preview,
+        ["edit", "confirm", "postpone"].includes(taskAction) ? edit : null,
       );
       return;
     }
@@ -668,7 +723,7 @@ export function installExperience(app) {
         ["restoreTask", "restore"],
       ])
         if (button.dataset[key]) {
-          openTask(button.dataset[key], action);
+          openTask(button.dataset[key], key === "editTask" && button.dataset.confirmMissionTask === "true" ? "confirm" : action);
           return;
         }
       if (button.hasAttribute("data-undo-plan")) {
@@ -679,6 +734,8 @@ export function installExperience(app) {
           );
         const next = structuredClone(state);
         next.tasks = structuredClone(lastPlanUndo.tasks);
+        if (lastPlanUndo.missionId === next.mission?.id && lastPlanUndo.unavailableCategoryIds)
+          next.mission.unavailableCategoryIds = [...lastPlanUndo.unavailableCategoryIds];
         lastPlanUndo = null;
         void app.persist(
           next,

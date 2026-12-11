@@ -5,12 +5,13 @@ import {
   projectedStock,
   todayISO,
   totals,
-} from "./engine.js?v=0.4.39";
+} from "./engine.js?v=0.4.40";
 import {
   availableBudget,
   catalogue,
   currentPlan,
   missionSelectionContext,
+  missionSelectionNeedsConfirmation,
   modifyTask,
   nextShoppingDate,
   postponeMissionSelection,
@@ -18,7 +19,7 @@ import {
   saveMissionSelection,
   taskList,
   taskPurchase,
-} from "./household.js?v=0.4.39";
+} from "./household.js?v=0.4.40";
 
 // Count calendar days with insufficient predicted stock. These are scenarios,
 // not measured shortages. A refill becomes available at the start of its date.
@@ -144,10 +145,14 @@ function previewMissionPostponement(state, edit, asOf) {
 }
 
 export function previewTaskChange(state, edit, asOf = todayISO(), source = "task") {
+  const confirmation = source === "confirmation";
+  if (confirmation && !missionSelectionNeedsConfirmation(state, edit.id, asOf))
+    throw new Error("This selection changed. Review the current shopping list again.");
   if (source === "mission" && edit.status === "postponed" &&
       !edit.restore && edit.productId === undefined && edit.count === undefined)
     return previewMissionPostponement(state, edit, asOf);
-  const context = source === "mission" ? missionSelectionContext(state, edit.id, asOf) : null;
+  const context = source === "mission" || confirmation
+    ? missionSelectionContext(state, edit.id, asOf, source) : null;
   let beforePurchase;
   if (context) {
     try {
@@ -181,13 +186,19 @@ export function previewTaskChange(state, edit, asOf = todayISO(), source = "task
     if (context) {
       if (edit.restore || edit.status === "cancelled")
         throw new Error("Use this shop's not-bought action to remove a confirmed purchase.");
+      if (confirmation) {
+        nextState.mission.unavailableCategoryIds = nextState.mission.unavailableCategoryIds.filter(
+          (id) => id !== original.categoryId,
+        );
+        context.validationState.mission.unavailableCategoryIds = [...nextState.mission.unavailableCategoryIds];
+      }
       if (!context.validationState.tasks.some((task) => task.id === edit.id))
         context.validationState.tasks.push({ ...original, updatedAt: state.mission.startedAt + "T00:00:00.000Z" });
-      modifyTask(context.validationState, edit, asOf);
+      modifyTask(context.validationState, edit, asOf, source);
       const updated = context.validationState.tasks.find((task) => task.id === edit.id);
       nextState.tasks = nextState.tasks.filter((task) => task.id !== edit.id);
       nextState.tasks.push(updated);
-      saveMissionSelection(nextState, edit.id, state.mission.id, asOf);
+      saveMissionSelection(nextState, edit.id, state.mission.id, asOf, source);
     } else if (edit.restore) restoreTask(nextState, edit.id);
     else modifyTask(nextState, edit, asOf);
     const afterPlan = context
@@ -206,7 +217,8 @@ export function previewTaskChange(state, edit, asOf = todayISO(), source = "task
       asOf,
       afterPlan,
     );
-    return { valid: true, issue: "", before, after, nextState };
+    return { valid: true, issue: "", before, after, nextState, confirmation,
+      estimatedReservations: context?.reservedPurchases.some((purchase) => purchase.estimated) ?? false };
   } catch (error) {
     const issue =
       error instanceof Error ? error.message : "This plan cannot be saved.";

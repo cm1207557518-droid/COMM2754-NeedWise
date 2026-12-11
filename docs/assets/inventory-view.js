@@ -4,14 +4,14 @@ import {
   setAttributes,
   replaceText,
   setValue,
-} from "./dom.js?v=0.4.39";
-import { predict, todayISO, money } from "./engine.js?v=0.4.39";
+} from "./dom.js?v=0.4.40";
+import { predict, todayISO, money } from "./engine.js?v=0.4.40";
 import {
   renderQuickStockDialog,
   renderSetupDialog,
-} from "./quick-entry-view.js?v=0.4.39";
-import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.39";
-import { formatNumber, categoryImage } from "./ui.js?v=0.4.39";
+} from "./quick-entry-view.js?v=0.4.40";
+import { workspaceTabs, workspacePager } from "./workspace-view.js?v=0.4.40";
+import { formatNumber, categoryImage } from "./ui.js?v=0.4.40";
 export function renderInventory(state) {
   const toolbar = renderTemplate("inventory-inventory-toolbar", (root) => {
     replaceText(root, '[data-view="length"]', state.categories.length);
