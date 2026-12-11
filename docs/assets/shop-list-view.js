@@ -3,14 +3,14 @@ import {
   setAttributes,
   renderTemplate,
   replaceText,
-} from "./dom.js?v=0.4.37";
-import { money, todayISO } from "./engine.js?v=0.4.37";
-import { catalogue, currentPlan, taskList, taskPurchase } from "./household.js?v=0.4.37";
-import { previewMissionPlan } from "./mission.js?v=0.4.37";
+} from "./dom.js?v=0.4.38";
+import { money, todayISO } from "./engine.js?v=0.4.38";
+import { catalogue, currentPlan, taskList, taskPurchase } from "./household.js?v=0.4.38";
+import { previewMissionPlan } from "./mission.js?v=0.4.38";
 
-import { workspacePager } from "./workspace-view.js?v=0.4.37";
-import { categoryImage, formatNumber } from "./ui.js?v=0.4.37";
-import { taskPlanActions } from "./task-actions-view.js?v=0.4.37";
+import { workspacePager } from "./workspace-view.js?v=0.4.38";
+import { categoryImage, formatNumber } from "./ui.js?v=0.4.38";
+import { taskPlanActions } from "./task-actions-view.js?v=0.4.38";
 
 function previewItems(summary, state = null) {
   if (!summary.items.length) {

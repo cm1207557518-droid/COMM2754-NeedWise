@@ -4,18 +4,18 @@ import {
   startForm,
   datePanel,
   checksPanel,
-} from "./shop-setup-view.js?v=0.4.37";
-import { reviewPanel } from "./shop-list-view.js?v=0.4.37";
-import { renderSkippedTasks } from "./task-actions-view.js?v=0.4.37";
-export { renderMissionHome } from "./home-view.js?v=0.4.37";
+} from "./shop-setup-view.js?v=0.4.38";
+import { reviewPanel } from "./shop-list-view.js?v=0.4.38";
+import { renderSkippedTasks } from "./task-actions-view.js?v=0.4.38";
+export { renderMissionHome } from "./home-view.js?v=0.4.38";
 import {
   replaceContent,
   setAttributes,
   renderTemplate,
   replaceText,
-} from "./dom.js?v=0.4.37";
+} from "./dom.js?v=0.4.38";
 
-import { missionSummary } from "./mission.js?v=0.4.37";
+import { missionSummary } from "./mission.js?v=0.4.38";
 
 export function renderMissionSetup(state) {
   const summary = missionSummary(state);

@@ -1,4 +1,4 @@
-import { products } from "./data.js?v=0.4.37";
+import { products } from "./data.js?v=0.4.38";
 import {
   addDays,
   choices,
@@ -8,9 +8,15 @@ import {
   optimise,
   predict,
   todayISO,
-} from "./engine.js?v=0.4.37";
+} from "./engine.js?v=0.4.38";
 function uniqueId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+function localTimestampDate(timestamp) {
+  const date = new Date(timestamp);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const localDate = `${String(date.getFullYear()).padStart(4, "0")}-${month}-${String(date.getDate()).padStart(2, "0")}`;
+  return isISODate(localDate) ? localDate : null;
 }
 function requireDate(date) {
   if (
@@ -604,6 +610,9 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
     if (mission.unavailableCategoryIds.includes(plannedItem.categoryId))
       throw new Error("Put this item back on your list before recording a purchase.");
     const savedTask = (next.tasks ?? []).find((task) => task.id === id);
+    const updatedOn = typeof savedTask?.updatedAt === "string"
+      ? localTimestampDate(savedTask.updatedAt)
+      : null;
     let selection = savedTask?.missionSelection;
     if (savedTask && !selection && (
       savedTask.categoryId !== plannedItem.categoryId ||
@@ -622,7 +631,7 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
         !isISODate(mission.startedAt) ||
         typeof savedTask.updatedAt !== "string" ||
         !Number.isFinite(Date.parse(savedTask.updatedAt)) ||
-        Date.parse(savedTask.updatedAt) < Date.parse(mission.startedAt + "T00:00:00Z") ||
+        updatedOn === null || updatedOn < mission.startedAt ||
         !Number.isInteger(plannedItem.count) ||
         plannedItem.count < 1 ||
         !Number.isInteger(unitPrice) ||
@@ -649,7 +658,7 @@ export function taskPurchase(next, id, date = todayISO(), source = "task") {
         selection.task?.date <= savedTask.date && isISODate(mission.startedAt) &&
         typeof savedTask.updatedAt === "string" &&
         Number.isFinite(Date.parse(savedTask.updatedAt)) &&
-        Date.parse(savedTask.updatedAt) < Date.parse(mission.startedAt + "T00:00:00Z");
+        updatedOn !== null && updatedOn < mission.startedAt;
       if (selection.missionId !== mission.id && !previousPostponement)
         throw new Error("This saved shopping selection belongs to another trip. Review and confirm it again.");
       const selectedTask = selection.task;

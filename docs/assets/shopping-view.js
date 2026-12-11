@@ -1,7 +1,7 @@
-import { renderMissionSetup } from "./mission-view.js?v=0.4.37";
-import { renderTemplate } from "./dom.js?v=0.4.37";
+import { renderMissionSetup } from "./mission-view.js?v=0.4.38";
+import { renderTemplate } from "./dom.js?v=0.4.38";
 
-export { taskActions } from "./task-actions-view.js?v=0.4.37";
+export { taskActions } from "./task-actions-view.js?v=0.4.38";
 
 export function taskDialog() {
   return renderTemplate("task-dialog");
