@@ -8,11 +8,17 @@ body {
   overflow: hidden;
 }
 .shell {
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
 }
 main {
+  min-width: 0;
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -24,12 +30,34 @@ main {
   padding-top: 22px;
 }
 .workspace-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid var(--border);
   flex: 0 0 auto;
   min-height: 72px;
   padding: 12px 0;
 }
+.workspace-title {
+  min-width: 0;
+}
+.workspace-label {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 1.5px;
+}
 #crumb {
+  margin: 5px 0 0;
+  color: var(--green-dark);
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.7px;
   font-size: 22px;
+}
+#status:empty {
+  display: none;
 }
 #status {
   flex: 0 0 auto;
@@ -47,6 +75,9 @@ main {
   padding-top: var(--workspace-gap);
   overflow: auto;
   overscroll-behavior: contain;
+}
+#status:not(:empty) + #content {
+  padding-top: 12px;
 }
 [hidden] {
   display: none !important;
@@ -135,26 +166,6 @@ main {
   background: var(--paper);
   z-index: 1;
 }
-.workspace-intro {
-  flex: 0 0 auto;
-  min-height: 124px;
-  margin: 0;
-  padding: 16px 24px;
-  grid-template-columns: minmax(0, 1fr) 150px;
-  gap: 16px;
-}
-.workspace-intro h1 {
-  font-size: 28px;
-  margin-bottom: 7px;
-}
-.workspace-intro p {
-  margin-bottom: 4px;
-}
-.workspace-intro img {
-  height: 110px;
-  width: 150px;
-  object-fit: contain;
-}
 .workspace-assistant-panel,
 .manual-shopping-panel {
   padding: 16px;
@@ -196,32 +207,11 @@ main {
 .manual-shopping-panel .manual-shop-status {
   margin-top: auto;
 }
-.path-heading {
-  margin-bottom: 12px;
-}
-.path-heading h2 {
-  margin: 6px 0;
-  font-size: 20px;
-}
-.path-heading p {
-  display: none;
-}
-.manual-shop-status {
-  margin-top: 14px;
-  padding: 12px;
-}
 .workspace-context.workspace-detail {
   margin-top: 8px;
   padding: 0;
   border: 0;
   background: transparent;
-}
-.inventory-toolbar {
-  flex: 0 0 auto;
-  margin: 0;
-}
-.inventory-toolbar .actions {
-  gap: 8px;
 }
 .inventory-toolbar button {
   min-height: 40px;
@@ -282,12 +272,6 @@ main {
   flex-direction: column;
   min-height: 0;
 }
-.mission-plan-track {
-  margin-bottom: 12px;
-}
-.mission-plan-track-label {
-  display: none;
-}
 .mission-tab-panels,
 .mission-tab-panel {
   flex: 1;
@@ -297,7 +281,6 @@ main {
 }
 .mission-tab-panel > .panel {
   flex: 1;
-  margin: 0;
 }
 .mission-check-section .section-heading {
   margin: 0 0 12px;
@@ -322,14 +305,8 @@ main {
   gap: 8px;
   margin-top: 8px;
 }
-.mission-plan-next {
-  margin-top: 10px;
-}
 .mission-start-panel {
   padding: 16px;
-}
-.mission-start-form {
-  gap: 12px;
 }
 .mission-shopping-panel .section-heading {
   margin: 6px 0 12px;
@@ -340,10 +317,13 @@ main {
   flex-direction: column;
   min-height: 0;
 }
-.mission-shopping-panel > .pill {
+.mission-shopping-panel > .pill,
+.mission-next-step > .pill,
+.mission-summary > .pill {
   align-self: flex-start;
 }
-.mission-shopping-panel > .actions {
+.mission-shopping-panel > .actions,
+.mission-next-step > .actions {
   --workspace-tail: 1;
   margin-top: auto;
   padding-top: 12px;
@@ -355,15 +335,6 @@ main {
   flex-direction: column;
   min-height: 0;
   margin: 0;
-}
-.mission-next-step > .pill,
-.mission-summary > .pill {
-  align-self: flex-start;
-}
-.mission-next-step > .actions {
-  --workspace-tail: 1;
-  margin-top: auto;
-  padding-top: 12px;
 }
 .mission-next-step > .mission-empty {
   margin-block: auto;
@@ -396,10 +367,6 @@ main {
   width: 54px;
   height: 64px;
 }
-.mission-review-table th,
-.mission-review-table td {
-  padding: 10px;
-}
 .mission-review-table .product-art {
   width: 38px;
   height: 44px;
@@ -421,34 +388,6 @@ main {
   gap: var(--workspace-gap);
   overflow: auto;
   overscroll-behavior: contain;
-}
-.capture-launch-grid {
-  flex: 0 0 auto;
-  margin: 0;
-  gap: var(--workspace-gap);
-}
-.capture-launch-card {
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 18px;
-}
-.capture-launch-icon {
-  width: 54px;
-  height: 54px;
-  margin: 0;
-}
-.capture-launch-copy {
-  min-width: 0;
-}
-.capture-launch-copy h2 {
-  font-size: 20px;
-  margin: 0 0 6px;
-}
-.capture-launch-copy p {
-  margin: 0;
-  font-size: 13px;
 }
 .capture-launch-card button {
   min-height: var(--workspace-control-height);
@@ -482,28 +421,12 @@ main {
   border: 0;
   padding: 0;
 }
-.catalogue-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.catalogue-card {
-  padding: 14px;
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-}
 .catalogue-card .product-art {
   width: 44px;
   height: 50px;
 }
 .catalogue-card h3 {
   font-size: 15px;
-}
-.catalogue-card-bottom {
-  grid-column: 1 / -1;
-  padding-top: 4px;
-  margin-top: 0;
 }
 .preferences-panel {
   flex: 1;
@@ -512,6 +435,8 @@ main {
   min-height: 0;
 }
 .preference-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-self: flex-start;
   width: max-content;
   max-width: 100%;
@@ -524,6 +449,8 @@ main {
   margin-bottom: 12px;
 }
 .preference-tabs button {
+  min-width: 0;
+  line-height: 1.35;
   flex: 0 1 auto;
   min-height: var(--workspace-control-height);
   border: 0;
@@ -543,6 +470,9 @@ main {
 .preference-tabs button[aria-selected="false"]:hover {
   background: var(--yellow);
 }
+.preference-tabpanel {
+  min-width: 0;
+}
 #settingsForm,
 .preference-tabpanel {
   flex: 1;
@@ -551,6 +481,8 @@ main {
   min-height: 0;
 }
 .preference-groups {
+  display: grid;
+  align-items: start;
   flex: 1;
   min-height: 0;
   align-content: safe center;
@@ -558,20 +490,38 @@ main {
   gap: var(--workspace-gap);
 }
 .preference-group {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fffaf0;
   padding: 12px;
 }
 .preference-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 10px;
   min-height: 42px;
 }
 .preference-group-head h2 {
+  margin: 0;
+  color: var(--green-dark);
+  line-height: 1.3;
   font-size: 17px;
 }
 .preference-art {
-  width: 54px;
-  height: 44px;
+  flex: 0 0 88px;
+  pointer-events: none;
+  user-select: none;
   margin: 0;
 }
+.preference-art img {
+  display: block;
+  aspect-ratio: 7 / 6;
+  object-fit: contain;
+}
+.preference-art,
 .preference-art img {
   width: 54px;
   height: 44px;
@@ -589,6 +539,7 @@ main {
   padding: 8px;
 }
 .preference-save {
+  border-top: 1px solid var(--border);
   flex: 0 0 auto;
   position: sticky;
   bottom: 0;
@@ -601,10 +552,13 @@ main {
   background: var(--paper);
 }
 .preference-save > button {
+  align-self: flex-start;
   min-height: 44px;
   flex: 0 0 auto;
 }
 .impact-summary {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px;
   font-size: 12px;
@@ -636,7 +590,6 @@ main {
 }
 .preference-options {
   position: static;
-  max-height: none;
   box-shadow: none;
 }
 .preference-options .preference-option {
@@ -649,55 +602,21 @@ main {
   flex-direction: column;
   min-height: 0;
 }
-.calendar-toolbar {
-  margin: 0 0 10px;
-  flex: 0 0 auto;
-}
-.calendar-controls {
-  margin: 0 0 8px;
-  gap: 8px;
-  flex: 0 0 auto;
-}
-.calendar-controls select {
-  min-height: 40px;
-}
-.consumption-grid {
-  flex: 1;
-  gap: 5px;
-  min-height: 0;
-  margin-top: 0;
-}
 [data-calendar-layout="month"] .consumption-grid {
   grid-template-rows: 22px repeat(6, minmax(44px, 1fr));
 }
 [data-calendar-layout="week"] .consumption-grid {
   grid-template-rows: 22px minmax(120px, 1fr);
 }
-.calendar-day {
-  position: relative;
-  min-height: 0;
-  padding: 6px;
-  min-width: 0;
-}
-.calendar-day-label {
-  font-size: 13px;
-}
 .calendar-day .calendar-quantity {
   font-size: 12px;
   margin: 2px 0;
-}
-.calendar-tags {
-  gap: 3px;
 }
 .calendar-tags .scenario-tag,
 .calendar-tags .calendar-status-tag,
 .calendar-purchase-tag {
   padding: 2px 4px;
   font-size: 10px;
-}
-.calendar-count {
-  font-size: 10px;
-  min-height: 12px;
 }
 .calendar-mobile-tags {
   display: none;
@@ -740,6 +659,16 @@ main {
   }
 }
 
+@media (max-width: 1120px) {
+  .shell {
+    grid-template-columns: 208px minmax(0, 1fr);
+  }
+}
+@media (max-width: 1100px) {
+  .workspace-header {
+    gap: 14px;
+  }
+}
 @media (max-width: 850px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -800,8 +729,8 @@ main {
     gap: 0;
   }
   .sidebar-nav .nav-group {
+    width: 100%;
     grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
   }
   .sidebar-nav .nav-group + .nav-group {
     margin-top: 16px;
@@ -849,10 +778,6 @@ main {
 @media (max-width: 650px) {
   :root {
     --workspace-gap: 8px;
-  }
-  #content {
-    gap: 8px;
-    padding-top: 8px;
   }
   #crumb {
     font-size: 19px;
@@ -1127,6 +1052,9 @@ main {
   .preference-groups {
     grid-template-columns: minmax(0, 1fr);
   }
+  .preference-art {
+    flex-basis: 64px;
+  }
   .preference-tabs {
     width: 100%;
   }
@@ -1146,6 +1074,7 @@ main {
     padding: 7px;
   }
   .preference-save {
+    flex-direction: column;
     gap: 8px;
     align-items: end;
   }

@@ -13,7 +13,8 @@
 }
 .inventory-toolbar {
   gap: 12px;
-  margin: 0 0 20px;
+  flex: 0 0 auto;
+  margin: 0;
 }
 .inventory-count {
   display: inline-flex;
@@ -49,9 +50,6 @@ td > small,
 .line small {
   display: block;
   margin-top: 5px;
-}
-.inventory-panel td {
-  vertical-align: top;
 }
 .scenario-list {
   margin-top: 20px;
@@ -98,33 +96,6 @@ td > small,
 }
 .dismiss-reminders:hover {
   background: #f3d795;
-}
-input[type="date"] {
-  width: 100%;
-  min-width: 0;
-  border: 1px solid #d9d0b7;
-  border-radius: 7px;
-  color: var(--ink);
-  background: #fffef8;
-  padding: 10px 11px;
-  margin-top: 7px;
-  font: inherit;
-}
-label {
-  font-size: 14px;
-}
-input[type="number"],
-input[type="text"],
-select {
-  font-size: 16px;
-  color: var(--ink);
-}
-.field-hint {
-  font-size: 13px;
-  line-height: 1.6;
-}
-.formgrid {
-  margin: 16px 0 22px;
 }
 /* Preference choices come from the household product catalogue. */
 .preference-field > span {
@@ -173,7 +144,6 @@ select {
 .preference-options {
   display: grid;
   gap: 3px;
-  max-height: 220px;
   overflow-y: auto;
   padding: 7px;
   border-top: 1px solid var(--border);
@@ -199,8 +169,7 @@ select {
 dialog#inventoryDialog {
   max-width: 720px;
 }
-dialog#recordDialog,
-dialog#taskDialog {
+dialog#recordDialog {
   max-width: 600px;
 }
 dialog {
@@ -234,11 +203,9 @@ dialog {
   max-width: 100%;
   font-size: 14px;
 }
-.calendar-panel {
-  margin-bottom: 24px;
-}
 .calendar-toolbar {
-  margin: 0 0 18px;
+  margin: 0 0 10px;
+  flex: 0 0 auto;
 }
 .calendar-period {
   gap: 10px;
@@ -263,8 +230,9 @@ dialog {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 22px;
-  margin: 20px 0;
+  margin: 0 0 8px;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 .calendar-controls > label:first-child {
   min-width: 200px;
@@ -274,6 +242,9 @@ dialog {
   margin: 0;
   flex: 1;
   min-width: 200px;
+}
+.calendar-controls select {
+  min-height: 40px;
 }
 .segmented {
   display: flex;
@@ -297,8 +268,10 @@ dialog {
 .consumption-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 7px;
-  margin-top: 20px;
+  flex: 1;
+  gap: 5px;
+  min-height: 0;
+  margin-top: 0;
 }
 .calendar-weekday {
   text-align: center;
@@ -307,12 +280,13 @@ dialog {
   color: var(--muted);
 }
 .calendar-day {
+  position: relative;
+  min-height: 0;
   min-width: 0;
-  min-height: 100px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
+  padding: 6px;
   background: var(--paper);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -322,7 +296,7 @@ dialog {
 .calendar-day-label {
   display: flex;
   justify-content: space-between;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 650;
 }
 .calendar-quantity {
@@ -331,8 +305,8 @@ dialog {
   font-variant-numeric: tabular-nums;
 }
 .calendar-count {
-  font-size: 12px;
-  min-height: 18px;
+  font-size: 10px;
+  min-height: 12px;
 }
 .calendar-day.outside-month {
   opacity: 0.55;
@@ -370,7 +344,7 @@ dialog {
 .calendar-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 .scenario-tag,
@@ -431,11 +405,6 @@ dialog {
 .calendar-purchase-tag {
   background: var(--purchase-tint);
   font-weight: 650;
-}
-.calendar-scenario-details {
-  border-top: 1px solid var(--border);
-  margin-top: 18px;
-  padding-top: 14px;
 }
 .scenario-detail {
   display: flex;
@@ -568,42 +537,21 @@ html:has(.calendar-date-dialog[open]) {
   }
 }
 @media (max-width: 1120px) {
-  .calendar-day {
-    min-height: 90px;
-    padding: 7px;
-  }
   .calendar-quantity {
     font-size: 12px;
   }
 }
 @media (max-width: 650px) {
-  .calendar-panel {
-    padding: 14px;
-  }
-  .consumption-grid {
-    gap: 4px;
-  }
   .calendar-day {
-    min-height: 68px;
-    padding: 5px;
     gap: 6px;
     border-radius: 6px;
   }
   .calendar-weekday {
     font-size: 12px;
   }
-  .calendar-day-label {
-    font-size: 14px;
-  }
   .calendar-day .calendar-quantity {
-    display: none;
-  }
-  .calendar-count {
-    font-size: 10px;
-    min-height: 14px;
-  }
-  .calendar-tags {
-    gap: 3px;
+    display: block;
+    font-size: 12px;
   }
   .calendar-tags .scenario-tag,
   .calendar-scenario-summary,
@@ -617,12 +565,6 @@ html:has(.calendar-date-dialog[open]) {
   .calendar-tags .scenario-swatch {
     width: 3px;
     height: 8px;
-  }
-  .day-view .calendar-quantity {
-    display: block;
-  }
-  .calendar-controls {
-    gap: 14px;
   }
   .calendar-controls > label:first-child,
   .calendar-controls .checkbox-field {
@@ -665,10 +607,6 @@ html:has(.calendar-date-dialog[open]) {
   }
   .calendar-period h2 {
     min-width: 145px;
-  }
-  .inventory-toolbar > .actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .inventory-toolbar > .actions button {
     width: 100%;
@@ -869,12 +807,6 @@ textarea {
   }
   .receipt-row {
     padding: 12px;
-  }
-}
-@media (max-width: 650px) {
-  .calendar-day .calendar-quantity {
-    display: block;
-    font-size: 12px;
   }
   .calendar-full-amount {
     display: none;
@@ -1141,11 +1073,6 @@ dialog.assistant-conversation-dialog[open] {
 #assistantStatus {
   margin: 14px 0 0;
 }
-.assistant-capabilities > div:not(:first-child) {
-  padding-top: 18px;
-  margin-top: 18px;
-  border-top: 1px solid var(--border);
-}
 #assistantBudgetPreview {
   max-width: 100%;
   overflow-x: auto;
@@ -1210,17 +1137,10 @@ dialog.assistant-conversation-dialog[open] {
 .mission-next-step > :first-child {
   margin-top: 0;
 }
-.mission-check-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 18px;
-}
 .mission-check-card {
   min-width: 0;
 }
 .mission-check-card .product-art {
-  width: 72px;
-  height: 72px;
   margin-bottom: 14px;
 }
 .mission-check-card .actions {
@@ -1229,7 +1149,7 @@ dialog.assistant-conversation-dialog[open] {
 .mission-start-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 12px;
   align-items: end;
 }
 .mission-start-form label {
@@ -1245,7 +1165,7 @@ dialog.assistant-conversation-dialog[open] {
 }
 .mission-review-table th,
 .mission-review-table td {
-  padding: 12px;
+  padding: 10px;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--border);
@@ -1258,13 +1178,11 @@ dialog.assistant-conversation-dialog[open] {
   margin: 8px 0 0;
 }
 @media (max-width: 650px) {
-  .mission-start-form,
-  .mission-check-list {
+  .mission-start-form {
     grid-template-columns: minmax(0, 1fr);
   }
   .mission-review-table th,
   .mission-review-table td {
-    padding: 10px 6px;
     font-size: 14px;
     overflow-wrap: anywhere;
   }
@@ -1378,9 +1296,6 @@ dialog.assistant-conversation-dialog[open] {
     width: 100%;
     padding: 0 0 12px;
   }
-  .mission-review-table td {
-    padding: 10px 0;
-  }
   .mission-review-table td::before {
     content: attr(data-label);
     display: block;
@@ -1405,39 +1320,38 @@ dialog.assistant-conversation-dialog[open] {
 /* Home assistant and manual setup. */
 .workspace-intro {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  min-height: 260px;
-  gap: 24px;
-  padding: 24px 34px;
-  margin: 24px 0 32px;
+  flex: 0 0 auto;
+  min-height: 124px;
+  margin: 0;
+  padding: 16px 24px;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 16px;
   border-radius: 18px;
   background: var(--honey);
 }
 .workspace-intro h1 {
-  margin: 0 0 12px;
+  margin: 0 0 7px;
   color: var(--green-dark);
-  font-size: clamp(28px, 3vw, 38px);
+  font-size: 28px;
   line-height: 1.17;
   letter-spacing: -1.35px;
 }
 .workspace-intro p {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   font-size: 16px;
   line-height: 1.6;
 }
 .workspace-intro img {
   display: block;
-  width: 100%;
-  height: 245px;
+  height: 110px;
+  width: 150px;
   object-fit: contain;
 }
 .workspace-assistant-panel {
   min-width: 0;
-  margin-bottom: 24px;
 }
-.workspace-assistant-panel .assistant-support,
-.workspace-assistant-panel .assistant-chat {
+.workspace-assistant-panel .assistant-support {
   margin: 0;
 }
 .workspace-assistant-panel .assistant-chat,
@@ -1449,6 +1363,7 @@ dialog.assistant-conversation-dialog[open] {
 }
 .path-heading {
   min-width: 0;
+  margin-bottom: 12px;
 }
 .pill.path-label {
   padding: 5px 9px;
@@ -1458,15 +1373,10 @@ dialog.assistant-conversation-dialog[open] {
   letter-spacing: 0.7px;
 }
 .path-heading h2 {
-  margin: 8px 0 0;
+  margin: 6px 0;
   color: var(--green-dark);
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1.25;
-}
-.path-heading p {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 13px;
 }
 .workspace-assistant-panel .assistant-chat-head {
   gap: 12px;
@@ -1612,7 +1522,7 @@ dialog.assistant-conversation-dialog[open] {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-top: 18px;
+  padding: 12px;
   border-top: 1px solid var(--border);
 }
 .manual-shop-status p {
@@ -1651,15 +1561,7 @@ dialog.assistant-conversation-dialog[open] {
 }
 
 .mission-plan-track {
-  margin: 0 0 22px;
-}
-.mission-plan-track-label {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
+  margin: 0 0 12px;
 }
 .mission-progress {
   display: grid;
@@ -1719,9 +1621,6 @@ dialog.assistant-conversation-dialog[open] {
   border: 0;
   background: transparent;
   box-shadow: none;
-}
-.mission-setup-card {
-  padding: 26px;
 }
 .mission-setup-layout,
 .mission-setup-main {
@@ -1790,7 +1689,7 @@ dialog.assistant-conversation-dialog[open] {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  margin-top: 20px;
+  margin-top: 10px;
   padding-top: 18px;
   border-top: 1px solid var(--border);
 }
@@ -1859,20 +1758,7 @@ dialog.assistant-conversation-dialog[open] {
     font-size: 12px;
     overflow-wrap: anywhere;
   }
-  .workspace-intro {
-    gap: 20px;
-    padding: 22px;
-    margin: 20px 0 28px;
-  }
-  .workspace-intro h1 {
-    font-size: 28px;
-  }
-  .workspace-intro img {
-    height: 170px;
-  }
-  .workspace-assistant-panel .assistant-chat,
-  .manual-shopping-panel,
-  .mission-setup-card {
+  .workspace-assistant-panel .assistant-chat {
     padding: 18px;
   }
   .workspace-assistant-panel #assistantForm {
@@ -1904,9 +1790,6 @@ dialog.assistant-conversation-dialog[open] {
 }
 @media (max-width: 420px) {
   .workspace-intro {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding: 24px;
     border-radius: 14px;
   }
 }
@@ -1950,31 +1833,38 @@ dialog.assistant-conversation-dialog[open] {
 .capture-launch-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  flex: 0 0 auto;
+  margin: 0;
+  gap: var(--workspace-gap);
 }
 .capture-launch-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 26px;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--paper);
 }
-.capture-launch-card h2 {
-  margin: 18px 0 8px;
-  font-size: 24px;
+.capture-launch-copy {
+  min-width: 0;
 }
-.capture-launch-card p {
-  flex: 1;
-  margin-bottom: 20px;
+.capture-launch-copy h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+.capture-launch-copy p {
   color: var(--muted);
+  margin: 0;
+  font-size: 13px;
 }
 .capture-launch-icon {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 54px;
+  height: 54px;
+  margin: 0;
   border-radius: 18px;
   background: var(--yellow);
 }
@@ -2128,20 +2018,10 @@ dialog.capture-receipt-dialog {
 .receipt-text-entry > button {
   margin-top: 12px;
 }
-@media (max-width: 1100px) {
-  .workspace-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 14px;
-    min-height: 0;
-  }
-}
 @media (max-width: 700px) {
   .capture-launch-grid,
   .capture-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .capture-launch-card {
-    padding: 22px;
   }
   .capture-dialog > .dialog-header {
     padding: 16px;
@@ -2163,15 +2043,6 @@ dialog.capture-receipt-dialog {
   }
 }
 @media (max-width: 420px) {
-  .workspace-header {
-    padding: 18px 0;
-  }
-  #crumb {
-    font-size: 23px;
-  }
-  .workspace-label {
-    font-size: 8px;
-  }
   .dialog-header h2 {
     font-size: 20px;
   }
@@ -2182,7 +2053,6 @@ dialog.capture-receipt-dialog {
 
 /* Inventory has one overview; updates happen inside a focused stock card. */
 .inventory-panel {
-  padding: 0;
   overflow: hidden;
   container-name: inventory-stock;
   container-type: inline-size;
@@ -2202,7 +2072,6 @@ dialog.capture-receipt-dialog {
 }
 .inventory-panel th {
   background: #f1f5e9;
-  padding: 12px 16px;
 }
 .inventory-panel th:first-child {
   width: 30%;
@@ -2225,7 +2094,6 @@ dialog.capture-receipt-dialog {
   font-size: 14px;
 }
 .inventory-panel td:last-child button {
-  min-height: 34px;
   padding: 6px 12px;
 }
 .inventory-page-end td {
@@ -2250,7 +2118,6 @@ dialog.capture-receipt-dialog {
   gap: 10px;
 }
 .inventory-page-controls button {
-  min-height: 34px;
   padding: 6px 12px;
   font-size: 12px;
 }
@@ -2269,14 +2136,6 @@ dialog.capture-receipt-dialog {
 #stockPageStatus:focus-visible {
   outline: 3px solid #aa671b;
   outline-offset: 3px;
-}
-.inventory-history {
-  margin: 12px 0 0;
-  padding: 10px 0;
-}
-.inventory-history > summary {
-  color: var(--muted);
-  font-size: 12px;
 }
 .inventory-history .tablewrap {
   margin-top: 12px;
