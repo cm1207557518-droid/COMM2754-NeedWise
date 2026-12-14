@@ -8,7 +8,7 @@ import {
 } from "./inventory.js";
 import { renderPreferences, installPreferences, updatePreferences } from "./preferences.js";
 import { renderShop, installShop } from "./shop.js";
-import { byId, renderTemplate, loadTemplates, setText, installWorkspace, installAbout } from "./ui.js";
+import { byId, renderTemplate, loadTemplates, installWorkspace, installAbout } from "./ui.js";
 import { renderLookup, installProductLookup, renderCaptureDialogs, updateProduct } from "./products.js";
 import {
   renderCalendar,
@@ -26,7 +26,6 @@ import { catalogue, taskList, dueTasks, recordStock, taskPurchase, completeTask 
 import { startScanner, stopScanner, scanBarcodeImage } from "./capture.js";
 import { initialState, load, save, StorageConflictError } from "./storage.js";
 
-// 每个页面的标题和内容放在一起。旧书签也能打开对应的新页面。
 const pages = {
   dashboard: { title: "Shopping assistant", render: () => renderHome(state) },
   settings: { title: "Household preferences", render: () => renderPreferences(state) },
@@ -42,7 +41,7 @@ function pageName(name) {
   if (Object.hasOwn(pages, name)) return name;
 }
 
-// 这些弹窗可以从多个页面打开，每次只创建一份。
+// Keep shared dialogs outside the page templates.
 function sharedDialogs() {
   return (
     renderTemplate("task-dialog") +
@@ -53,7 +52,6 @@ function sharedDialogs() {
   );
 }
 
-// 先准备页面模板，再绑定按钮、读取本地记录并显示当前页面。
 try {
   await loadTemplates();
 } catch (error) {
@@ -88,10 +86,10 @@ try {
     updateChannel = new BroadcastChannel("needwise-updates");
   }
 } catch {
-  // Returning to the page still checks for updates if messaging is unavailable.
+  // Tabs also check for updates when they regain focus.
 }
 
-// Dismissing a reminder changes this session's display, never a purchase record.
+// Show a dismissed reminder again when the date or shopping list changes.
 function reminderKey(reminders) {
   return JSON.stringify([
     todayISO(),
@@ -99,56 +97,50 @@ function reminderKey(reminders) {
   ]);
 }
 
-// Saving one workspace form must keep unfinished entries in the other panel.
+const draftForms = [
+  "missionForm",
+  "weeklyPlanForm",
+  "assistantForm",
+  "settingsForm",
+  "adjustmentForm",
+  "routineSentenceForm",
+];
+
+function fieldChanged(field) {
+  if (field.type === "checkbox" || field.type === "radio") return field.checked !== field.defaultChecked;
+  if (field instanceof HTMLSelectElement) {
+    const original = [...field.options].find((option) => option.defaultSelected) || field.options[0];
+    return field.value !== original?.value;
+  }
+  return field.type !== "file" && field.value !== field.defaultValue;
+}
+
+// Saving one form redraws the page. Keep unsaved edits to other forms.
 function workspaceDrafts(submittedForm = "") {
-  const captureOpen = document.querySelector("#barcodeDialog[open], #receiptDialog[open]");
-  return [...document.querySelectorAll("#content form[id]")].flatMap((form) => {
-    if (form.closest("dialog") || form.id === submittedForm) return [];
-    if (
-      !captureOpen &&
-      ![
-        "missionForm",
-        "weeklyPlanForm",
-        "assistantForm",
-        "settingsForm",
-        "adjustmentForm",
-        "routineSentenceForm",
-      ].includes(form.id)
-    )
-      return [];
-    const fields = [...form.querySelectorAll("input[name], select[name], textarea[name]")].filter(
-      (field) => field.type !== "file",
-    );
-    const changed = fields.filter((field) => {
-      if (["checkbox", "radio"].includes(field.type)) return field.checked !== field.defaultChecked;
-      if (field instanceof HTMLSelectElement) {
-        const original = [...field.options].find((option) => option.defaultSelected) || field.options[0];
-        return field.value !== original?.value;
-      }
-      return field.value !== field.defaultValue;
-    });
-    if (!changed.length) return [];
-    return [
-      {
-        id: form.id,
-        routineNotice:
-          form.id === "adjustmentForm" && !byId("routineDraft")?.hidden
-            ? byId("routineDraft")?.textContent
-            : "",
-        values: changed.map((field) => ({
-          name: field.name,
-          value: field.value,
-          checked: ["checkbox", "radio"].includes(field.type) ? field.checked : null,
-        })),
-      },
-    ];
-  });
+  const drafts = [];
+  const scanning = document.querySelector("#barcodeDialog[open], #receiptDialog[open]");
+  for (const form of document.querySelectorAll("#content form[id]")) {
+    if (form.closest("dialog") || form.id === submittedForm) continue;
+    if (!scanning && !draftForms.includes(form.id)) continue;
+
+    const values = [];
+    for (const field of form.querySelectorAll("input[name], select[name], textarea[name]")) {
+      if (!fieldChanged(field)) continue;
+      const checked = field.type === "checkbox" || field.type === "radio" ? field.checked : null;
+      values.push({ name: field.name, value: field.value, checked });
+    }
+    if (!values.length) continue;
+    const notice = form.id === "adjustmentForm" && byId("routineDraft");
+    drafts.push({ id: form.id, values, routineNotice: notice && !notice.hidden ? notice.textContent : "" });
+  }
+  return drafts;
 }
 
 function restoreWorkspaceDrafts(drafts) {
   for (const draft of drafts) {
-    if (!byId(draft.id)) continue;
-    const fields = [...byId(draft.id).querySelectorAll("input[name], select[name], textarea[name]")];
+    const form = byId(draft.id);
+    if (!form) continue;
+    const fields = [...form.querySelectorAll("input[name], select[name], textarea[name]")];
     for (const value of draft.values) {
       const field = fields.find(
         (field) => field.name === value.name && (value.checked === null || field.value === value.value),
@@ -161,7 +153,7 @@ function restoreWorkspaceDrafts(drafts) {
         if (output) output.textContent = field.value;
       }
     }
-    byId(draft.id).querySelectorAll(".preference-picker").forEach(updatePreferenceSummary);
+    form.querySelectorAll(".preference-picker").forEach(updatePreferenceSummary);
     if (draft.routineNotice && byId("routineDraft")) {
       byId("routineDraft").hidden = false;
       byId("routineDraft").textContent = draft.routineNotice;
@@ -179,9 +171,7 @@ function updatePreferenceSummary(picker) {
 
 function hasOpenEditor() {
   return (
-    Boolean(
-      document.querySelector("dialog[open]:not(#calendarDateDialog):not(.workspace-detail-dialog)"),
-    ) ||
+    Boolean(document.querySelector("dialog[open]:not(#calendarDateDialog):not(.workspace-detail-dialog)")) ||
     formDirty ||
     workspaceDrafts().length > 0 ||
     tasks.hasDraft() ||
@@ -242,7 +232,7 @@ function showDialogNotices() {
   }
 }
 
-// 数据冲突时仍然允许浏览页面、关闭弹窗和加载最新记录。
+// Allow navigation and closing dialogs even when edits are locked.
 function updateControls() {
   byId("content").setAttribute("aria-busy", String(savePending));
   const dataForms = "form:not(#lookupForm)";
@@ -283,7 +273,7 @@ function showReminders(status) {
       ? `${count} refill${suffix} due`
       : `${count} purchase${suffix} due. Check actual stock before buying.`;
   const banner = renderTemplate("due-reminder", (root) => {
-    setText(root, "span", text);
+    root.querySelector("span").textContent = text;
     if (page === "calendar") root.querySelector("[data-go]").remove();
   });
   status.insertAdjacentHTML("beforeend", banner);
@@ -315,8 +305,7 @@ function render(animatePage = false) {
   calendarDetails.render();
   workspace.render();
   const reduceMotion =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (animatePage && typeof content.animate === "function" && !reduceMotion) {
     content.animate(
       [
@@ -328,7 +317,6 @@ function render(animatePage = false) {
   }
 }
 
-// 侧栏切换和浏览器前进、后退都要先检查未保存的输入。
 function go(nextPage, fromHistory = false) {
   if (savePending || (hasOpenEditor() && !confirm("Leave this page and discard unsaved form entries?"))) {
     if (fromHistory) history.replaceState(null, "", `#${page}`);
@@ -349,7 +337,7 @@ function go(nextPage, fromHistory = false) {
   }
 }
 
-// 记录开始编辑时的版本。其他标签页已保存时，先保留当前输入。
+// Only save if another tab hasn't changed the same record.
 async function persist(next, successMessage, submittedForm = "") {
   if (!canSave()) return false;
   const expectedRevision = state.revision ?? 0;
@@ -388,12 +376,12 @@ async function persist(next, successMessage, submittedForm = "") {
   try {
     updateChannel?.postMessage({ revision: state.revision });
   } catch {
-    // 即使没发出通知，其余标签页在切回来时也会检查版本。
+    // Tabs can still pick up this change on focus.
   }
   return true;
 }
 
-// Refresh a quiet page immediately; keep an open form's unsaved entries.
+// Keep unsaved edits until the user chooses to reload.
 async function refreshFromOtherTab() {
   if (!storageReady || savePending || refreshPending || conflictPending) return;
   refreshPending = true;
@@ -418,10 +406,7 @@ async function refreshFromOtherTab() {
 
 async function reloadLatestData() {
   if (savePending) return;
-  if (
-    hasOpenEditor() &&
-    !confirm("Load the latest saved data? Your unsaved form entries will be replaced.")
-  )
+  if (hasOpenEditor() && !confirm("Load the latest saved data? Your unsaved form entries will be replaced."))
     return;
   savePending = true;
   message = "Loading the latest data…";
@@ -510,9 +495,14 @@ function setFormValues(formId, values) {
   syncScenarioType(form);
 }
 
-function editEssential(id) {
+function openInventory() {
   if (page !== "inventory") go("inventory");
-  if (page !== "inventory") return;
+  // The user may have chosen to stay on an unfinished form.
+  return page === "inventory";
+}
+
+function editEssential(id) {
+  if (!openInventory()) return;
   const category = state.categories.find((item) => item.id === id);
   const form = byId("inventoryForm");
   form.reset();
@@ -541,7 +531,7 @@ function canSave() {
   return storageReady && !savePending && !conflictPending;
 }
 
-// 页面共用同一份家庭记录。每次保存都会替换 state，所以在操作时再读取它。
+// Read the latest state on each action because saving replaces it.
 const canNavigate = () => !savePending;
 const workspace = installWorkspace({
   getPage: () => page,
@@ -619,7 +609,7 @@ function openCapture(kind) {
   (kind === "receipt" ? byId("receiptImage") : document.querySelector("#lookupForm input"))?.focus();
 }
 
-// 照片和摄像头共用同一套查找逻辑。关闭弹窗或重新扫描后，忽略之前的结果。
+// Ignore a result if the user has closed the scanner or started another scan.
 async function readBarcode(file) {
   const ownSession = ++captureSession;
   const video = byId("scannerVideo");
@@ -654,7 +644,6 @@ async function readBarcode(file) {
   }
 }
 
-// 只有提交成功才替换页面上的数据。各页面负责检查自己的表单。
 document.addEventListener("submit", async (event) => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
@@ -705,8 +694,7 @@ document.addEventListener("submit", async (event) => {
       }
       case "productForm":
         product = updateProduct(next, data);
-        successMessage =
-          "Local product saved. Checked local prices now drive this essential's suggestions.";
+        successMessage = "Local product saved. Checked local prices now drive this essential's suggestions.";
         break;
       case "settingsForm":
         if (!updatePreferences(next, data)) {
@@ -726,6 +714,98 @@ document.addEventListener("submit", async (event) => {
     showLookup(product.barcode);
   }
 });
+
+function changeCalendar(button) {
+  const calendar = calendarOptions;
+  if (button.dataset.calendarView) {
+    calendar.view = button.dataset.calendarView;
+  } else if (button.hasAttribute("data-calendar-today")) {
+    calendar.date = todayISO();
+  } else {
+    const step = Number(button.dataset.calendarStep);
+    if (calendar.view === "month") {
+      const date = new Date(calendar.month + "-01T12:00:00");
+      date.setMonth(date.getMonth() + step);
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      calendar.date = `${date.getFullYear()}-${month}-01`;
+    } else {
+      const days = calendar.view === "week" ? 7 : 1;
+      calendar.date = addDays(calendar.date, step * days);
+    }
+  }
+  if (!button.dataset.calendarView) calendar.month = calendar.date.slice(0, 7);
+  render();
+}
+
+function openStockRecord(categoryId, productId) {
+  const item = productId
+    ? catalogue(state).find((product) => product.id === productId)
+    : state.categories.find((category) => category.id === categoryId);
+  if (!item) return;
+
+  const values = { categoryId: item.id, date: todayISO(), days: 1 };
+  if (productId) {
+    closeCapture(byId("barcodeDialog"));
+    if (!openInventory()) return;
+    values.categoryId = item.category;
+    values.productId = productId;
+    values.kind = "purchase";
+    values.quantity = item.pack;
+    values.cost = item.price / 100;
+    values.note = "Purchased " + item.name;
+  }
+  byId("recordTitle").textContent = "Record " + item.name;
+  byId("recordForm").reset();
+  setFormValues("recordForm", values);
+  openDialog("recordDialog");
+}
+
+function saveStockChange(button) {
+  const next = structuredClone(state);
+  try {
+    if (button.dataset.completeTask) {
+      const date = todayISO();
+      const source = button.dataset.purchaseSource ?? "task";
+      const purchase = taskPurchase(next, button.dataset.completeTask, date, source);
+      const { task } = purchase;
+      if (
+        !confirm(
+          `Record ${task.count} × ${purchase.productName} for ${money(purchase.cost)} (${purchase.pack} ${purchase.unit} per pack; ${purchase.quantity} ${purchase.unit} total) as purchased? This adds to the last recorded stock; check the actual amount first.`,
+        )
+      )
+        return;
+      completeTask(next, task.id, date, source);
+      void persist(next, "Purchase recorded. Inventory and remaining planning budget updated.");
+      return;
+    }
+    if (button.dataset.deleteItem) {
+      const category = next.categories.find((item) => item.id === button.dataset.deleteItem);
+      if (
+        !category ||
+        !confirm(
+          `Delete ${category.name} and its local products and active tasks? Stock history remains available.`,
+        )
+      )
+        return;
+      recordStock(next, {
+        categoryId: category.id,
+        kind: "delete",
+        quantity: category.stock,
+      });
+      void persist(next, "Essential deleted. Its stock history is retained.");
+      return;
+    }
+    if (button.dataset.removeAdjustment) {
+      next.prefs.adjustments = (next.prefs.adjustments || []).filter(
+        (item) => item.id !== button.dataset.removeAdjustment,
+      );
+      void persist(next, "Routine change removed. Forecasts recalculated.");
+      return;
+    }
+  } catch (cause) {
+    showError(cause instanceof Error ? cause.message : "This change could not be made.");
+  }
+}
 
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
@@ -786,32 +866,8 @@ document.addEventListener("click", (event) => {
     calendarDetails.open(button);
     return;
   }
-  if (button.hasAttribute("data-calendar-view")) {
-    calendarOptions.view = button.dataset.calendarView;
-    render();
-    return;
-  }
-  if (button.hasAttribute("data-calendar-today")) {
-    calendarOptions.date = todayISO();
-    calendarOptions.month = todayISO().slice(0, 7);
-    render();
-    return;
-  }
-  if (button.dataset.calendarStep) {
-    const step = Number(button.dataset.calendarStep);
-    if (calendarOptions.view === "month") {
-      const date = new Date(calendarOptions.month + "-01T12:00:00");
-      date.setMonth(date.getMonth() + step);
-      calendarOptions.month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-      calendarOptions.date = calendarOptions.month + "-01";
-    } else {
-      calendarOptions.date = addDays(
-        calendarOptions.date,
-        step * (calendarOptions.view === "week" ? 7 : 1),
-      );
-      calendarOptions.month = calendarOptions.date.slice(0, 7);
-    }
-    render();
+  if (button.matches("[data-calendar-view], [data-calendar-today], [data-calendar-step]")) {
+    changeCalendar(button);
     return;
   }
   if (!storageReady || conflictPending) return;
@@ -820,78 +876,11 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (button.dataset.record || button.dataset.recordProduct) {
-    const productId = button.dataset.recordProduct;
-    const item = productId
-      ? catalogue(state).find((product) => product.id === productId)
-      : state.categories.find((category) => category.id === button.dataset.record);
-    if (!item) return;
-
-    const values = { categoryId: item.id, date: todayISO(), days: 1 };
-    if (productId) {
-      closeCapture(byId("barcodeDialog"));
-      if (page !== "inventory") go("inventory");
-      if (page !== "inventory") return;
-      Object.assign(values, {
-        categoryId: item.category,
-        productId,
-        kind: "purchase",
-        quantity: item.pack,
-        cost: item.price / 100,
-        note: "Purchased " + item.name,
-      });
-    }
-    byId("recordTitle").textContent = "Record " + item.name;
-    byId("recordForm").reset();
-    setFormValues("recordForm", values);
-    openDialog("recordDialog");
+    openStockRecord(button.dataset.record, button.dataset.recordProduct);
     return;
   }
-  if (!button.matches("[data-complete-task], [data-delete-item], [data-remove-adjustment]")) {
-    return;
-  }
-  const next = structuredClone(state);
-  try {
-    if (button.dataset.completeTask) {
-      const date = todayISO();
-      const source = button.dataset.purchaseSource ?? "task";
-      const purchase = taskPurchase(next, button.dataset.completeTask, date, source);
-      const { task } = purchase;
-      if (
-        !confirm(
-          `Record ${task.count} × ${purchase.productName} for ${money(purchase.cost)} (${purchase.pack} ${purchase.unit} per pack; ${purchase.quantity} ${purchase.unit} total) as purchased? This adds to the last recorded stock; check the actual amount first.`,
-        )
-      )
-        return;
-      completeTask(next, task.id, date, source);
-      void persist(next, "Purchase recorded. Inventory and remaining planning budget updated.");
-      return;
-    }
-    if (button.dataset.deleteItem) {
-      const category = next.categories.find((item) => item.id === button.dataset.deleteItem);
-      if (
-        !category ||
-        !confirm(
-          `Delete ${category.name} and its local products and active tasks? Stock history remains available.`,
-        )
-      )
-        return;
-      recordStock(next, {
-        categoryId: category.id,
-        kind: "delete",
-        quantity: category.stock,
-      });
-      void persist(next, "Essential deleted. Its stock history is retained.");
-      return;
-    }
-    if (button.dataset.removeAdjustment) {
-      next.prefs.adjustments = (next.prefs.adjustments || []).filter(
-        (item) => item.id !== button.dataset.removeAdjustment,
-      );
-      void persist(next, "Routine change removed. Forecasts recalculated.");
-      return;
-    }
-  } catch (cause) {
-    showError(cause instanceof Error ? cause.message : "This change could not be made.");
+  if (button.matches("[data-complete-task], [data-delete-item], [data-remove-adjustment]")) {
+    saveStockChange(button);
   }
 });
 

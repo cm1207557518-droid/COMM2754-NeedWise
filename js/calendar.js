@@ -13,7 +13,6 @@ import {
 import { catalogue, taskList } from "./household.js";
 import { taskActions } from "./tasks.js";
 
-// 出行和访客会改变每日消耗量
 const types = ["visitors", "away", "custom"];
 
 export function scenarioType(item) {
@@ -46,7 +45,7 @@ function scenariosOn(prefs, date) {
 
 function scenarioMultiplier(prefs, date) {
   const active = scenariosOn(prefs, date);
-  // A pause remains zero even if many other overlapping factors overflow.
+  // A trip away pauses usage even when another scenario overlaps.
   if (active.some((item) => multiplierFor(item) === 0)) return 0;
   return active.reduce((value, item) => value * multiplierFor(item), 1);
 }
@@ -129,9 +128,7 @@ export function installScenarios(app) {
   let editing = "";
 
   function restoreFocus(id = editing) {
-    const scope = origin?.closest("#calendarDateDialog")
-      ? byId("calendarDateDialog") || document
-      : document;
+    const scope = origin?.closest("#calendarDateDialog") ? byId("calendarDateDialog") || document : document;
     const buttons = [...scope.querySelectorAll("[data-edit-scenario], [data-add-scenario]")];
     const target = origin?.isConnected
       ? origin
@@ -197,9 +194,7 @@ export function installScenarios(app) {
       const error = byId("scenarioError");
       error.textContent = cause instanceof Error ? cause.message : "Check the scenario fields.";
       error.hidden = false;
-      const invalid = [...event.target.elements].find(
-        (field) => field.willValidate && !field.validity.valid,
-      );
+      const invalid = [...event.target.elements].find((field) => field.willValidate && !field.validity.valid);
       (invalid || event.target.elements.namedItem("start"))?.focus();
     }
   });
@@ -207,7 +202,6 @@ export function installScenarios(app) {
   return { syncScenarioType };
 }
 
-// 导出日历文件
 const MINUTE = 60_000;
 const alarmLead = 30 * MINUTE;
 const encoder = new TextEncoder();
@@ -244,7 +238,7 @@ function foldLine(line) {
   return folded.join("\r\n");
 }
 
-/** Export the dates the user actually chose, including postponed purchases. */
+// Export postponed dates as well as the original refill dates.
 export function buildTaskCalendar(tasks, products, categories, now = new Date()) {
   if (!Number.isFinite(now.getTime())) throw new RangeError("Invalid calendar export time.");
   const lines = [];
@@ -298,7 +292,6 @@ export function buildTaskCalendar(tasks, products, categories, now = new Date())
   return { content: calendar.map(foldLine).join("\r\n") + "\r\n", eventCount };
 }
 
-// 按日、周或月展示预计余量
 const scenarioLabels = { visitors: "Visitors", away: "Away", custom: "Custom" };
 
 function scenarioTag(item) {
@@ -351,7 +344,7 @@ export function renderScenarioDialog(date) {
   });
 }
 
-// Future purchases remain a scenario until the user confirms they happened.
+// Planned refills affect the forecast only.
 function calendarAmount(category, state, date, includePlan, tasks, products) {
   const today = todayISO();
   if (!includePlan || date < today) return projectedStock(category, state.prefs, date);
@@ -371,6 +364,142 @@ function calendarAmount(category, state, date, includePlan, tasks, products) {
       amount += (products.find((product) => product.id === task.productId)?.pack || 0) * task.count;
   }
   return amount;
+}
+
+const compactAmount = new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 });
+
+function renderDay(date, amount, dayTasks, calendar) {
+  const { today, selected, options, state, category, forecast } = calendar;
+  let purchaseStatus = "planned";
+  if (date < today) purchaseStatus = "overdue";
+  else if (date === today) purchaseStatus = "due";
+  const purchaseLabel = `${dayTasks.length} ${purchaseStatus === "due" ? "due today" : purchaseStatus}`;
+  const needsReview = dayTasks.some((task) => task.issue);
+  const dayScenarios = scenariosOn(state.prefs, date);
+  const low =
+    amount !== null &&
+    forecast &&
+    amount <= Math.max(category?.safetyStock || 0, forecast.rate * state.prefs.lead);
+  const statuses = [];
+  if (category?.stockDate === date) statuses.push(["recorded", "Recorded"]);
+  if (amount === 0) statuses.push(["empty", "Empty"]);
+  else if (low) statuses.push(["low", "Low stock"]);
+  const description = [date];
+  if (date === today) description.push("Today");
+  if (amount !== null) description.push(`estimated ${formatNumber(amount)} ${category.unit}`);
+  description.push(...statuses.map(([, label]) => label));
+  if (dayTasks.length) {
+    description.push(purchaseLabel);
+    description.push(
+      ...dayTasks.map((task) => {
+        const name = state.categories.find((item) => item.id === task.categoryId)?.name || task.categoryId;
+        return `${name}${task.issue ? ": needs review" : ""}`;
+      }),
+    );
+  }
+  if (dayScenarios.length) {
+    description.push(`${dayScenarios.length} ${dayScenarios.length === 1 ? "scenario" : "scenarios"}`);
+    description.push(...dayScenarios.map((item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`));
+  }
+  return renderTemplate("calendar-day", (root) => {
+    setAttributes(view(root, "day-button"), {
+      class:
+        "calendar-day " +
+        (date.slice(0, 7) !== options.month ? "outside-month" : "") +
+        " " +
+        (dayTasks.length ? `has-purchases calendar-purchase-${purchaseStatus}` : ""),
+      "data-calendar-date": date,
+      ...(dayTasks.length ? { "data-calendar-tab-open": "purchases" } : {}),
+      "aria-pressed": date === selected,
+      "aria-label": description.join(", "),
+    });
+    replaceText(root, "day-number", Number(date.slice(-2)));
+    replaceText(root, "full-amount", amount === null ? "—" : formatNumber(amount) + " " + category.unit);
+    replaceText(root, "compact-amount", amount === null ? "—" : compactAmount.format(amount));
+    replaceContent(root, "scenario-tags", calendarScenarioTags(dayScenarios));
+    replaceContent(
+      root,
+      "stock-tags",
+      statuses
+        .map(([status, label]) =>
+          renderTemplate("calendar-status-tag", (root) => {
+            view(root, "status-tag").setAttribute("class", "calendar-status-tag calendar-status-" + status);
+            replaceText(root, "status-label", label);
+          }),
+        )
+        .join(""),
+    );
+    replaceContent(
+      root,
+      "purchase-tag",
+      dayTasks.length
+        ? renderTemplate("calendar-purchase-tag", (root) => {
+            replaceText(root, "calendar-purchase-tag", purchaseLabel);
+          })
+        : "",
+    );
+    replaceContent(root, "review-tag", needsReview ? renderTemplate("calendar-review-tag") : "");
+    replaceContent(
+      root,
+      "mobile-scenarios",
+      dayScenarios.length
+        ? renderTemplate("calendar-mobile-scenario", (root) => {
+            view(root, "scenario-tag").setAttribute(
+              "class",
+              "scenario-" + (dayScenarios.length === 1 ? scenarioType(dayScenarios[0]) : "custom"),
+            );
+            replaceText(root, "scenario-count", dayScenarios.length > 1 ? dayScenarios.length : "");
+          })
+        : "",
+    );
+    replaceContent(
+      root,
+      "mobile-purchases",
+      dayTasks.length
+        ? renderTemplate("calendar-mobile-purchase", (root) => {
+            replaceText(root, "purchase-count", dayTasks.length);
+          })
+        : "",
+    );
+    replaceText(root, "today-label", date === today ? "Today" : "");
+  });
+}
+
+function renderStockDetails(calendar, selectedAmount, selectedUse) {
+  const { today, selected, options, category, forecast } = calendar;
+  if (!category) return renderTemplate("calendar-no-essentials");
+  return renderTemplate("calendar-stock-details", (root) => {
+    view(root, "edit-stock").setAttribute("data-edit", category.id);
+    replaceText(
+      root,
+      "selected-stock",
+      selectedAmount === null ? "Past records only" : formatNumber(selectedAmount) + " " + category.unit,
+    );
+    let note = "Forecast from recorded stock, without planned refills.";
+    if (selectedAmount === null) note = "See the event history for factual changes on this date.";
+    else if (options.includePlan) note = "Forecast with planned refills. Purchases still need confirmation.";
+    replaceText(root, "forecast-note", note);
+    replaceText(root, "usage-date", selected);
+    replaceText(root, "daily-use", formatNumber(selectedUse));
+    replaceText(root, "usage-unit", category.unit);
+    replaceText(root, "recorded-stock", formatNumber(category.stock));
+    replaceText(root, "stock-unit", category.unit);
+    replaceText(root, "stock-date", category.stockDate || today);
+    replaceText(
+      root,
+      "measurement",
+      category.stockMethod === "estimated" ? "Approximate" : "Measured / recorded",
+    );
+    replaceText(root, "depletion-date", forecast.depletionDate || "No depletion predicted");
+    replaceText(root, "daily-demand", formatNumber(forecast.dailyDemand));
+    replaceText(root, "weekly-demand", formatNumber(forecast.weeklyDemand));
+    replaceText(root, "monthly-demand", formatNumber(forecast.monthlyDemand));
+    replaceText(root, "demand-unit", category.unit);
+    replaceText(root, "weekly-shortfall", formatNumber(forecast.weekNeed));
+    replaceText(root, "monthly-shortfall", formatNumber(forecast.monthNeed));
+    replaceText(root, "shortfall-unit", category.unit);
+    replaceText(root, "confidence", forecast.confidence);
+  });
 }
 
 export function renderCalendar(state, options) {
@@ -396,6 +525,7 @@ export function renderCalendar(state, options) {
   }
   const dateTasks = tasks.filter((task) => task.date === selected);
   const forecast = category ? predict(category, state.prefs) : null;
+  const calendar = { today, selected, options, state, category, forecast };
   const selectedScenarios = scenariosOn(state.prefs, selected);
   const selectedUse = category ? estimateDemand(category, state.prefs, 1, selected) : null;
   const selectedAmount =
@@ -474,115 +604,7 @@ export function renderCalendar(state, options) {
             ? calendarAmount(category, state, date, options.includePlan, tasks, products)
             : null;
         const dayTasks = pendingTasks.filter((task) => task.date === date);
-        const purchaseStatus = date < today ? "overdue" : date === today ? "due" : "planned";
-        const purchaseLabel = `${dayTasks.length} ${purchaseStatus === "due" ? "due today" : purchaseStatus}`;
-        const needsReview = dayTasks.some((task) => task.issue);
-        const dayScenarios = scenariosOn(state.prefs, date);
-        const low =
-          amount !== null &&
-          forecast &&
-          amount <= Math.max(category?.safetyStock || 0, forecast.rate * state.prefs.lead);
-        const statuses = [];
-        if (category?.stockDate === date) statuses.push(["recorded", "Recorded"]);
-        if (amount === 0) statuses.push(["empty", "Empty"]);
-        else if (low) statuses.push(["low", "Low stock"]);
-        const description = [date];
-        if (date === today) description.push("Today");
-        if (amount !== null) description.push(`estimated ${formatNumber(amount)} ${category.unit}`);
-        description.push(...statuses.map(([, label]) => label));
-        if (dayTasks.length) {
-          description.push(purchaseLabel);
-          description.push(
-            ...dayTasks.map((task) => {
-              const name =
-                state.categories.find((item) => item.id === task.categoryId)?.name || task.categoryId;
-              return `${name}${task.issue ? ": needs review" : ""}`;
-            }),
-          );
-        }
-        if (dayScenarios.length) {
-          description.push(
-            `${dayScenarios.length} ${dayScenarios.length === 1 ? "scenario" : "scenarios"}`,
-          );
-          description.push(
-            ...dayScenarios.map((item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`),
-          );
-        }
-        return renderTemplate("calendar-day", (root) => {
-          setAttributes(view(root, "day-button"), {
-            class:
-              "calendar-day " +
-              (date.slice(0, 7) !== options.month ? "outside-month" : "") +
-              " " +
-              (dayTasks.length ? `has-purchases calendar-purchase-${purchaseStatus}` : ""),
-            "data-calendar-date": date,
-            ...(dayTasks.length ? { "data-calendar-tab-open": "purchases" } : {}),
-            "aria-pressed": date === selected,
-            "aria-label": description.join(", "),
-          });
-          replaceText(root, "day-number", Number(date.slice(-2)));
-          replaceText(
-            root,
-            "full-amount",
-            amount === null ? "—" : formatNumber(amount) + " " + category.unit,
-          );
-          replaceText(
-            root,
-            "compact-amount",
-            amount === null
-              ? "—"
-              : new Intl.NumberFormat("en-GB", {
-                  notation: "compact",
-                  maximumFractionDigits: 1,
-                }).format(amount),
-          );
-          replaceContent(root, "scenario-tags", calendarScenarioTags(dayScenarios));
-          replaceContent(
-            root,
-            "stock-tags",
-            statuses
-              .map(([status, label]) =>
-                renderTemplate("calendar-status-tag", (root) => {
-                  view(root, "status-tag").setAttribute("class", "calendar-status-tag calendar-status-" + status);
-                  replaceText(root, "status-label", label);
-                }),
-              )
-              .join(""),
-          );
-          replaceContent(
-            root,
-            "purchase-tag",
-            dayTasks.length
-              ? renderTemplate("calendar-purchase-tag", (root) => {
-                  replaceText(root, "calendar-purchase-tag", purchaseLabel);
-                })
-              : "",
-          );
-          replaceContent(root, "review-tag", needsReview ? renderTemplate("calendar-review-tag") : "");
-          replaceContent(
-            root,
-            "mobile-scenarios",
-            dayScenarios.length
-              ? renderTemplate("calendar-mobile-scenario", (root) => {
-                  view(root, "scenario-tag").setAttribute(
-                    "class",
-                    "scenario-" + (dayScenarios.length === 1 ? scenarioType(dayScenarios[0]) : "custom"),
-                  );
-                  replaceText(root, "scenario-count", dayScenarios.length > 1 ? dayScenarios.length : "");
-                })
-              : "",
-          );
-          replaceContent(
-            root,
-            "mobile-purchases",
-            dayTasks.length
-              ? renderTemplate("calendar-mobile-purchase", (root) => {
-                  replaceText(root, "purchase-count", dayTasks.length);
-                })
-              : "",
-          );
-          replaceText(root, "today-label", date === today ? "Today" : "");
-        });
+        return renderDay(date, amount, dayTasks, calendar);
       }).join(""),
     );
     replaceText(root, "selected-date", selected);
@@ -609,51 +631,7 @@ export function renderCalendar(state, options) {
         )
         .join(""),
     );
-    replaceContent(
-      root,
-      "stock-details",
-      category && forecast
-        ? renderTemplate("calendar-stock-details", (root) => {
-            view(root, "edit-stock").setAttribute("data-edit", category.id);
-            replaceText(
-              root,
-              "selected-stock",
-              selectedAmount === null
-                ? "Past records only"
-                : formatNumber(selectedAmount) + " " + category.unit,
-            );
-            replaceContent(
-              root,
-              "forecast-note",
-              selectedAmount === null
-                ? "See the event history for factual changes on this date."
-                : options.includePlan
-                  ? "Forecast with planned refills; purchases still need confirmation."
-                  : "Forecast from recorded stock, without planned refills.",
-            );
-            replaceText(root, "usage-date", selected);
-            replaceText(root, "daily-use", formatNumber(selectedUse));
-            replaceText(root, "usage-unit", category.unit);
-            replaceText(root, "recorded-stock", formatNumber(category.stock));
-            replaceText(root, "stock-unit", category.unit);
-            replaceText(root, "stock-date", category.stockDate || today);
-            replaceText(
-              root,
-              "measurement",
-              category.stockMethod === "estimated" ? "Approximate" : "Measured / recorded",
-            );
-            replaceText(root, "depletion-date", forecast.depletionDate || "No depletion predicted");
-            replaceText(root, "daily-demand", formatNumber(forecast.dailyDemand));
-            replaceText(root, "weekly-demand", formatNumber(forecast.weeklyDemand));
-            replaceText(root, "monthly-demand", formatNumber(forecast.monthlyDemand));
-            replaceText(root, "demand-unit", category.unit);
-            replaceText(root, "weekly-shortfall", formatNumber(forecast.weekNeed));
-            replaceText(root, "monthly-shortfall", formatNumber(forecast.monthNeed));
-            replaceText(root, "shortfall-unit", category.unit);
-            replaceText(root, "confidence", forecast.confidence);
-          })
-        : renderTemplate("calendar-no-essentials"),
-    );
+    replaceContent(root, "stock-details", renderStockDetails(calendar, selectedAmount, selectedUse));
     replaceContent(
       root,
       "scenario-summary",
@@ -685,18 +663,15 @@ export function renderCalendar(state, options) {
       dateTasks
         .map((task) =>
           renderTemplate("calendar-purchase-task", (root) => {
+            const product = products.find((item) => item.id === task.productId);
             replaceText(
               root,
               "essential",
               state.categories.find((item) => item.id === task.categoryId)?.name || task.categoryId,
             );
             replaceText(root, "count", task.count);
-            replaceText(root, "product", products.find((item) => item.id === task.productId)?.name || "Product");
-            replaceText(
-              root,
-              "total-price",
-              money((products.find((item) => item.id === task.productId)?.price || 0) * task.count),
-            );
+            replaceText(root, "product", product?.name || "Product");
+            replaceText(root, "total-price", money((product?.price || 0) * task.count));
             replaceText(root, "status", task.status);
             replaceText(root, "issue", task.issue ? " · " + task.issue : "");
             replaceContent(root, "actions", taskActions(task, state));
@@ -707,7 +682,6 @@ export function renderCalendar(state, options) {
   });
 }
 
-// 查看选中日期的详情
 export function installCalendarDetails(app) {
   let visible = false;
   let tab = "stock";
@@ -719,12 +693,9 @@ export function installCalendarDetails(app) {
     if (!dialog || !["stock", "scenarios", "purchases"].includes(next)) return;
     tab = next;
     const title = byId("calendarDateTitle");
-    title.textContent =
-      tab === "stock"
-        ? title.dataset.stockTitle
-        : tab === "scenarios"
-          ? "Scenarios on this date"
-          : "Purchases on this date";
+    if (tab === "stock") title.textContent = title.dataset.stockTitle;
+    else if (tab === "scenarios") title.textContent = "Scenarios on this date";
+    else title.textContent = "Purchases on this date";
     dialog.querySelectorAll("[data-calendar-tab]").forEach((button) => {
       const selected = button.dataset.calendarTab === tab;
       button.setAttribute("aria-selected", String(selected));
@@ -741,8 +712,7 @@ export function installCalendarDetails(app) {
       ? origin.element
       : buttons.find(
           (button) =>
-            button.dataset.calendarDate === origin?.date &&
-            button.matches(".calendar-day") === origin.inGrid,
+            button.dataset.calendarDate === origin?.date && button.matches(".calendar-day") === origin.inGrid,
         ) || sameDate.find((button) => button.matches(".calendar-day"));
     target?.focus({ preventScroll: true });
   }
@@ -786,7 +756,7 @@ export function installCalendarDetails(app) {
     };
     const options = app.getOptions();
     options.date = origin.date;
-    // Adjacent-month cells remain in the current grid rather than changing it.
+    // Keep the grid in place when a neighbouring month is selected.
     if (!origin.inGrid) options.month = options.date.slice(0, 7);
     tab = button.dataset.calendarTabOpen === "purchases" ? "purchases" : "stock";
     visible = true;

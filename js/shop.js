@@ -34,7 +34,6 @@ import {
   taskPurchase,
 } from "./household.js";
 
-// 一次采买分为日期、核对库存和购物清单三个步骤
 export function renderShop(state) {
   const summary = missionSummary(state);
   const active = summary.stage !== "idle" && summary.stage !== "completed";
@@ -83,7 +82,6 @@ export function renderShop(state) {
   });
 }
 
-// 购物日期、预算和库存核对
 const planStages = [
   ["date", "When are you shopping?"],
   ["checks", "Check what is left"],
@@ -149,7 +147,7 @@ function progress(summary, selected) {
 
 function startForm(state, completed = false) {
   return renderTemplate("shop-start-form", (root) => {
-    replaceContent(root, "heading", completed ? "Get the next shop ready" : "When are you shopping?");
+    replaceText(root, "heading", completed ? "Get the next shop ready" : "When are you shopping?");
     setValue(root, "shoppingDate", nextShoppingDate(state));
     setAttributes(root.querySelector('[name="shoppingDate"]'), {
       min: todayISO(),
@@ -262,7 +260,11 @@ function checksPanel(state, summary) {
         })
         .join(""),
     );
-    replaceContent(root, "empty-message", summary.mission.checks.length ? "" : renderTemplate("shop-no-checks"));
+    replaceContent(
+      root,
+      "empty-message",
+      summary.mission.checks.length ? "" : renderTemplate("shop-no-checks"),
+    );
     replaceText(
       root,
       "continue-label",
@@ -271,7 +273,6 @@ function checksPanel(state, summary) {
   });
 }
 
-// 购物清单和实际购买结果
 function previewItems(summary, state = null) {
   if (!summary.items.length) {
     return renderTemplate("shop-empty-preview");
@@ -327,11 +328,7 @@ function previewItems(summary, state = null) {
         })
         .join(""),
     );
-    replaceContent(
-      root,
-      "workspace-pager",
-      workspacePager("mission-preview", "Shopping preview pagination"),
-    );
+    replaceContent(root, "workspace-pager", workspacePager("mission-preview", "Shopping preview pagination"));
   });
 }
 
@@ -371,37 +368,31 @@ function readyPanel(state, summary) {
   const needsChecks = summary.checks.length > 0;
   const changed = summary.planChanged;
   const preview = reviewPreview(state, summary);
+  let instructions = "";
+  let action;
+  if (needsChecks) {
+    instructions = "Some stock information changed. Finish Check what is left before starting.";
+    action = "shop-finish-checks";
+  } else {
+    if (changed) instructions = "Confirm this updated list before starting.";
+    if (preview.error) action = "shop-review-stock";
+    else if (changed) action = "shop-confirm-list";
+    else if (summary.items.length) action = "shop-start-shopping";
+    else action = "shop-finish-empty";
+  }
+
   return renderTemplate("shop-ready", (root) => {
-    view(root, "status-badge").setAttribute("class", "pill " + (changed || needsChecks ? "warn" : ""));
-    replaceText(root, "status-label", changed || needsChecks ? "Review needed" : "Your list is ready");
-    replaceContent(root, "heading", changed ? "Review your changes" : "Your shopping list");
-    replaceText(
-      root,
-      "instructions",
-      needsChecks
-        ? "Some stock information changed. Finish Check what is left before starting."
-        : changed
-          ? "Confirm this updated list before starting."
-          : "",
-    );
+    const review = changed || needsChecks;
+    view(root, "status-badge").className = review ? "pill warn" : "pill";
+    replaceText(root, "status-label", review ? "Review needed" : "Your list is ready");
+    replaceText(root, "heading", changed ? "Review your changes" : "Your shopping list");
+    replaceText(root, "instructions", instructions);
     replaceContent(
       root,
       "preview",
       reviewPreviewMarkup(preview, changed && !needsChecks, needsChecks ? null : state),
     );
-    replaceContent(
-      root,
-      "actions",
-      needsChecks
-        ? renderTemplate("shop-finish-checks")
-        : preview.error
-          ? renderTemplate("shop-review-stock")
-          : changed
-            ? renderTemplate("shop-confirm-list")
-            : summary.items.length
-              ? renderTemplate("shop-start-shopping")
-              : renderTemplate("shop-finish-empty"),
-    );
+    replaceContent(root, "actions", renderTemplate(action));
   });
 }
 
@@ -418,42 +409,39 @@ function outcomeActions(item, task, selectionIssue = "", needsConfirmation = fal
   if (item.status === "unavailable") {
     return renderTemplate("shop-restore-item", (root) => {
       const button = view(root, "restore-button");
-      button.setAttribute(
-        needsConfirmation ? "data-edit-task" : "data-mission-available",
-        needsConfirmation ? item.taskId : item.categoryId,
-      );
       if (needsConfirmation) {
-        button.removeAttribute("data-mission-available");
-        button.removeAttribute("data-mission-unavailable");
-        button.removeAttribute("data-mission-edit");
-        button.setAttribute("data-confirm-mission-task", "true");
+        button.dataset.editTask = item.taskId;
+        button.dataset.confirmMissionTask = "true";
         button.textContent = "Review & put back";
+      } else {
+        button.dataset.missionAvailable = item.categoryId;
       }
     });
   }
   if (task?.status === "cancelled") return taskPlanActions(task);
   const canRecord = item.status === "pending" && Boolean(item.taskId) && !selectionIssue;
   return renderTemplate("shop-item-actions", (root) => {
-    view(root, "record-button").setAttribute("data-complete-task", item.taskId);
-    setAttributes(view(root, "record-button"), canRecord ? {} : { disabled: "", "data-unavailable": "" });
-    view(root, "skip-button").setAttribute("data-mission-unavailable", item.categoryId);
-    replaceContent(
-      root,
-      "actions",
-      task || needsConfirmation
-        ? renderTemplate("shop-change-item", (root) => {
-            const button = view(root, "change-button");
-            button.setAttribute(needsConfirmation ? "data-edit-task" : "data-mission-edit", item.taskId);
-            if (needsConfirmation) {
-              button.removeAttribute("data-mission-edit");
-              button.removeAttribute("data-mission-available");
-              button.removeAttribute("data-mission-unavailable");
-              button.setAttribute("data-confirm-mission-task", "true");
-              button.textContent = "Review & confirm";
-            }
-          })
-        : "",
-    );
+    const record = view(root, "record-button");
+    record.dataset.completeTask = item.taskId;
+    if (!canRecord) {
+      record.disabled = true;
+      record.dataset.unavailable = "";
+    }
+    view(root, "skip-button").dataset.missionUnavailable = item.categoryId;
+    let changeButton = "";
+    if (task || needsConfirmation) {
+      changeButton = renderTemplate("shop-change-item", (row) => {
+        const button = view(row, "change-button");
+        if (needsConfirmation) {
+          button.dataset.editTask = item.taskId;
+          button.dataset.confirmMissionTask = "true";
+          button.textContent = "Review & confirm";
+        } else {
+          button.dataset.missionEdit = item.taskId;
+        }
+      });
+    }
+    replaceContent(root, "actions", changeButton);
     replaceContent(
       root,
       "task-plan-actions",
@@ -466,7 +454,10 @@ function resultTable(summary, controls = false, state = null) {
   const tasks = controls ? taskList(state) : [];
   const products = controls ? catalogue(state) : [];
   return renderTemplate("shop-results", (root) => {
-    view(root, "results-body").setAttribute("data-paged-list", controls ? "mission-purchases" : "mission-review");
+    view(root, "results-body").setAttribute(
+      "data-paged-list",
+      controls ? "mission-purchases" : "mission-review",
+    );
     replaceContent(root, "action-heading", controls ? renderTemplate("shop-action-heading") : "");
     replaceContent(
       root,
@@ -477,9 +468,7 @@ function resultTable(summary, controls = false, state = null) {
             tasks.find((entry) => entry.id === item.taskId) ??
             (controls ? state.tasks.find((entry) => entry.id === item.taskId) : null);
           const needsConfirmation =
-            controls &&
-            item.status !== "purchased" &&
-            missionSelectionNeedsConfirmation(state, item.taskId);
+            controls && item.status !== "purchased" && missionSelectionNeedsConfirmation(state, item.taskId);
           const savedSelection =
             controls && item.status === "pending" && task?.missionSelection?.missionId === state.mission.id;
           let selection = null;
@@ -506,11 +495,10 @@ function resultTable(summary, controls = false, state = null) {
                   selection.pack !== item.pack ||
                   selection.productName !== item.productName)));
           return renderTemplate("shop-result-row", (root) => {
-            view(root, "outcome-badge").setAttribute(
-              "class",
-              "pill " +
-                (item.status === "unavailable" ? "warn" : item.status === "pending" ? "neutral" : ""),
-            );
+            const badge = view(root, "outcome-badge");
+            badge.className = "pill";
+            if (item.status === "unavailable") badge.classList.add("warn");
+            if (item.status === "pending") badge.classList.add("neutral");
             replaceContent(root, "category-image", categoryImage({ id: item.categoryId }));
             replaceText(root, "name", item.name);
             replaceText(root, "count", item.count);
@@ -587,17 +575,13 @@ function completedPanel(summary) {
   });
 }
 
-function shoppingPanel(summary, full = false, state = null) {
+function shoppingPanel(summary, state) {
   return renderTemplate("shop-in-progress", (root) => {
     replaceText(root, "purchased-count", summary.purchasedCount);
     replaceText(root, "pending-count", summary.pendingCount);
     replaceText(root, "mission-actual-total", money(summary.actualCost));
-    replaceContent(root, "results", full ? resultTable(summary, true, state) : "");
-    replaceContent(
-      root,
-      "actions",
-      summary.canFinish ? renderTemplate("shop-finish") : !full ? renderTemplate("shop-continue") : "",
-    );
+    replaceContent(root, "results", resultTable(summary, true, state));
+    replaceContent(root, "actions", summary.canFinish ? renderTemplate("shop-finish") : "");
   });
 }
 
@@ -618,7 +602,7 @@ function reviewPanel(state, summary) {
           ? "Finish the stock checks first."
           : "Your stock checks are done. Build your list.",
       );
-      replaceContent(
+      replaceText(
         root,
         "instructions",
         summary.checks.length
@@ -629,12 +613,10 @@ function reviewPanel(state, summary) {
     });
   }
   if (summary.stage === "ready") return readyPanel(state, summary);
-  if (summary.stage === "shopping") return shoppingPanel(summary, true, state);
+  if (summary.stage === "shopping") return shoppingPanel(summary, state);
   return completedPanel(summary);
 }
 
-// 保存本次采买的进度
-// The page prepares a draft. app.persist owns the revision-checked save.
 export function installShop(app) {
   let selection = null;
   let quickStockFocus = null;
@@ -751,8 +733,8 @@ export function installShop(app) {
       control.getAttribute("aria-disabled") !== "true" &&
       !control.closest("[hidden], [inert], details:not([open])");
     const selected = root.querySelector('.mission-progress [aria-selected="true"]');
-    const next = available(target) ? target : available(selected) ? selected : null;
-    next?.focus({ preventScroll: true });
+    if (available(target)) target.focus({ preventScroll: true });
+    else if (available(selected)) selected.focus({ preventScroll: true });
   }
 
   document.addEventListener(
@@ -855,10 +837,7 @@ export function installShop(app) {
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
     const data = button.dataset;
-    if (
-      button.hasAttribute("data-close") &&
-      button.closest("#quickStockDialog") === quickStockFocus?.dialog
-    )
+    if (button.hasAttribute("data-close") && button.closest("#quickStockDialog") === quickStockFocus?.dialog)
       quickStockFocus = null;
     if (button.hasAttribute("data-manual-start")) {
       event.preventDefault();

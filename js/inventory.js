@@ -13,14 +13,11 @@ import {
   formatNumber,
   optionMarkup,
   view,
-  setContent,
-  setText,
   workspaceTabs,
   workspacePager,
   listRoom,
 } from "./ui.js";
 
-// 设置初始库存和登记余量
 const remainingLevels = [
   { value: 1, label: "Full" },
   { value: 0.5, label: "About half" },
@@ -43,7 +40,7 @@ function remainingAmount(pack, remaining) {
   return Number((pack * remaining).toFixed(6));
 }
 
-// Existing essentials win over the templates, including a user's own units.
+// Keep the user's units for existing items.
 export function setupChoices(state) {
   const choices = new Map(seedCategories.map((category) => [category.id, structuredClone(category)]));
   for (const category of state.categories) choices.set(category.id, structuredClone(category));
@@ -62,8 +59,6 @@ export function setupChoices(state) {
   });
 }
 
-// These helpers build an editable next state. app.js is responsible for the
-// review/confirmation and the revision-checked save.
 export function setupHousehold(state, input) {
   if (!validNumber(input.householdSize, 1, 20, true))
     throw new Error("Choose a household size from 1 to 20.");
@@ -169,20 +164,24 @@ export function quickStockChange(state, input) {
   category.packSize = packSize;
   let quantity;
   let kind = "correction";
+  let note;
   if (input.action === "bought") {
     if (!validNumber(input.count, 1, 100, true)) throw new Error("Choose between 1 and 100 packs.");
     quantity = packSize * input.count;
     kind = "purchase";
-    // A known purchase does not turn an earlier approximate total into a measurement.
+    note = `Quick purchase: ${input.count} pack(s) of ${category.name}`;
+    // Adding a purchase to an estimate still gives an estimate.
     category.stockMethod = category.stockMethod === "estimated" ? "estimated" : "measured";
   } else if (input.action === "recount" && input.quantity !== undefined) {
     if (!validNumber(input.quantity, 0, 100000))
       throw new Error("Enter a measured amount from 0 to 100,000.");
     quantity = input.quantity;
+    note = `Measured recount: ${category.name}`;
     category.stockMethod = "measured";
   } else {
     quantity = remainingAmount(packSize, input.remaining ?? (input.action === "low" ? 0.1 : 0.5));
     category.stockMethod = "estimated";
+    note = `Quick estimate: ${category.name}`;
   }
   recordStock(next, {
     categoryId: category.id,
@@ -190,19 +189,12 @@ export function quickStockChange(state, input) {
     quantity,
     date: input.date || todayISO(),
     stockMethod: category.stockMethod,
-    ...(kind === "purchase" && input.cost !== undefined ? { cost: input.cost } : {}),
-    note:
-      input.note ||
-      (kind === "purchase"
-        ? `Quick purchase: ${input.count} pack(s) of ${category.name}`
-        : category.stockMethod === "estimated"
-          ? `Quick estimate: ${category.name}`
-          : `Measured recount: ${category.name}`),
+    cost: kind === "purchase" ? input.cost : undefined,
+    note: input.note || note,
   });
   return next;
 }
 
-// 手动修改用品和记录购买
 export function updateEssential(state, data) {
   const id = formText(data, "categoryId");
   const name = formText(data, "itemName");
@@ -281,7 +273,6 @@ export function addStockRecord(state, data) {
   recordStock(state, record);
 }
 
-// 库存编辑弹窗
 function levelOptions(value = 0.5) {
   return remainingLevels
     .map((level) => optionMarkup(level.value, level.label, level.value === value))
@@ -371,7 +362,10 @@ export function renderSetupDialog(state) {
 export function renderQuickStockSummary(category, prefs) {
   const forecast = predict(category, prefs);
   return renderTemplate("stock-illustration", (root) => {
-    view(root, "status-badge").setAttribute("class", "pill " + (forecast.status === "In stock" ? "" : "warn"));
+    view(root, "status-badge").setAttribute(
+      "class",
+      "pill " + (forecast.status === "In stock" ? "" : "warn"),
+    );
     replaceContent(root, "category-image", categoryImage(category));
     replaceText(root, "name", category.name);
     replaceText(root, "quick-stock-amount", formatNumber(forecast.estimatedStock));
@@ -396,7 +390,6 @@ export function renderQuickStockDialog() {
   });
 }
 
-// 库存表和历史记录
 function stockRow(category, prefs, today) {
   const forecast = predict(category, prefs, today);
   const stockDate = category.stockDate || today;
@@ -405,10 +398,10 @@ function stockRow(category, prefs, today) {
   return renderTemplate("inventory-stock-row", (row) => {
     row.querySelector("tr").dataset.stockRow = category.id;
     row.querySelector("[data-quick-stock]").dataset.quickStock = category.id;
-    setContent(row, ".product-art", categoryImage(category));
+    row.querySelector(".product-art").innerHTML = categoryImage(category);
     view(row, "name").textContent = category.name;
 
-    // 左边保留上次盘点的数量，右边显示今天的估算值。
+    // Show the last count and today's estimate side by side.
     const recorded = formatNumber(category.stock) + " " + category.unit;
     const dateLabel = approximate ? "Approximate · " + stockDate : stockDate;
     replaceText(row, "recorded", recorded);
@@ -433,13 +426,13 @@ function stockRow(category, prefs, today) {
 function stockTable(state, today) {
   const rows = state.categories.map((category) => stockRow(category, state.prefs, today));
   return renderTemplate("inventory-stock", (root) => {
-    setContent(root, "tbody", rows.join(""));
+    root.querySelector("tbody").innerHTML = rows.join("");
     if (rows.length > 0) root.querySelector(".empty-state").remove();
   });
 }
 
 function historyRow(entry, categories) {
-  // 即使用品已被删除，历史记录里仍然保留它的编号。
+  // Keep the item ID in history after deletion.
   const category = categories.find((item) => item.id === entry.categoryId);
   const amount = formatNumber(entry.before) + " → " + formatNumber(entry.after);
   let note = entry.note || "";
@@ -458,7 +451,7 @@ function historyTable(state) {
   const rows = state.ledger.map((entry) => historyRow(entry, state.categories));
   const pager = workspacePager("stock-history", "Stock history pagination");
   return renderTemplate("inventory-history", (root) => {
-    setContent(root, "tbody", rows.join(""));
+    root.querySelector("tbody").innerHTML = rows.join("");
     replaceContent(root, "history-pager", pager);
     if (rows.length === 0) {
       root.querySelector(".inventory-history").hidden = true;
@@ -482,7 +475,7 @@ function inventoryDialogs(today) {
 export function renderInventory(state) {
   const today = todayISO();
   const toolbar = renderTemplate("inventory-toolbar", (root) => {
-    setText(root, ".inventory-count strong", state.categories.length);
+    root.querySelector(".inventory-count strong").textContent = state.categories.length;
   });
   const tabs = workspaceTabs("inventory", [
     { id: "stock", label: "Current stock", content: stockTable(state, today) },
@@ -495,7 +488,6 @@ export function renderInventory(state) {
   return toolbar + tabs + inventoryDialogs(today);
 }
 
-// 库存表翻页
 export function installInventory(app) {
   let page = 1;
   let pageSize = 4;
@@ -504,7 +496,7 @@ export function installInventory(app) {
   function visiblePageSize(panel, rows) {
     panel.style.removeProperty("--inventory-row-height");
     const width = panel.clientWidth || window.innerWidth;
-    // 找到当前页最高的一行，再看剩下的空间能放几行。
+    // Use the tallest row to work out how many will fit.
     let rowHeight = 0;
     for (const row of rows) {
       if (!row.hidden) {
@@ -569,7 +561,6 @@ export function installInventory(app) {
     }
     previousIds = ids;
     if (focus) {
-      // A boundary button may become disabled after paging.
       const target = pager.hidden ? panel.querySelector("[data-stock-row]:not([hidden]) button") : status;
       target?.focus({ preventScroll: true });
     }

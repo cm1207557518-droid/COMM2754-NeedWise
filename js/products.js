@@ -26,7 +26,6 @@ import {
 } from "./ui.js";
 import { renderReceiptPanel } from "./capture.js";
 
-// 用条码查询公开的商品资料
 const PROVIDERS = Object.freeze([
   { id: "open-beauty-facts", host: "world.openbeautyfacts.org" },
   { id: "open-products-facts", host: "world.openproductsfacts.org" },
@@ -143,7 +142,9 @@ function packageAmount(quantity) {
     return { pack: null, unit: null };
   }
   const pack = Number(size) * Number(count);
-  const normalUnit = /^(ml|millilit)/i.test(label) ? "ml" : /^(g|gram)/i.test(label) ? "g" : "unit";
+  let normalUnit = "unit";
+  if (/^(ml|millilit)/i.test(label)) normalUnit = "ml";
+  else if (/^(g|gram)/i.test(label)) normalUnit = "g";
   if (
     !Number.isFinite(pack) ||
     pack < 0.01 ||
@@ -161,7 +162,7 @@ function ingredientsList(value) {
   const parts = [];
   let start = 0;
   let depth = 0;
-  // Keep commas within ingredient qualifiers together; this is not a completeness claim.
+  // Ignore commas inside ingredient descriptions in brackets.
   for (let index = 0; index < value.length; index++) {
     const character = value[index];
     if (character === "(" || character === "[") depth++;
@@ -204,13 +205,13 @@ function parsePublicProduct(payload, barcode, provider) {
   const rawIngredients = textField(product, "ingredients_text");
   const labels = tagsField(product, "labels_tags");
   tagsField(product, "categories_tags");
-  const { pack, unit } =
-    rawQuantity.length <= 100 ? packageAmount(rawQuantity) : { pack: null, unit: null };
-  const fragrance = /\b(?:parfum|fragrance)\b/i.test(text(rawIngredients, MAX_FIELD_SIZE))
-    ? "yes"
-    : labels.some((label) => FRAGRANCE_FREE_LABELS.has(label.toLowerCase()))
-      ? "no"
-      : "unknown";
+  const { pack, unit } = rawQuantity.length <= 100 ? packageAmount(rawQuantity) : { pack: null, unit: null };
+  let fragrance = "unknown";
+  if (/\b(?:parfum|fragrance)\b/i.test(text(rawIngredients, MAX_FIELD_SIZE))) {
+    fragrance = "yes";
+  } else if (labels.some((label) => FRAGRANCE_FREE_LABELS.has(label.toLowerCase()))) {
+    fragrance = "no";
+  }
   return {
     barcode,
     name: text(textField(product, "product_name"), 100),
@@ -283,8 +284,7 @@ async function fetchProduct(barcode, provider, signal, fetchImpl) {
     if (signal?.aborted) throw cancelled();
     if (timedOut)
       throw failure("TIMEOUT", "Product lookup timed out. Try again or enter the details manually.");
-    if (["INVALID_RESPONSE", "HTTP_ERROR"].includes(error?.code) || error?.name === "AbortError")
-      throw error;
+    if (["INVALID_RESPONSE", "HTTP_ERROR"].includes(error?.code) || error?.name === "AbortError") throw error;
     throw failure(
       "NETWORK_ERROR",
       "Could not connect to the product service. Try again or enter the details manually.",
@@ -310,19 +310,16 @@ async function lookupPublicProduct(barcode, { signal, fetchImpl = fetch } = {}) 
   return null;
 }
 
-// 将扫码商品与原来的建议放在一起比较
 function dataSource(product) {
+  let priceBasis = "unverified";
+  if (product.priceType === "snapshot") priceBasis = "user-snapshot";
+  else if (product.priceType === "demo") priceBasis = "demo";
   return {
     source: product.source || "Source not recorded",
     priceDate: product.priceDate ?? null,
     priceType: product.priceType ?? "unverified",
     isDemo: product.priceType === "demo",
-    priceBasis:
-      product.priceType === "snapshot"
-        ? "user-snapshot"
-        : product.priceType === "demo"
-          ? "demo"
-          : "unverified",
+    priceBasis,
   };
 }
 
@@ -339,8 +336,7 @@ function missionStatus(state, item) {
   return (state.mission.unavailableCategoryIds ?? []).includes(item.categoryId) ? "unavailable" : "pending";
 }
 
-// Reserve other planned purchases before assessing a replacement. Confirmed
-// trip amounts take precedence over a newly computed automatic suggestion.
+// Reserve the cost of other confirmed items before comparing replacements.
 function reservedBudget(state, plan, categoryId, mission) {
   const reserved = new Map(
     plan
@@ -362,8 +358,7 @@ function describe(forecast, product, count, pool, prefs, automaticIds) {
   };
 }
 
-// This is a read-only comparison, not a shopping operation. The returned edit
-// must still go through previewTaskChange and the existing confirmation form.
+// Show the comparison first. Changing the list needs confirmation.
 function compareProduct(state, productId, asOf = todayISO()) {
   if (!isISODate(asOf)) throw new Error("Invalid comparison date.");
   const allProducts = catalogue(state);
@@ -391,8 +386,7 @@ function compareProduct(state, productId, asOf = todayISO()) {
   };
   if (!product || !category) return base;
 
-  // Every side uses this exact dated forecast, including a confirmed trip's
-  // quantity. Trip counts and prices remain facts; the gap is a prediction.
+  // Compare both products against the same forecast.
   const plan = currentPlan(state, asOf);
   const line = plan.find((item) => item.forecast.category.id === category.id);
   const forecast = line.forecast;
@@ -443,7 +437,7 @@ function compareProduct(state, productId, asOf = todayISO()) {
   let current = null;
   const selected = allProducts.find((item) => item.id === task?.productId && item.category === category.id);
   if (task && (selected || missionItem)) {
-    // A saved catalogue price may have changed since the trip was confirmed.
+    // A saved price can change after a trip is confirmed.
     const currentProduct = missionItem
       ? {
           ...(selected ?? {}),
@@ -521,6 +515,9 @@ function compareProduct(state, productId, asOf = todayISO()) {
       },
     };
   }
+  let taskSource = null;
+  if (missionItem) taskSource = "mission";
+  else if (task) taskSource = "task";
   return {
     ...base,
     forecast,
@@ -528,14 +525,13 @@ function compareProduct(state, productId, asOf = todayISO()) {
     scanned,
     candidates,
     task,
-    taskSource: missionItem ? "mission" : task ? "task" : null,
+    taskSource,
     reservedCost,
     remainingBudget,
     replacementReason,
   };
 }
 
-// 保存手动核对过的商品
 export function updateProduct(state, data) {
   const id = formText(data, "productId");
   const category = formText(data, "category");
@@ -589,7 +585,6 @@ export function updateProduct(state, data) {
   return product;
 }
 
-// 商品详情和比较结果
 function renderLookupResult(id, state) {
   const products = catalogue(state);
   const product = products.find((item) => sameBarcode(item.barcode, id) || item.id === id);
@@ -608,18 +603,23 @@ function renderLookupResult(id, state) {
   const check = productCheck(product, state.prefs);
   const comparison = compareProduct(state, product.id);
   const alternatives = comparison.candidates.filter((item) => item.product.id !== product.id).slice(0, 3);
-  const recommendation =
-    state.prefs.fragranceFree && product.fragrance !== "no"
-      ? "Does not meet your fragrance-free requirement."
-      : check.status === "Conflict"
-        ? "Excluded by your current firm preferences."
-        : check.status === "Unknown"
-          ? "Information is missing. This product cannot establish a match with your current filters."
-          : forecast.need === 0
-            ? "You already have enough for the planning period."
-            : "Potentially relevant to your current forecast gap.";
+  let recommendation = "Potentially relevant to your current forecast gap.";
+  if (state.prefs.fragranceFree && product.fragrance !== "no") {
+    recommendation = "Does not meet your fragrance-free requirement.";
+  } else if (check.status === "Conflict") {
+    recommendation = "Excluded by your current firm preferences.";
+  } else if (check.status === "Unknown") {
+    recommendation =
+      "Information is missing. This product cannot establish a match with your current filters.";
+  } else if (forecast.need === 0) {
+    recommendation = "You already have enough for the planning period.";
+  }
+
   return renderTemplate("lookup-product-details", (root) => {
-    view(root, "price-badge").setAttribute("class", "pill " + (product.priceType === "snapshot" ? "" : "warn"));
+    view(root, "price-badge").setAttribute(
+      "class",
+      "pill " + (product.priceType === "snapshot" ? "" : "warn"),
+    );
     view(root, "match-badge").setAttribute("class", "pill " + (check.status === "Match" ? "" : "warn"));
     view(root, "record-purchase").setAttribute("data-record-product", product.id);
     replaceContent(root, "category-image", categoryImage(category));
@@ -638,15 +638,10 @@ function renderLookupResult(id, state) {
     replaceText(root, "reasons", check.reasons.join(" ") || "Passes the current firm filters.");
     replaceText(root, "brand", product.brand || "Unknown");
     replaceText(root, "unit-price", unitPrice(product, category.unit));
-    replaceText(
-      root,
-      "fragrance",
-      product.fragrance === "no"
-        ? "Fragrance-free attribute"
-        : product.fragrance === "yes"
-          ? "Fragranced"
-          : "Unknown",
-    );
+    let fragrance = "Unknown";
+    if (product.fragrance === "no") fragrance = "Fragrance-free attribute";
+    if (product.fragrance === "yes") fragrance = "Fragranced";
+    replaceText(root, "fragrance", fragrance);
     replaceText(root, "ingredients", product.ingredients.join(", ") || "Unknown / not supplied");
     replaceText(root, "packaging", product.eco || "unknown");
     replaceText(root, "source", product.source || "Local record");
@@ -685,6 +680,7 @@ function renderLookupResult(id, state) {
 
 function renderScanComparison(comparison) {
   const { category, current, scanned } = comparison;
+  const perHundred = category.unit === "ml" || category.unit === "g";
   function column(detail, label) {
     return renderTemplate("lookup-scan-option", (root) => {
       replaceText(root, "option-label", label);
@@ -696,12 +692,8 @@ function renderScanComparison(comparison) {
           ? renderTemplate("lookup-metrics", (root) => {
               replaceText(root, "count", detail.count);
               replaceText(root, "total-price", money(detail.cost));
-              replaceText(
-                root,
-                "unit-price",
-                money(detail.unitPrice * (category.unit === "ml" || category.unit === "g" ? 100 : 1)),
-              );
-              replaceText(root, "price-quantity", category.unit === "ml" || category.unit === "g" ? "100 " : "");
+              replaceText(root, "unit-price", money(detail.unitPrice * (perHundred ? 100 : 1)));
+              replaceText(root, "price-quantity", perHundred ? "100 " : "");
               replaceText(root, "unit", category.unit);
               replaceText(root, "coverage", formatNumber(detail.coverage * 100));
               replaceText(root, "extra-amount", formatNumber(detail.extra));
@@ -765,7 +757,6 @@ function renderManualProduct(state, lookupId) {
   });
 }
 
-// The tools share one set of forms wherever they are opened.
 export function renderCaptureDialogs(state, lookupId) {
   return renderTemplate("lookup-capture-dialogs", (root) => {
     view(root, "barcode").setAttribute("value", lookupId || "");
@@ -780,9 +771,7 @@ export function renderCaptureDialogs(state, lookupId) {
 }
 
 export function renderLookup(state) {
-  const products = catalogue(state).filter((product) =>
-    state.categories.some((category) => category.id === product.category),
-  );
+  const products = catalogue(state);
   const tools = renderTemplate("lookup-capture-tools");
   const productList = renderTemplate("lookup-catalogue", (root) => {
     replaceContent(root, "product-count", products.length);
@@ -804,11 +793,7 @@ export function renderLookup(state) {
         })
         .join(""),
     );
-    replaceContent(
-      root,
-      "empty-message",
-      products.length ? "" : renderTemplate("lookup-empty-catalogue"),
-    );
+    replaceContent(root, "empty-message", products.length ? "" : renderTemplate("lookup-empty-catalogue"));
     replaceContent(root, "workspace-pager", workspacePager("catalogue", "Product catalogue pagination"));
   });
   return renderTemplate("lookup-workspace", (root) => {
@@ -817,7 +802,6 @@ export function renderLookup(state) {
   });
 }
 
-// 条码查询和商品选择
 export function installProductLookup(app) {
   let controller = null;
   let generation = 0;
@@ -880,12 +864,7 @@ export function installProductLookup(app) {
     if (button) button.disabled = true;
     try {
       const result = await lookupPublicProduct(ownBarcode, { signal: ownController.signal });
-      if (
-        generation !== ownGeneration ||
-        !dialog.open ||
-        !status.isConnected ||
-        ownController.signal.aborted
-      )
+      if (generation !== ownGeneration || !dialog.open || !status.isConnected || ownController.signal.aborted)
         return;
       if (!result) {
         status.textContent = "No public record found. Enter the label and price manually below.";

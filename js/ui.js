@@ -4,7 +4,7 @@ export function byId(id) {
   return document.getElementById(id);
 }
 
-// 每个页面都有自己的 HTML。第一次打开时读取一次，切换页面时复用。
+// Load each page once and reuse its templates.
 export async function loadTemplates() {
   const pages = ["shared", "assistant", "preferences", "inventory", "shopping", "calendar", "products"];
   const templates = await Promise.all(
@@ -17,40 +17,28 @@ export async function loadTemplates() {
   document.body.insertAdjacentHTML("beforeend", templates.join("\n"));
 }
 
-// Templates contain structure only. Each view fills its own named elements.
 export function renderTemplate(id, fill = () => {}) {
   const source = byId(id);
-  if (!(source instanceof document.defaultView.HTMLTemplateElement)) {
+  if (!(source instanceof HTMLTemplateElement)) {
     throw new Error(`Missing HTML template: ${id}`);
   }
   const fragment = source.content.cloneNode(true);
   fill(fragment);
   const container = document.createElement("div");
   container.append(fragment);
-  // These markers are local selectors, not part of the displayed page.
   container.querySelectorAll("[data-view]").forEach((element) => element.removeAttribute("data-view"));
-  // Browsers quote attributes but do not encode angle brackets in values.
-  // Keep the existing escaped-output contract when views are serialized.
+  // Escape angle brackets in attribute values before reusing the HTML.
   return container.innerHTML.replace(
     /(\s[\w:-]+=")([^"]*)(")/g,
     (_, start, value, end) => start + value.replace(/</g, "&lt;").replace(/>/g, "&gt;") + end,
   );
 }
 
-export function setText(root, selector, value) {
-  root.querySelector(selector).textContent = String(value ?? "");
-}
-
-// Only pass markup produced by another view, never raw user or provider text.
-export function setContent(root, selector, markup) {
-  root.querySelector(selector).innerHTML = markup;
-}
-
 export function view(root, name) {
   return root.querySelector('[data-view="' + name + '"]');
 }
 
-// A nested template is an insertion point for a list or another view.
+// Only insert HTML made by a template. Use replaceText for plain text.
 export function replaceContent(root, name, markup) {
   const slot = view(root, name);
   slot.innerHTML = String(markup ?? "");
@@ -68,12 +56,11 @@ export function setAttributes(element, attributes) {
 export function setValue(root, name, value) {
   const control = root.querySelector(`[name="${name}"]`);
   if (control.tagName === "SELECT") {
-    for (const option of control.options)
-      option.toggleAttribute("selected", option.value === String(value));
+    for (const option of control.options) option.toggleAttribute("selected", option.value === String(value));
   } else if (control.tagName === "TEXTAREA") {
     control.textContent = String(value ?? "");
   } else {
-    // Values must survive serialization and the existing full-page refresh.
+    // Keep the value when this form is converted back to HTML.
     control.setAttribute("value", String(value ?? ""));
   }
 }
@@ -82,7 +69,7 @@ export function formatNumber(value) {
   return Number.isFinite(value) ? Number(value.toFixed(1)).toLocaleString("en-GB") : "—";
 }
 
-/** Show a useful comparison quantity instead of rounding a fraction of a penny to zero. */
+// Compare liquids and powders per 100 ml or 100 g.
 export function unitPrice(product, unit) {
   const amount = unit === "ml" || unit === "g" ? 100 : 1;
   const label = amount === 100 ? `100 ${unit}` : ({ rolls: "roll", bags: "bag" }[unit] ?? unit);
@@ -135,7 +122,6 @@ export function formText(data, field) {
   return String(data.get(field) ?? "").trim();
 }
 
-// 标签页和翻页按钮
 export function workspaceTabs(id, tabs, selected = tabs[0]?.id) {
   const buttons = tabs
     .map((tab) =>
@@ -165,7 +151,7 @@ export function workspaceTabs(id, tabs, selected = tabs[0]?.id) {
   return renderTemplate("workspace-tabs", (root) => {
     const workspace = root.querySelector("section");
     workspace.dataset.workspace = id;
-    setContent(root, ".workspace-tablist", buttons);
+    root.querySelector(".workspace-tablist").innerHTML = buttons;
     workspace.insertAdjacentHTML("beforeend", panels);
   });
 }
@@ -178,7 +164,6 @@ export function workspacePager(id, label = "Content pagination") {
   });
 }
 
-// 根据可用高度调整分页
 function contentBottom() {
   const viewport = window.visualViewport;
   const bottom = viewport
@@ -217,7 +202,6 @@ export function listRoom(list, pager) {
   return Math.max(0, contentBottom() - list.getBoundingClientRect().top - reserved);
 }
 
-// 切换标签页和移动端菜单
 export function installWorkspace(app) {
   const tabs = new Map();
   const pages = new Map();
@@ -438,13 +422,11 @@ export function installWorkspace(app) {
     if (!tab || !available() || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     const workspace = tab.closest("[data-workspace]");
     const choices = [...workspace.querySelectorAll("[data-workspace-tab]")];
-    const index =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? choices.length - 1
-          : (choices.indexOf(tab) + (event.key === "ArrowRight" ? 1 : -1) + choices.length) %
-            choices.length;
+    let index = choices.indexOf(tab);
+    if (event.key === "Home") index = 0;
+    else if (event.key === "End") index = choices.length - 1;
+    else if (event.key === "ArrowRight") index = (index + 1) % choices.length;
+    else index = (index - 1 + choices.length) % choices.length;
     event.preventDefault();
     select(workspace, choices[index].dataset.workspaceTab, true);
   });
@@ -483,7 +465,6 @@ export function installAbout(app) {
 
   button.addEventListener("click", () => {
     if (!app.canOpen() || document.querySelector("dialog[open]")) return;
-    // The native modal owns focus, not the mobile navigation underneath it.
     app.menu(false, false);
     dialog.showModal();
   });
@@ -493,7 +474,7 @@ export function installAbout(app) {
   });
 
   dialog.addEventListener("close", () => {
-    // Reopen the menu on small screens so the original button is visible.
+    // Show the menu button again before returning focus.
     app.menu(window.innerWidth <= 850, false);
     button.focus({ preventScroll: true });
   });

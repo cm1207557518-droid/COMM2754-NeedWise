@@ -23,74 +23,63 @@ import {
   restoreTask,
 } from "./household.js";
 
-// 一次采买从开始到完成的记录
-// A mission keeps one shopping trip together. Stock and spending still belong
-// to the existing ledger; the plan is a snapshot for a useful comparison later.
+// Start with the three most useful checks. Missing usage data comes first.
 function suggestedChecks(state, asOf) {
-  return state.categories
-    .map((category) => {
-      const forecast = predict(category, state.prefs, asOf);
-      const age = daysBetween(category.stockDate ?? asOf, asOf);
-      const needsUsage = forecast.rate <= 0;
-      const approximate = category.stockMethod !== "measured";
-      return {
-        categoryId: category.id,
-        name: category.name,
-        stock: category.stock,
-        unit: category.unit,
-        stockDate: category.stockDate ?? asOf,
-        daysLeft: forecast.days,
-        needsUsage,
-        reason: needsUsage
-          ? "A daily-use estimate is missing. Check it before trusting a refill date."
-          : age >= 7
-            ? `This amount was last checked ${age} days ago.`
-            : "This amount is approximate. A quick look can improve this shop.",
-        score:
-          (needsUsage ? 100 : 0) + (age >= 7 ? 30 : 0) + (forecast.buyIn <= 7 ? 20 : 0) + category.priority,
-        needsCheck: needsUsage || age >= 7 || approximate,
-      };
-    })
-    .filter((item) => item.needsCheck)
-    .sort((first, second) => second.score - first.score)
-    .slice(0, 3);
+  const checks = [];
+  for (const category of state.categories) {
+    const forecast = predict(category, state.prefs, asOf);
+    const age = daysBetween(category.stockDate ?? asOf, asOf);
+    if (forecast.rate > 0 && age < 7 && category.stockMethod === "measured") continue;
+
+    let score = category.priority;
+    if (forecast.rate <= 0) score += 100;
+    if (age >= 7) score += 30;
+    if (forecast.buyIn <= 7) score += 20;
+    checks.push({ id: category.id, score });
+  }
+  checks.sort((a, b) => b.score - a.score);
+  return checks.slice(0, 3).map((item) => item.id);
 }
 
-function missionChecks(state, asOf = todayISO()) {
-  if (!state.mission) return suggestedChecks(state, asOf);
-  const candidates = new Map(state.categories.map((category) => [category.id, category]));
-  return state.mission.checkCategoryIds.flatMap((id) => {
-    const category = candidates.get(id);
-    if (!category) return [];
+function missionChecks(state, asOf) {
+  const pending = [];
+  for (const id of state.mission.checkCategoryIds) {
+    const category = state.categories.find((item) => item.id === id);
+    if (!category) continue;
     const checked = state.mission.checks.find((item) => item.categoryId === id);
     if (
       checked &&
       checked.stock === category.stock &&
       checked.stockDate === category.stockDate &&
       checked.daily === category.daily
-    )
-      return [];
+    ) {
+      continue;
+    }
+
     const forecast = predict(category, state.prefs, asOf);
-    const age = daysBetween(category.stockDate ?? asOf, asOf);
-    return [
-      {
-        categoryId: id,
-        name: category.name,
-        stock: category.stock,
-        unit: category.unit,
-        stockDate: category.stockDate ?? asOf,
-        daysLeft: forecast.days,
-        needsUsage: forecast.rate <= 0,
-        reason: checked
-          ? "This stock record changed after your check. Review the new amount."
-          : forecast.rate <= 0
-            ? "A daily-use estimate is missing. Check it before trusting a refill date."
-            : age >= 7
-              ? `This amount was last checked ${age} days ago.`
-              : "This amount is approximate. Check it or explicitly keep the estimate.",
-      },
-    ];
-  });
+    const stockDate = category.stockDate ?? asOf;
+    const age = daysBetween(stockDate, asOf);
+    let reason = "This amount is approximate. Check it or explicitly keep the estimate.";
+    if (checked) {
+      reason = "This stock record changed after your check. Review the new amount.";
+    } else if (forecast.rate <= 0) {
+      reason = "A daily-use estimate is missing. Check it before trusting a refill date.";
+    } else if (age >= 7) {
+      reason = `This amount was last checked ${age} days ago.`;
+    }
+
+    pending.push({
+      categoryId: id,
+      name: category.name,
+      stock: category.stock,
+      unit: category.unit,
+      stockDate,
+      daysLeft: forecast.days,
+      needsUsage: forecast.rate <= 0,
+      reason,
+    });
+  }
+  return pending;
 }
 
 function tripPlan(state, asOf) {
@@ -124,7 +113,7 @@ function requireMission(state, stages) {
   return state.mission;
 }
 
-// 助手和手动设置都用这一套规则检查日期、预算和备注。
+// The assistant and manual form use the same budget limits.
 export function budgetInPence(pounds) {
   const pence = Math.round(pounds * 100);
   if (!Number.isFinite(pounds) || pounds < 0 || pounds > 200 || pence / 100 !== pounds) {
@@ -161,7 +150,7 @@ export function startShop(state, data, mode = state.prefs.mode) {
     shoppingDate: nextShoppingDate(next, today),
     stage: "checking",
     note,
-    checkCategoryIds: suggestedChecks(next, today).map((item) => item.categoryId),
+    checkCategoryIds: suggestedChecks(next, today),
     checks: [],
     plan: [],
     unavailableCategoryIds: [],
@@ -197,6 +186,7 @@ export function previewMissionPlan(state, asOf = todayISO()) {
 }
 
 export function prepareMission(state, asOf = todayISO()) {
+  // Keep the original list for comparison with actual purchases.
   const plan = previewMissionPlan(state, asOf);
   const mission = state.mission;
   mission.plan = plan;
@@ -225,8 +215,7 @@ export function setMissionUnavailable(state, categoryId, unavailable = true) {
   const plannedItem = mission.plan.find((item) => item.categoryId === categoryId);
   if (!plannedItem) throw new Error("This item is not in the current shopping trip.");
   const purchased = state.ledger.some(
-    (event) =>
-      event.kind === "purchase" && event.missionId === mission.id && event.categoryId === categoryId,
+    (event) => event.kind === "purchase" && event.missionId === mission.id && event.categoryId === categoryId,
   );
   if (purchased) throw new Error("This purchase is already recorded. Review its actual amount instead.");
   const unavailableCategoryIds = mission.unavailableCategoryIds.filter((id) => id !== categoryId);
@@ -244,9 +233,7 @@ export function setMissionUnavailable(state, categoryId, unavailable = true) {
         typeof pending.missionId !== "string" ||
         !pending.missionId.trim())
     )
-      throw new Error(
-        "This saved shopping selection no longer matches its task. Edit or restore the task.",
-      );
+      throw new Error("This saved shopping selection no longer matches its task. Edit or restore the task.");
     if (pending?.missionId === mission.id) {
       if (pending.task?.date !== task.date)
         throw new Error(
@@ -261,8 +248,7 @@ export function setMissionUnavailable(state, categoryId, unavailable = true) {
         : task.productId !== plannedItem.productId ||
           task.count !== plannedItem.count ||
           task.date !== plannedItem.date;
-      // Older tasks have no deferred choice. Explicit restoration can freeze
-      // their current valid choice without replacing an already matching price.
+      // Older lists may have no saved selection to restore.
       if (changed) saveMissionSelection(trial, task.id, mission.id);
     }
     const purchase = taskPurchase(trial, plannedItem.taskId, todayISO(), "mission");
@@ -306,16 +292,10 @@ export function missionSummary(state, asOf = todayISO()) {
     const actual = purchases.filter((event) => event.categoryId === item.categoryId);
     const actualQuantity = actual.reduce((sum, event) => sum + event.quantity, 0);
     const actualCost = actual.reduce((sum, event) => sum + (event.cost ?? 0), 0);
-    return {
-      ...item,
-      actualQuantity,
-      actualCost,
-      status: actual.length
-        ? "purchased"
-        : mission.unavailableCategoryIds.includes(item.categoryId)
-          ? "unavailable"
-          : "pending",
-    };
+    let status = "pending";
+    if (actual.length) status = "purchased";
+    else if (mission.unavailableCategoryIds.includes(item.categoryId)) status = "unavailable";
+    return { ...item, actualQuantity, actualCost, status };
   });
   const checks = ["checking", "ready"].includes(mission.stage) ? missionChecks(state, asOf) : [];
   let planChanged = false;
@@ -358,9 +338,7 @@ export function finishMission(state, asOf = todayISO()) {
   return mission;
 }
 
-// 比较调整前后的费用和库存缺口
-// Count calendar days with insufficient predicted stock. These are scenarios,
-// not measured shortages. A refill becomes available at the start of its date.
+// Count predicted shortage days. A refill is available at the start of the day.
 function taskSupplyGap(state, task, asOf = todayISO(), purchaseProduct = null) {
   const category = state.categories.find((item) => item.id === task?.categoryId);
   if (!category) return { daysSupplyGap: 0, safetyGapDays: 0, firstGapDate: null };
@@ -454,7 +432,7 @@ function previewMissionPostponement(state, edit, asOf) {
       cost: item.cost,
     };
   }
-  // A date-only comparison covers this frozen purchase, not unconfirmed rows.
+  // Only compare the item being postponed.
   const beforePlan = missionPurchasePlan(state, [purchase], asOf);
   const original = { ...purchase.task, status: purchase.task.status ?? "planned" };
   const before = getTaskImpact(state, original, asOf, beforePlan);
@@ -525,7 +503,7 @@ export function previewTaskChange(state, edit, asOf = todayISO(), source = "task
   const before = getTaskImpact(state, original, asOf, beforePlan);
   const wasNotBought = context && state.mission.unavailableCategoryIds.includes(original.categoryId);
   if (wasNotBought) {
-    // Keep the frozen item comparison without reserving its inactive purchase.
+    // Keep the original price for comparison without reserving money for it.
     const activeBefore = getTaskImpact(
       state,
       original,
@@ -698,9 +676,7 @@ export function weeklyDecisions(state, asOf = todayISO()) {
       budget: availableBudget(state, asOf),
       plannedCost: summary.cost,
       thisShopCost: tasks
-        .filter(
-          (task) => ["planned", "postponed"].includes(task.status) && !task.issue && task.date <= visit,
-        )
+        .filter((task) => ["planned", "postponed"].includes(task.status) && !task.issue && task.date <= visit)
         .reduce(
           (sum, task) =>
             sum + (plan.find((item) => item.forecast.category.id === task.categoryId)?.choice.cost ?? 0),

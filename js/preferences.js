@@ -16,7 +16,7 @@ import {
 } from "./ui.js";
 import { scenarioType, renderScenarioFields } from "./calendar.js";
 
-// Keep saved choices when a product is later removed from the catalogue.
+// Keep saved choices even if a product leaves the catalogue.
 function choiceValues(values, saved) {
   const choices = new Map();
   for (const value of [...saved, ...values]) {
@@ -52,7 +52,7 @@ function readPreferenceSelections(state, data) {
   return selections;
 }
 
-// 预览和保存使用同一套设置，避免两边算出不同的预算和用量。
+// Use the same settings for previews and saved plans.
 export function updatePreferences(state, data) {
   const budget = Math.round(Number(data.get("budget")) * 100);
   const monthlyBudget = Math.round(Number(data.get("monthlyBudget")) * 100);
@@ -76,7 +76,7 @@ export function updatePreferences(state, data) {
     return false;
   }
 
-  // 有实际用量记录时，以记录为准，不再按人数成倍调整。
+  // Measured household use already includes everyone.
   const sizeChange = householdSize / (state.prefs.householdSize || 1);
   state.prefs = {
     ...state.prefs,
@@ -121,7 +121,6 @@ function renderPreferenceImpact(state) {
   });
 }
 
-// 家庭、预算和商品偏好
 function preferenceGroup(topic, title, content) {
   return renderTemplate("preferences-group", (root) => {
     view(root, "preference-group").setAttribute("aria-labelledby", "preference-group-" + topic);
@@ -316,7 +315,6 @@ export function renderPreferences(state) {
   });
 }
 
-// 修改偏好时预览对购物清单的影响
 export function installPreferences(app) {
   let active = "household";
 
@@ -364,7 +362,7 @@ export function installPreferences(app) {
   }
 
   function validate(form) {
-    // Hidden panels keep their fields in FormData; reveal errors before focus.
+    // Open the tab with the invalid field before focusing it.
     const invalid = [...form.elements].find((field) => field.willValidate && !field.validity.valid);
     if (!invalid) return true;
     reveal(invalid);

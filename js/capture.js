@@ -1,7 +1,6 @@
 import { addDays, isISODate, todayISO } from "./engine.js";
 import { renderTemplate, replaceContent, replaceText, field, view, optionMarkup } from "./ui.js";
 
-// 从相机或图片读取条码
 const readOptions = {
   formats: ["EAN13", "EAN8", "UPCA", "UPCE", "QRCode"],
   tryHarder: true,
@@ -13,14 +12,13 @@ let stream = null;
 let preview = null;
 let nextFrame;
 function resultText(result) {
-  // The decoder expands UPC-E to GTIN-13. Keep the short code printed on the
-  // pack so a manually entered UPC-E can find the same local product.
+  // Keep the short UPC-E printed on the pack so typed codes match scans.
   if (result?.format === "UPCE" && result.extra) {
     try {
       const original = JSON.parse(result.extra).UPCE;
       if (typeof original === "string" && /^\d{8}$/.test(original)) return original;
     } catch {
-      /* Fall back to the decoded value when extra data is absent. */
+      // Use the decoded value if the short code is missing.
     }
   }
   return result?.text.trim() ?? "";
@@ -68,8 +66,7 @@ function loadDecoder() {
 }
 
 export function stopScanner() {
-  // Invalidate permission prompts and in-progress reads as well as the timer.
-  // A late camera stream is stopped before it can attach to the preview.
+  // Ignore results that arrive after the scanner closes.
   session++;
   if (nextFrame !== undefined) clearTimeout(nextFrame);
   nextFrame = undefined;
@@ -85,9 +82,7 @@ export function stopScanner() {
 function cameraError(error) {
   const name = error instanceof Error || error instanceof DOMException ? error.name : "";
   if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return new Error(
-      "Camera permission was not granted. Upload a barcode photo or enter the code manually.",
-    );
+    return new Error("Camera permission was not granted. Upload a barcode photo or enter the code manually.");
   }
   if (name === "NotFoundError" || name === "DevicesNotFoundError") {
     return new Error("No camera was found. Upload a barcode photo or enter the code manually.");
@@ -200,15 +195,12 @@ export async function scanBarcodeImage(file) {
     if (value) return value;
   } catch (error) {
     if (session !== ownSession) throw new Error("Scan cancelled.");
-    // An unsupported image or a readable image without a barcode has the same
-    // useful next steps. Nothing has been saved or added to the catalogue.
   }
   throw new Error(
     "No supported barcode was found. Try a sharp JPG or PNG showing the whole code, or enter it manually.",
   );
 }
 
-// 在浏览器里读取小票，核对后再记入库存
 let receiptLibrary = null;
 let receiptSession = null;
 
@@ -253,7 +245,7 @@ export function stopReceiptRecognition() {
   if (previous.worker) Promise.resolve(previous.worker.terminate()).catch(() => {});
 }
 
-// OCR runs on this device. Text is only a draft until the user checks the rows.
+// The user checks the OCR results before anything is saved.
 export async function recognizeReceipt(file, onProgress = () => {}, signal) {
   if (!file || !file.type?.startsWith("image/"))
     throw new Error("Choose a JPG or PNG receipt image, or paste its text.");
@@ -336,11 +328,12 @@ function normalisedLabel(value) {
 function receiptDate(text, referenceDate) {
   const iso = text.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
   const british = !iso && text.match(/\b(\d{1,2})[/.](\d{1,2})[/.](20\d{2})\b/);
-  const date = iso
-    ? `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`
-    : british
-      ? `${british[3]}-${british[2].padStart(2, "0")}-${british[1].padStart(2, "0")}`
-      : null;
+  let date;
+  if (iso) {
+    date = `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+  } else if (british) {
+    date = `${british[3]}-${british[2].padStart(2, "0")}-${british[1].padStart(2, "0")}`;
+  }
   return date && isISODate(date) ? { date, supplied: true } : { date: referenceDate, supplied: false };
 }
 
@@ -359,8 +352,7 @@ function receiptCategory(text, categories) {
   );
 }
 
-// A deliberately conservative receipt parser. A price is a candidate total,
-// and missing pack sizes/categories stay missing instead of becoming stock.
+// Leave unknown pack sizes and categories blank for review.
 export function parseReceiptText(text, knownProducts = [], categories = [], referenceDate = todayISO()) {
   if (!isISODate(referenceDate)) throw new Error("Choose a valid receipt date.");
   if (typeof text !== "string" || !text.trim()) throw new Error("Paste or read some receipt text first.");
@@ -420,18 +412,20 @@ export function parseReceiptText(text, knownProducts = [], categories = [], refe
     let pack = exactProduct?.pack;
     if (packMatch) {
       const unit = packMatch[2].toLowerCase();
-      const receiptUnit = /^(?:l|litre|litres|升)$/.test(unit)
-        ? "ml"
-        : /^(?:ml|millilitre|millilitres|毫升)$/.test(unit)
-          ? "ml"
-          : /^(?:roll|rolls|卷)$/.test(unit)
-            ? "rolls"
-            : /^(?:bag|bags|袋)$/.test(unit)
-              ? "bags"
-              : /^(?:tablet|tablets|片)$/.test(unit)
-                ? "tablets"
-                : unit;
-      const converted = Number(packMatch[1]) * (/^(?:l|litre|litres|升)$/.test(unit) ? 1000 : 1);
+      let receiptUnit = unit;
+      let converted = Number(packMatch[1]);
+      if (["l", "litre", "litres", "升"].includes(unit)) {
+        receiptUnit = "ml";
+        converted *= 1000;
+      } else if (["millilitre", "millilitres", "毫升"].includes(unit)) {
+        receiptUnit = "ml";
+      } else if (["roll", "卷"].includes(unit)) {
+        receiptUnit = "rolls";
+      } else if (["bag", "袋"].includes(unit)) {
+        receiptUnit = "bags";
+      } else if (["tablet", "片"].includes(unit)) {
+        receiptUnit = "tablets";
+      }
       if (category && receiptUnit === category.unit) pack = converted;
       else {
         pack = undefined;
@@ -451,8 +445,7 @@ export function parseReceiptText(text, knownProducts = [], categories = [], refe
     }
     if (foundDate.date > referenceDate)
       needsReview.push("The recognised date is in the future; correct it before saving.");
-    if (!foundDate.supplied)
-      needsReview.push("No receipt date found; today's date is prefilled for review.");
+    if (!foundDate.supplied) needsReview.push("No receipt date found; today's date is prefilled for review.");
     const productId =
       exactProduct && (!packMatch || pack === exactProduct.pack) ? exactProduct.id : undefined;
     if (exactProduct && packMatch && pack !== exactProduct.pack)
@@ -501,12 +494,15 @@ function scenarioDates(text, referenceDate) {
     九: 9,
   };
   const words = chineseDuration?.[1];
-  const chineseLength = words
-    ? words.includes("十")
-      ? (digits[words.split("十")[0]] || 1) * 10 + (digits[words.split("十")[1]] || 0)
-      : digits[words]
-    : null;
-  const length = duration ? Number(duration[1]) : chineseLength;
+  let length = null;
+  if (duration) {
+    length = Number(duration[1]);
+  } else if (words?.includes("十")) {
+    const [tens, ones] = words.split("十");
+    length = (digits[tens] || 1) * 10 + (digits[ones] || 0);
+  } else if (words) {
+    length = digits[words];
+  }
   if (/几天|a few days|some days/i.test(text))
     throw new Error("Please give a specific duration or an explicit start and end date.");
   if (length !== null && (length < 1 || length > 90))
@@ -554,8 +550,7 @@ function scenarioDates(text, referenceDate) {
   return { start, end };
 }
 
-// A supported-language shortcut, not a general language model. It only drafts
-// a routine change; the existing editable form is the confirmation step.
+// Recognise common travel and visitor phrases and let the user check the dates.
 export function parseRoutineSentence(text, referenceDate = todayISO()) {
   if (typeof text !== "string" || !text.trim() || text.length > 500)
     throw new Error("Enter one short travel or visitor sentence, up to 500 characters.");
@@ -568,13 +563,10 @@ export function parseRoutineSentence(text, referenceDate = todayISO()) {
   const multiplierMatch =
     sentence.match(/(?:[x×]\s*)(\d+(?:\.\d+)?)/i) || sentence.match(/(\d+(?:\.\d+)?)\s*(?:[x×]|倍)/i);
   const percent = sentence.match(/(\d{1,3})\s*%\s*more|(?:多用|增加)\s*(\d{1,3})\s*%/i);
-  let multiplier = multiplierMatch
-    ? Number(multiplierMatch[1])
-    : percent
-      ? 1 + Number(percent[1] || percent[2]) / 100
-      : travel
-        ? 0
-        : null;
+  let multiplier = null;
+  if (multiplierMatch) multiplier = Number(multiplierMatch[1]);
+  else if (percent) multiplier = 1 + Number(percent[1] || percent[2]) / 100;
+  else if (travel) multiplier = 0;
   if (!travel && !guests && multiplier === null)
     throw new Error("Use a travel or visitor routine, or include a clear multiplier such as 1.5x.");
   if (multiplier === null)
@@ -584,9 +576,18 @@ export function parseRoutineSentence(text, referenceDate = todayISO()) {
   if (!Number.isFinite(multiplier) || multiplier < 0 || multiplier > 5)
     throw new Error("The consumption multiplier must be between 0 and 5.");
   const dates = scenarioDates(sentence, referenceDate);
+  let label = "Routine change";
+  let scenarioType = "custom";
+  if (travel) {
+    label = "Travel / away";
+    if (multiplier === 0) scenarioType = "away";
+  } else if (guests) {
+    label = "Visitors";
+    scenarioType = "visitors";
+  }
   return {
-    label: travel ? "Travel / away" : guests ? "Visitors" : "Routine change",
-    scenarioType: travel && multiplier === 0 ? "away" : guests && !travel ? "visitors" : "custom",
+    label,
+    scenarioType,
     ...dates,
     multiplier,
     reason:
@@ -596,7 +597,6 @@ export function parseRoutineSentence(text, referenceDate = todayISO()) {
   };
 }
 
-// 小票核对表单
 export function renderReceiptPanel(state) {
   return renderTemplate("receipt-panel", (root) => {
     replaceContent(root, "receipt-panel", !state.categories.length ? renderTemplate("receipt-notice") : "");

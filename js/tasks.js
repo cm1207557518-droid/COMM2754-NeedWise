@@ -8,8 +8,6 @@ import {
   formatNumber,
   unitPrice,
   view,
-  setText,
-  setContent,
   modeLabels,
   formText,
 } from "./ui.js";
@@ -36,7 +34,6 @@ import {
   renderReceiptReview,
 } from "./capture.js";
 
-// 补货、推迟和跳过。每个按钮都带有对应的任务或用品编号。
 function taskButton(template, action, id) {
   return renderTemplate(template, (root) => {
     root.querySelector("button").dataset[action] = id;
@@ -90,9 +87,7 @@ export function taskActions(task, state) {
     replaceContent(
       root,
       "skip",
-      shopping && !unavailable
-        ? taskButton("task-mission-skip", "missionUnavailable", task.categoryId)
-        : "",
+      shopping && !unavailable ? taskButton("task-mission-skip", "missionUnavailable", task.categoryId) : "",
     );
     replaceContent(root, "shop", taskButton("task-open-shop", "taskId", task.id));
   });
@@ -127,7 +122,6 @@ export function renderSkippedTasks(state) {
   });
 }
 
-// 替换商品和对比价格
 function renderTaskProducts(state, task, selectedId) {
   const plan = currentPlan(state);
   const line = plan.find((item) => item.forecast.category.id === task.categoryId);
@@ -159,41 +153,36 @@ function renderTaskProducts(state, task, selectedId) {
               "data-task-product": product.id,
               "aria-pressed": selected,
             });
-            setAttributes(view(root, "choose-button"), eligible ? {} : { disabled: "", "data-unavailable": "" });
+            setAttributes(
+              view(root, "choose-button"),
+              eligible ? {} : { disabled: "", "data-unavailable": "" },
+            );
             replaceText(root, "name", product.name);
-            replaceText(root, "match-label", eligible ? (selected ? "Selected" : "Matches") : check.status);
+            const match = selected ? "Selected" : "Matches";
+            replaceText(root, "match-label", eligible ? match : check.status);
             replaceText(root, "price", money(product.price));
             replaceText(root, "pack-size", formatNumber(product.pack));
             replaceText(root, "unit", category.unit);
             replaceText(root, "unit-price", unitPrice(product, category.unit));
-            replaceText(
-              root,
-              "price-source",
-              product.priceType === "demo"
-                ? " · Demo price"
-                : product.priceType === "snapshot"
-                  ? " · Saved price"
-                  : " · Unverified price",
-            );
+            let source = "Unverified price";
+            if (product.priceType === "demo") source = "Demo price";
+            if (product.priceType === "snapshot") source = "Saved price";
+            replaceText(root, "price-source", " · " + source);
             replaceText(root, "match-reason", reason);
             replaceText(root, "choose-label", selected ? "Selected" : "Choose this product");
           });
         })
         .join("") || renderTemplate("no-products"),
     );
-    replaceContent(
-      root,
-      "workspace-pager",
-      workspacePager("task-products", "Product comparison pagination"),
-    );
+    replaceContent(root, "workspace-pager", workspacePager("task-products", "Product comparison pagination"));
   });
 }
 
 function comparisonRow(label, before, after) {
   return renderTemplate("comparison-row", (row) => {
-    setText(row, "th", label);
-    setText(row, ".before", before);
-    setText(row, ".after", after);
+    row.querySelector("th").textContent = label;
+    row.querySelector(".before").textContent = before;
+    row.querySelector(".after").textContent = after;
   });
 }
 
@@ -202,7 +191,7 @@ function renderTaskComparison(preview, unit = "units") {
   const { before, after } = preview;
 
   let rows = comparisonRow("This purchase", money(before.cost), money(after.cost));
-  // 只改一件商品的日期时，不能把它的单价当成整张清单的总价。
+  // A date change only affects one purchase.
   if (!preview.singlePurchase) {
     const label = preview.estimatedReservations ? "Whole plan (estimate)" : "Whole plan";
     rows += comparisonRow(label, money(before.totalCost), money(after.totalCost));
@@ -215,7 +204,7 @@ function renderTaskComparison(preview, unit = "units") {
   rows += comparisonRow("Possible shortage (days)", before.daysSupplyGap, after.daysSupplyGap);
 
   return renderTemplate("task-comparison", (root) => {
-    setContent(root, "tbody", rows);
+    root.querySelector("tbody").innerHTML = rows;
     const warning = root.querySelector(".notice");
     if (preview.issue) warning.textContent = preview.issue;
     else warning.remove();
@@ -224,14 +213,13 @@ function renderTaskComparison(preview, unit = "units") {
 
 function renderWeeklyComparison(before, after) {
   return renderTemplate("weekly-comparison", (root) => {
-    setText(root, ".old-cost", money(before.summary.thisShopCost));
-    setText(root, ".new-cost", money(after.summary.thisShopCost));
-    setText(root, ".old-count", before.urgent.length);
-    setText(root, ".new-count", after.urgent.length);
+    root.querySelector(".old-cost").textContent = money(before.summary.thisShopCost);
+    root.querySelector(".new-cost").textContent = money(after.summary.thisShopCost);
+    root.querySelector(".old-count").textContent = before.urgent.length;
+    root.querySelector(".new-count").textContent = after.urgent.length;
   });
 }
 
-// 处理库存、采买和小票弹窗中的操作
 export function installTasks(app) {
   let receiptRows = [];
   let ocrController = null;
@@ -547,7 +535,6 @@ export function installTasks(app) {
         if (purchase.cost + reservedCost > budget)
           throw new Error("This confirmed selection would exceed the remaining shopping budget.");
       } else if (edit.status === "postponed" && edit.productId === undefined && edit.count === undefined) {
-        // A date-only save validates only this frozen purchase.
         if (!mission.unavailableCategoryIds.includes(missionItem.categoryId))
           taskPurchase(preview.nextState, edit.id, todayISO(), "mission");
       } else if (mission.unavailableCategoryIds.includes(missionItem.categoryId))
@@ -698,7 +685,7 @@ export function installTasks(app) {
       const selected = receiptRows.filter((row) => ids.has(row.id));
       if (!selected.length) throw new Error("Select at least one purchase line to record.");
       const next = structuredClone(app.getState());
-      // All lines are checked on a clone; one bad row cannot partially save a receipt.
+      // Check the whole receipt before saving any of its items.
       for (const row of selected) {
         const categoryId = formText(data, "category-" + row.id);
         const name = formText(data, "name-" + row.id);
@@ -717,9 +704,7 @@ export function installTasks(app) {
           !isISODate(date) ||
           date > todayISO()
         )
-          throw new Error(
-            `Review the essential, pack, count, date and GBP total for “${name || row.name}”.`,
-          );
+          throw new Error(`Review the essential, pack, count, date and GBP total for “${name || row.name}”.`);
         const products = catalogue(next);
         const known = products.find(
           (product) =>

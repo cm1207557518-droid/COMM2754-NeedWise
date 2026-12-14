@@ -1,14 +1,13 @@
 import { products } from "./storage.js";
 import { addDays, choices, daysBetween, isISODate, money, optimise, predict, todayISO } from "./engine.js";
 
-// 家庭记录和补货任务。只有确认购买后，才把商品记入库存和支出。
 function uniqueId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function postponementDate(task, missionId) {
   const origin = task?.postponementOrigin;
-  // Unknown historical dates must not depend on the browser's current timezone.
+  // Use the same fallback date in every time zone.
   if (
     !origin ||
     typeof origin !== "object" ||
@@ -42,8 +41,8 @@ export function catalogue(state) {
     state.categories.some((category) => category.id === product.category),
   );
 }
-// Real, user-confirmed data replaces demo choices category by category. A
-// blocked snapshot must never cause an automatic fallback to teaching prices.
+
+// Never fall back to demo prices when all checked products are excluded.
 export function recommendationCatalogue(state) {
   const allProducts = catalogue(state);
   const realCategories = new Set(
@@ -77,18 +76,16 @@ function emptyChoice(reason) {
     reason,
   };
 }
-// The planning budget is a remaining allowance; the monthly cap also counts
-// recorded purchases in that month. Moving to a new month does not reset a plan.
+
+// The trip budget already accounts for purchases made on this trip.
 export function availableBudget(state, asOf = todayISO()) {
   const spent = (state.ledger ?? [])
     .filter((event) => event.kind === "purchase" && event.date.slice(0, 7) === asOf.slice(0, 7))
     .reduce((sum, event) => sum + (event.cost ?? 0), 0);
-  return Math.max(
-    0,
-    Math.min(state.prefs.budget, (state.prefs.monthlyBudget ?? state.prefs.budget) - spent),
-  );
+  return Math.max(0, Math.min(state.prefs.budget, (state.prefs.monthlyBudget ?? state.prefs.budget) - spent));
 }
-// Manual selections reserve budget first. The optimiser uses only what remains.
+
+// Reserve the cost of manual choices before filling the rest of the list.
 export function currentPlan(state, asOf = todayISO()) {
   const allProducts = catalogue(state);
   const fixed = new Map();
@@ -115,8 +112,7 @@ export function currentPlan(state, asOf = todayISO()) {
       );
       continue;
     }
-    // Reuse the engine's hard filters, including unknown attributes. A user may
-    // explicitly choose extra packs, but cannot bypass a hard exclusion.
+    // Manual choices must still pass the household filters.
     const eligible = choices(
       {
         ...forecast,
@@ -167,8 +163,8 @@ export function currentPlan(state, asOf = todayISO()) {
       emptyChoice("No purchase selected."),
   }));
 }
-// The explicit next shop is an anchor. After it passes, use the next regular
-// visit, while urgent essentials still receive an earlier exceptional task.
+
+// Use the next regular shopping day once the chosen date has passed.
 export function nextShoppingDate(state, asOf = todayISO()) {
   const prefs = state.prefs;
   const interval = Math.max(1, Math.round(prefs.shoppingFrequency ?? 7));
@@ -195,8 +191,7 @@ function plannedDate(state, category, buyIn, asOf) {
   const weekday = state.prefs.shoppingDay ?? -1;
   if (weekday >= 0) {
     const first = (weekday - new Date(asOf + "T12:00:00").getDay() + 7) % 7;
-    // A fixed weekday repeats after a whole number of weeks. If the next visit
-    // would miss the refill window, recommend an earlier exceptional shop.
+    // Buy earlier if stock would run out before the next regular visit.
     const interval = Math.max(7, Math.ceil(frequency / 7) * 7);
     if (first > daysBetween(asOf, latest)) return latest;
     return addDays(asOf, first + Math.floor((daysBetween(asOf, latest) - first) / interval) * interval);
@@ -233,8 +228,7 @@ export function taskList(state, asOf = todayISO(), plan = currentPlan(state, asO
 
 export function dueTasks(state, asOf = todayISO()) {
   return taskList(state, asOf).filter(
-    (task) =>
-      (task.status === "planned" || task.status === "postponed") && !task.issue && task.date <= asOf,
+    (task) => (task.status === "planned" || task.status === "postponed") && !task.issue && task.date <= asOf,
   );
 }
 
@@ -289,20 +283,18 @@ export function recordStock(next, input) {
     before,
     after,
     note: input.note?.trim() || `${input.kind}: ${category.name}`,
-    ...(input.cost !== undefined ? { cost } : {}),
-    ...(input.productId ? { productId: input.productId } : {}),
-    ...(input.kind === "purchase" &&
-    next.mission &&
-    next.mission.stage !== "completed" &&
-    date >= next.mission.startedAt
-      ? { missionId: next.mission.id }
-      : {}),
-    ...(["correction", "create"].includes(input.kind)
-      ? { stockMethod: input.stockMethod ?? "measured" }
-      : category.stockMethod
-        ? { stockMethod: category.stockMethod }
-        : {}),
   };
+  if (input.cost !== undefined) event.cost = cost;
+  if (input.productId) event.productId = input.productId;
+  const shop = next.mission;
+  if (input.kind === "purchase" && shop && shop.stage !== "completed" && date >= shop.startedAt) {
+    event.missionId = shop.id;
+  }
+  if (input.kind === "correction" || input.kind === "create") {
+    category.stockMethod = input.stockMethod ?? "measured";
+  }
+  if (category.stockMethod) event.stockMethod = category.stockMethod;
+
   next.ledger ??= [];
   next.tasks ??= [];
   next.ledger.unshift(event);
@@ -312,7 +304,6 @@ export function recordStock(next, input) {
   });
   category.stock = after;
   category.stockDate = date;
-  if (["correction", "create"].includes(input.kind)) category.stockMethod = input.stockMethod ?? "measured";
   if (input.kind === "use") {
     category.observations = [
       ...(category.observations ?? []),
@@ -322,16 +313,12 @@ export function recordStock(next, input) {
   if (input.kind === "purchase") {
     category.purchaseDate = date;
     next.prefs.budget -= cost;
-    next.tasks = next.tasks.filter(
-      (task) => task.categoryId !== category.id || task.status === "completed",
-    );
+    next.tasks = next.tasks.filter((task) => task.categoryId !== category.id || task.status === "completed");
   }
   if (input.kind === "delete") {
     next.categories = next.categories.filter((item) => item.id !== category.id);
     next.customProducts = (next.customProducts ?? []).filter((product) => product.category !== category.id);
-    next.tasks = next.tasks.filter(
-      (task) => task.categoryId !== category.id || task.status === "completed",
-    );
+    next.tasks = next.tasks.filter((task) => task.categoryId !== category.id || task.status === "completed");
   }
   return event;
 }
@@ -398,8 +385,7 @@ export function deferMissionSelection(next, id, missionId) {
     (item) => item.id === task.productId && item.category === task.categoryId,
   );
   const category = next.categories.find((item) => item.id === task.categoryId);
-  // Ordinary planning stays independent; restoration validates this choice
-  // before it can become a purchase selection.
+  // Recheck the choice if the user puts it back on the list.
   task.pendingMissionSelection = selectionSnapshot(
     task,
     {
@@ -429,7 +415,7 @@ export function postponeMissionSelection(next, edit, asOf = todayISO()) {
     updatedAt: new Date().toISOString(),
   };
   delete updated.issue;
-  // Freeze this trip's terms; a later confirmed trip uses its own plan.
+  // Save the price and quantity for this trip.
   updated.missionSelection ??= selectionSnapshot(updated, purchase, next.mission.id);
   updated.postponementOrigin = {
     version: 1,
@@ -507,10 +493,8 @@ function estimatedMissionPurchase(state, item) {
     !Number.isInteger(item.cost) ||
     item.cost < 0
   )
-    throw new Error(
-      "This confirmed plan needs a valid quantity and cost before estimating its reservation.",
-    );
-  // An estimate reserves budget only; it never creates a purchase snapshot.
+    throw new Error("This confirmed plan needs a valid quantity and cost before estimating its reservation.");
+  // Reserve money for estimates without recording a purchase.
   return {
     task: {
       id: item.taskId,
@@ -646,8 +630,7 @@ export function saveMissionSelection(next, id, missionId, date = todayISO(), sou
     throw new Error("This shopping selection needs a valid purchase quantity and cost.");
   if (purchase.cost + reservedCost > budget)
     throw new Error("This confirmed selection would exceed the remaining shopping budget.");
-  // Keep the submitted choice separate from the original plan and later
-  // catalogue edits. The caller persists this validated task clone atomically.
+  // Keep a copy in case the catalogue price changes later.
   task.missionSelection = selectionSnapshot(task, purchase, missionId);
   delete task.pendingMissionSelection;
 }
