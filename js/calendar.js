@@ -95,7 +95,7 @@ export function renderScenarioFields(item = {}) {
     view(root, "scenario-id").setAttribute("value", item.id || "");
     replaceContent(
       root,
-      "select",
+      "scenario-types",
       [
         ["visitors", "Visitors"],
         ["away", "Away"],
@@ -304,12 +304,12 @@ const scenarioLabels = { visitors: "Visitors", away: "Away", custom: "Custom" };
 function scenarioTag(item) {
   const type = scenarioType(item);
   return renderTemplate("calendar-scenario-tag", (root) => {
-    setAttributes(view(root, "span"), {
+    setAttributes(view(root, "scenario-tag"), {
       class: "scenario-tag scenario-" + type,
       "data-scenario-type": type,
       title: item.label,
     });
-    replaceText(root, "span-2", scenarioLabels[type]);
+    replaceText(root, "scenario-label", scenarioLabels[type]);
   });
 }
 
@@ -318,22 +318,22 @@ function calendarScenarioTags(items) {
   if (items.length === 1) return scenarioTag(items[0]);
   const types = [...new Set(items.map(scenarioType))];
   return renderTemplate("calendar-scenario-summary", (root) => {
-    view(root, "calendar-scenario-summary").setAttribute(
+    view(root, "summary").setAttribute(
       "title",
       items.map((item) => `${scenarioLabels[scenarioType(item)]}: ${item.label}`).join("; "),
     );
     replaceContent(
       root,
-      "calendar-scenario-summary-2",
+      "swatches",
       types
         .map((type) =>
           renderTemplate("calendar-scenario-swatch", (root) => {
-            view(root, "span").setAttribute("class", "scenario-swatch scenario-" + type);
+            view(root, "colour-swatch").setAttribute("class", "scenario-swatch scenario-" + type);
           }),
         )
         .join(""),
     );
-    replaceText(root, "length", items.length);
+    replaceText(root, "scenario-count", items.length);
   });
 }
 
@@ -403,16 +403,16 @@ export function renderCalendar(state, options) {
       ? calendarAmount(category, state, selected, options.includePlan, tasks, products)
       : null;
   return renderTemplate("calendar-panel", (root) => {
-    view(root, "panel").setAttribute("data-calendar-layout", options.view);
-    view(root, "input").toggleAttribute("checked", options.includePlan);
-    view(root, "div").setAttribute(
+    view(root, "calendar").setAttribute("data-calendar-layout", options.view);
+    view(root, "include-plan").toggleAttribute("checked", options.includePlan);
+    view(root, "grid").setAttribute(
       "class",
       "consumption-grid " + (options.view === "day" ? "day-view" : ""),
     );
-    view(root, "h2").setAttribute("data-stock-title", category?.name || "Add an essential");
+    view(root, "stock-heading").setAttribute("data-stock-title", category?.name || "Add an essential");
     replaceText(
       root,
-      "h2-2",
+      "month-or-date",
       options.view === "month"
         ? new Date(year, month - 1, 1).toLocaleDateString("en-GB", {
             month: "long",
@@ -422,38 +422,38 @@ export function renderCalendar(state, options) {
     );
     replaceContent(
       root,
-      "segmented",
+      "view-buttons",
       ["day", "week", "month"]
         .map((period) =>
           renderTemplate("calendar-view-button", (root) => {
-            setAttributes(view(root, "button"), {
+            setAttributes(view(root, "view-button"), {
               class: options.view === period ? "selected" : "",
               "data-calendar-view": period,
               "aria-pressed": options.view === period,
             });
-            replaceText(root, "button-2", period[0].toUpperCase() + period.slice(1));
+            replaceText(root, "view-label", period[0].toUpperCase() + period.slice(1));
           }),
         )
         .join(""),
     );
     replaceContent(
       root,
-      "select",
+      "essentials",
       state.categories.map((item) => optionMarkup(item.id, item.name, category?.id === item.id)).join(""),
     );
     replaceContent(
       root,
-      "calendar-controls",
+      "overdue-link",
       overdueTasks.length
         ? renderTemplate("calendar-overdue-link", (root) => {
-            view(root, "text-button").setAttribute("data-calendar-date", overdueTasks[0].date);
-            replaceText(root, "length", overdueTasks.length);
+            view(root, "overdue-button").setAttribute("data-calendar-date", overdueTasks[0].date);
+            replaceText(root, "overdue-count", overdueTasks.length);
           })
         : "",
     );
     replaceContent(
       root,
-      "div-2",
+      "weekdays",
       options.view === "day"
         ? ""
         : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -466,7 +466,7 @@ export function renderCalendar(state, options) {
     );
     replaceContent(
       root,
-      "div-3",
+      "days",
       Array.from({ length }, (_, index) => {
         const date = addDays(start, index);
         const amount =
@@ -509,7 +509,7 @@ export function renderCalendar(state, options) {
           );
         }
         return renderTemplate("calendar-day", (root) => {
-          setAttributes(view(root, "button"), {
+          setAttributes(view(root, "day-button"), {
             class:
               "calendar-day " +
               (date.slice(0, 7) !== options.month ? "outside-month" : "") +
@@ -520,15 +520,15 @@ export function renderCalendar(state, options) {
             "aria-pressed": date === selected,
             "aria-label": description.join(", "),
           });
-          replaceText(root, "calendar-day-label", Number(date.slice(-2)));
+          replaceText(root, "day-number", Number(date.slice(-2)));
           replaceText(
             root,
-            "calendar-full-amount",
+            "full-amount",
             amount === null ? "—" : formatNumber(amount) + " " + category.unit,
           );
           replaceText(
             root,
-            "calendar-compact-amount",
+            "compact-amount",
             amount === null
               ? "—"
               : new Intl.NumberFormat("en-GB", {
@@ -536,60 +536,60 @@ export function renderCalendar(state, options) {
                   maximumFractionDigits: 1,
                 }).format(amount),
           );
-          replaceContent(root, "calendar-tags", calendarScenarioTags(dayScenarios));
+          replaceContent(root, "scenario-tags", calendarScenarioTags(dayScenarios));
           replaceContent(
             root,
-            "calendar-tags-2",
+            "stock-tags",
             statuses
               .map(([status, label]) =>
                 renderTemplate("calendar-status-tag", (root) => {
-                  view(root, "span").setAttribute("class", "calendar-status-tag calendar-status-" + status);
-                  replaceText(root, "span-2", label);
+                  view(root, "status-tag").setAttribute("class", "calendar-status-tag calendar-status-" + status);
+                  replaceText(root, "status-label", label);
                 }),
               )
               .join(""),
           );
           replaceContent(
             root,
-            "calendar-tags-3",
+            "purchase-tag",
             dayTasks.length
               ? renderTemplate("calendar-purchase-tag", (root) => {
                   replaceText(root, "calendar-purchase-tag", purchaseLabel);
                 })
               : "",
           );
-          replaceContent(root, "calendar-tags-4", needsReview ? renderTemplate("calendar-review-tag") : "");
+          replaceContent(root, "review-tag", needsReview ? renderTemplate("calendar-review-tag") : "");
           replaceContent(
             root,
-            "calendar-mobile-tags",
+            "mobile-scenarios",
             dayScenarios.length
               ? renderTemplate("calendar-mobile-scenario", (root) => {
-                  view(root, "span").setAttribute(
+                  view(root, "scenario-tag").setAttribute(
                     "class",
                     "scenario-" + (dayScenarios.length === 1 ? scenarioType(dayScenarios[0]) : "custom"),
                   );
-                  replaceText(root, "span-2", dayScenarios.length > 1 ? dayScenarios.length : "");
+                  replaceText(root, "scenario-count", dayScenarios.length > 1 ? dayScenarios.length : "");
                 })
               : "",
           );
           replaceContent(
             root,
-            "calendar-mobile-tags-2",
+            "mobile-purchases",
             dayTasks.length
               ? renderTemplate("calendar-mobile-purchase", (root) => {
-                  replaceText(root, "length", dayTasks.length);
+                  replaceText(root, "purchase-count", dayTasks.length);
                 })
               : "",
           );
-          replaceText(root, "calendar-count", date === today ? "Today" : "");
+          replaceText(root, "today-label", date === today ? "Today" : "");
         });
       }).join(""),
     );
-    replaceText(root, "eyebrow", selected);
-    replaceText(root, "h2-3", category?.name || "Add an essential");
+    replaceText(root, "selected-date", selected);
+    replaceText(root, "essential-name", category?.name || "Add an essential");
     replaceContent(
       root,
-      "segmented-2",
+      "detail-tabs",
       [
         ["stock", "Stock"],
         ["scenarios", "Scenarios"],
@@ -597,24 +597,24 @@ export function renderCalendar(state, options) {
       ]
         .map(([id, label]) =>
           renderTemplate("calendar-detail-tab", (root) => {
-            setAttributes(view(root, "button"), {
+            setAttributes(view(root, "tab-button"), {
               id: "calendarTab-" + id,
               "data-calendar-tab": id,
               "aria-selected": id === "stock",
               "aria-controls": "calendarPanel-" + id,
               tabindex: id === "stock" ? 0 : -1,
             });
-            replaceText(root, "button-2", label);
+            replaceText(root, "tab-label", label);
           }),
         )
         .join(""),
     );
     replaceContent(
       root,
-      "section",
+      "stock-details",
       category && forecast
         ? renderTemplate("calendar-stock-details", (root) => {
-            view(root, "secondary").setAttribute("data-edit", category.id);
+            view(root, "edit-stock").setAttribute("data-edit", category.id);
             replaceText(
               root,
               "selected-stock",
@@ -624,42 +624,42 @@ export function renderCalendar(state, options) {
             );
             replaceContent(
               root,
-              "muted",
+              "forecast-note",
               selectedAmount === null
                 ? "See the event history for factual changes on this date."
                 : options.includePlan
                   ? "Forecast with planned refills; purchases still need confirmation."
                   : "Forecast from recorded stock, without planned refills.",
             );
-            replaceText(root, "dt", selected);
-            replaceText(root, "dd", formatNumber(selectedUse));
-            replaceText(root, "unit", category.unit);
-            replaceText(root, "dd-2", formatNumber(category.stock));
-            replaceText(root, "unit-2", category.unit);
-            replaceText(root, "dd-3", category.stockDate || today);
+            replaceText(root, "usage-date", selected);
+            replaceText(root, "daily-use", formatNumber(selectedUse));
+            replaceText(root, "usage-unit", category.unit);
+            replaceText(root, "recorded-stock", formatNumber(category.stock));
+            replaceText(root, "stock-unit", category.unit);
+            replaceText(root, "stock-date", category.stockDate || today);
             replaceText(
               root,
-              "dd-4",
+              "measurement",
               category.stockMethod === "estimated" ? "Approximate" : "Measured / recorded",
             );
-            replaceText(root, "dd-5", forecast.depletionDate || "No depletion predicted");
-            replaceText(root, "dd-6", formatNumber(forecast.dailyDemand));
-            replaceText(root, "dd-7", formatNumber(forecast.weeklyDemand));
-            replaceText(root, "dd-8", formatNumber(forecast.monthlyDemand));
-            replaceText(root, "unit-3", category.unit);
-            replaceText(root, "dd-9", formatNumber(forecast.weekNeed));
-            replaceText(root, "dd-10", formatNumber(forecast.monthNeed));
-            replaceText(root, "unit-4", category.unit);
+            replaceText(root, "depletion-date", forecast.depletionDate || "No depletion predicted");
+            replaceText(root, "daily-demand", formatNumber(forecast.dailyDemand));
+            replaceText(root, "weekly-demand", formatNumber(forecast.weeklyDemand));
+            replaceText(root, "monthly-demand", formatNumber(forecast.monthlyDemand));
+            replaceText(root, "demand-unit", category.unit);
+            replaceText(root, "weekly-shortfall", formatNumber(forecast.weekNeed));
+            replaceText(root, "monthly-shortfall", formatNumber(forecast.monthNeed));
+            replaceText(root, "shortfall-unit", category.unit);
             replaceText(root, "confidence", forecast.confidence);
           })
         : renderTemplate("calendar-no-essentials"),
     );
     replaceContent(
       root,
-      "section-2",
+      "scenario-summary",
       selectedScenarios.length
         ? renderTemplate("calendar-usage-multiplier", (root) => {
-            replaceText(root, "field-hint", formatNumber(scenarioMultiplier(state.prefs, selected)));
+            replaceText(root, "multiplier", formatNumber(scenarioMultiplier(state.prefs, selected)));
           })
         : renderTemplate("calendar-no-scenarios"),
     );
@@ -669,37 +669,37 @@ export function renderCalendar(state, options) {
       selectedScenarios
         .map((item) =>
           renderTemplate("calendar-scenario-detail", (root) => {
-            view(root, "secondary").setAttribute("data-edit-scenario", item.id);
-            replaceContent(root, "div", scenarioTag(item));
+            view(root, "edit-scenario").setAttribute("data-edit-scenario", item.id);
+            replaceContent(root, "scenario-tag", scenarioTag(item));
             replaceText(root, "label", item.label);
             replaceText(root, "start", item.start);
             replaceText(root, "end", item.end);
-            replaceText(root, "small", scenarioType(item) === "away" ? 0 : (item.multiplier ?? 4));
+            replaceText(root, "multiplier", scenarioType(item) === "away" ? 0 : (item.multiplier ?? 4));
           }),
         )
         .join(""),
     );
     replaceContent(
       root,
-      "section-3",
+      "purchases",
       dateTasks
         .map((task) =>
           renderTemplate("calendar-purchase-task", (root) => {
             replaceText(
               root,
-              "strong",
+              "essential",
               state.categories.find((item) => item.id === task.categoryId)?.name || task.categoryId,
             );
             replaceText(root, "count", task.count);
-            replaceText(root, "p", products.find((item) => item.id === task.productId)?.name || "Product");
+            replaceText(root, "product", products.find((item) => item.id === task.productId)?.name || "Product");
             replaceText(
               root,
-              "p-2",
+              "total-price",
               money((products.find((item) => item.id === task.productId)?.price || 0) * task.count),
             );
             replaceText(root, "status", task.status);
-            replaceText(root, "muted", task.issue ? " · " + task.issue : "");
-            replaceContent(root, "calendar-task", taskActions(task, state));
+            replaceText(root, "issue", task.issue ? " · " + task.issue : "");
+            replaceContent(root, "actions", taskActions(task, state));
           }),
         )
         .join("") || renderTemplate("calendar-no-purchases"),

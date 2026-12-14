@@ -617,11 +617,11 @@ export function renderReceiptReview(rows, state) {
               "checked",
               row.categoryId && row.pack && row.totalCost !== undefined,
             );
-            view(root, "select").setAttribute("name", "category-" + row.id);
+            view(root, "category-select").setAttribute("name", "category-" + row.id);
             replaceText(root, "rawline", row.rawline);
             replaceContent(
               root,
-              "name-",
+              "name-field",
               field("Item name", "name-" + row.id, row.name, {
                 type: "text",
                 maxlength: "120",
@@ -629,7 +629,7 @@ export function renderReceiptReview(rows, state) {
             );
             replaceContent(
               root,
-              "select-2",
+              "category-options",
               state.categories
                 .map((category) =>
                   optionMarkup(
@@ -642,7 +642,7 @@ export function renderReceiptReview(rows, state) {
             );
             replaceContent(
               root,
-              "pack-",
+              "pack-field",
               field("Amount per pack (selected unit)", "pack-" + row.id, row.pack ?? "", {
                 type: "number",
                 min: "0.01",
@@ -652,7 +652,7 @@ export function renderReceiptReview(rows, state) {
             );
             replaceContent(
               root,
-              "count-",
+              "count-field",
               field("Packs bought", "count-" + row.id, row.count ?? 1, {
                 type: "number",
                 min: "1",
@@ -662,7 +662,7 @@ export function renderReceiptReview(rows, state) {
             );
             replaceContent(
               root,
-              "cost-",
+              "cost-field",
               field(
                 "Total paid for this line (£)",
                 "cost-" + row.id,
@@ -672,7 +672,7 @@ export function renderReceiptReview(rows, state) {
             );
             replaceContent(
               root,
-              "date-",
+              "date-field",
               field("Purchase date", "date-" + row.id, row.date || todayISO(), {
                 type: "date",
                 max: todayISO(),

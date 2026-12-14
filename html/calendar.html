@@ -1,6 +1,6 @@
 <template id="calendar-view-button">
-  <button class="" data-calendar-view="" aria-pressed="" data-view="button">
-    <template data-view="button-2"></template>
+  <button class="" data-calendar-view="" aria-pressed="" data-view="view-button">
+    <template data-view="view-label"></template>
   </button>
 </template>
 
@@ -12,9 +12,9 @@
     data-calendar-tab-open="purchases"
     aria-haspopup="dialog"
     aria-controls="calendarDateDialog"
-    data-view="text-button"
+    data-view="overdue-button"
   >
-    <template data-view="length"></template>
+    <template data-view="overdue-count"></template>
     overdue
   </button>
 </template>
@@ -24,7 +24,7 @@
 </template>
 
 <template id="calendar-status-tag">
-  <span class="" data-view="span"><template data-view="span-2"></template></span>
+  <span class="" data-view="status-tag"><template data-view="status-label"></template></span>
 </template>
 
 <template id="calendar-purchase-tag">
@@ -36,14 +36,14 @@
 </template>
 
 <template id="calendar-mobile-scenario">
-  <span class="" data-view="span">
+  <span class="" data-view="scenario-tag">
     <span class="scenario-swatch"></span>
-    <template data-view="span-2"></template>
+    <template data-view="scenario-count"></template>
   </span>
 </template>
 
 <template id="calendar-mobile-purchase">
-  <span class="calendar-mobile-purchase"><template data-view="length"></template></span>
+  <span class="calendar-mobile-purchase"><template data-view="purchase-count"></template></span>
 </template>
 
 <template id="calendar-day">
@@ -54,28 +54,28 @@
     aria-haspopup="dialog"
     aria-controls="calendarDateDialog"
     aria-label=""
-    data-view="button"
+    data-view="day-button"
   >
-    <span class="calendar-day-label"><template data-view="calendar-day-label"></template></span>
+    <span class="calendar-day-label"><template data-view="day-number"></template></span>
     <span class="calendar-quantity">
       <span class="calendar-full-amount">
-        <template data-view="calendar-full-amount"></template>
+        <template data-view="full-amount"></template>
       </span>
       <span class="calendar-compact-amount" aria-hidden="true">
-        <template data-view="calendar-compact-amount"></template>
+        <template data-view="compact-amount"></template>
       </span>
     </span>
     <span class="calendar-tags">
-      <template data-view="calendar-tags"></template>
-      <template data-view="calendar-tags-2"></template>
-      <template data-view="calendar-tags-3"></template>
-      <template data-view="calendar-tags-4"></template>
+      <template data-view="scenario-tags"></template>
+      <template data-view="stock-tags"></template>
+      <template data-view="purchase-tag"></template>
+      <template data-view="review-tag"></template>
     </span>
     <span class="calendar-mobile-tags" aria-hidden="true">
-      <template data-view="calendar-mobile-tags"></template>
-      <template data-view="calendar-mobile-tags-2"></template>
+      <template data-view="mobile-scenarios"></template>
+      <template data-view="mobile-purchases"></template>
     </span>
-    <span class="calendar-count"><template data-view="calendar-count"></template></span>
+    <span class="calendar-count"><template data-view="today-label"></template></span>
   </button>
 </template>
 
@@ -88,9 +88,9 @@
     aria-selected=""
     aria-controls=""
     tabindex=""
-    data-view="button"
+    data-view="tab-button"
   >
-    <template data-view="button-2"></template>
+    <template data-view="tab-label"></template>
   </button>
 </template>
 
@@ -100,51 +100,51 @@
 
 <template id="calendar-stock-details">
   <div class="selected-stock"><template data-view="selected-stock"></template></div>
-  <p class="muted"><template data-view="muted"></template></p>
+  <p class="muted"><template data-view="forecast-note"></template></p>
   <dl class="product-facts">
     <div>
       <dt>
         Expected use on
-        <template data-view="dt"></template>
+        <template data-view="usage-date"></template>
       </dt>
       <dd>
-        <template data-view="dd"></template>
-        <template data-view="unit"></template>
+        <template data-view="daily-use"></template>
+        <template data-view="usage-unit"></template>
       </dd>
     </div>
     <div>
       <dt>Last recorded snapshot</dt>
       <dd>
-        <template data-view="dd-2"></template>
-        <template data-view="unit-2"></template>
+        <template data-view="recorded-stock"></template>
+        <template data-view="stock-unit"></template>
         ·
-        <template data-view="dd-3"></template>
+        <template data-view="stock-date"></template>
         ·
-        <template data-view="dd-4"></template>
+        <template data-view="measurement"></template>
       </dd>
     </div>
     <div>
       <dt>Estimated depletion without refills</dt>
-      <dd><template data-view="dd-5"></template></dd>
+      <dd><template data-view="depletion-date"></template></dd>
     </div>
     <div>
       <dt>Expected use / day · week · month</dt>
       <dd>
-        <template data-view="dd-6"></template>
+        <template data-view="daily-demand"></template>
         ·
-        <template data-view="dd-7"></template>
+        <template data-view="weekly-demand"></template>
         ·
-        <template data-view="dd-8"></template>
-        <template data-view="unit-3"></template>
+        <template data-view="monthly-demand"></template>
+        <template data-view="demand-unit"></template>
       </dd>
     </div>
     <div>
       <dt>7 / 30 day purchase gap</dt>
       <dd>
-        <template data-view="dd-9"></template>
+        <template data-view="weekly-shortfall"></template>
         /
-        <template data-view="dd-10"></template>
-        <template data-view="unit-4"></template>
+        <template data-view="monthly-shortfall"></template>
+        <template data-view="shortfall-unit"></template>
         (includes safety stock)
       </dd>
     </div>
@@ -153,7 +153,7 @@
       <dd><template data-view="confidence"></template></dd>
     </div>
   </dl>
-  <button class="secondary" data-edit="" data-view="secondary">Check actual stock</button>
+  <button class="secondary" data-edit="" data-view="edit-stock">Check actual stock</button>
 </template>
 
 <template id="calendar-no-scenarios">
@@ -163,7 +163,7 @@
 <template id="calendar-usage-multiplier">
   <p class="field-hint">
     Combined consumption multiplier:
-    <template data-view="field-hint"></template>
+    <template data-view="multiplier"></template>
     times normal use.
   </p>
 </template>
@@ -171,18 +171,18 @@
 <template id="calendar-scenario-detail">
   <article class="scenario-detail">
     <div>
-      <template data-view="div"></template>
+      <template data-view="scenario-tag"></template>
       <strong><template data-view="label"></template></strong>
       <small>
         <template data-view="start"></template>
         to
         <template data-view="end"></template>
         ·
-        <template data-view="small"></template>
+        <template data-view="multiplier"></template>
         times normal use
       </small>
     </div>
-    <button class="secondary" type="button" data-edit-scenario="" data-view="secondary">
+    <button class="secondary" type="button" data-edit-scenario="" data-view="edit-scenario">
       Edit scenario
     </button>
   </article>
@@ -194,24 +194,24 @@
 
 <template id="calendar-purchase-task">
   <article class="calendar-task">
-    <strong><template data-view="strong"></template></strong>
+    <strong><template data-view="essential"></template></strong>
     <p>
       <template data-view="count"></template>
       ×
-      <template data-view="p"></template>
+      <template data-view="product"></template>
       ·
-      <template data-view="p-2"></template>
+      <template data-view="total-price"></template>
     </p>
     <p class="muted">
       <template data-view="status"></template>
-      <template data-view="muted"></template>
+      <template data-view="issue"></template>
     </p>
-    <template data-view="calendar-task"></template>
+    <template data-view="actions"></template>
   </article>
 </template>
 
 <template id="calendar-panel">
-  <section class="panel calendar-panel" data-calendar-layout="" data-view="panel">
+  <section class="panel calendar-panel" data-calendar-layout="" data-view="calendar">
     <div class="toolbar calendar-toolbar">
       <div class="actions calendar-period">
         <button
@@ -223,7 +223,7 @@
           <span aria-hidden="true">←</span>
         </button>
         <h2>
-          <template data-view="h2-2"></template>
+          <template data-view="month-or-date"></template>
         </h2>
         <button
           class="secondary calendar-arrow"
@@ -236,18 +236,18 @@
         <button class="text-button" data-calendar-today="">Today</button>
       </div>
       <div class="segmented" aria-label="Calendar view">
-        <template data-view="segmented"></template>
+        <template data-view="view-buttons"></template>
       </div>
     </div>
     <div class="calendar-controls">
       <label>
         Essential
         <select id="calendarCategory">
-          <template data-view="select"></template>
+          <template data-view="essentials"></template>
         </select>
       </label>
       <label class="checkbox-field">
-        <input id="includePlanned" type="checkbox" data-view="input" />
+        <input id="includePlanned" type="checkbox" data-view="include-plan" />
         <span>Show planned refills</span>
       </label>
       <button class="secondary" data-add-scenario="">Add scenario</button>
@@ -264,11 +264,11 @@
           separately.
         </p>
       </details>
-      <template data-view="calendar-controls"></template>
+      <template data-view="overdue-link"></template>
     </div>
-    <div class="" data-view="div">
-      <template data-view="div-2"></template>
-      <template data-view="div-3"></template>
+    <div class="" data-view="grid">
+      <template data-view="weekdays"></template>
+      <template data-view="days"></template>
     </div>
   </section>
   <dialog
@@ -279,9 +279,9 @@
   >
     <header class="dialog-header">
       <div>
-        <div id="calendarDateLabel" class="eyebrow"><template data-view="eyebrow"></template></div>
-        <h2 id="calendarDateTitle" data-stock-title="" data-view="h2">
-          <template data-view="h2-3"></template>
+        <div id="calendarDateLabel" class="eyebrow"><template data-view="selected-date"></template></div>
+        <h2 id="calendarDateTitle" data-stock-title="" data-view="stock-heading">
+          <template data-view="essential-name"></template>
         </h2>
       </div>
       <button
@@ -294,7 +294,7 @@
       </button>
     </header>
     <div class="segmented calendar-detail-tabs" role="tablist" aria-label="Date details">
-      <template data-view="segmented-2"></template>
+      <template data-view="detail-tabs"></template>
     </div>
     <div class="calendar-date-body">
       <section
@@ -303,7 +303,7 @@
         aria-labelledby="calendarTab-stock"
         tabindex="0"
       >
-        <template data-view="section"></template>
+        <template data-view="stock-details"></template>
       </section>
       <section
         id="calendarPanel-scenarios"
@@ -313,7 +313,7 @@
         hidden=""
       >
         <h3>Scenarios on this date</h3>
-        <template data-view="section-2"></template>
+        <template data-view="scenario-summary"></template>
         <div class="scenario-detail-list">
           <template data-view="scenario-detail-list"></template>
         </div>
@@ -327,7 +327,7 @@
         hidden=""
       >
         <h2>On this day</h2>
-        <template data-view="section-3"></template>
+        <template data-view="purchases"></template>
         <button class="secondary" data-go="shopping">Review full plan</button>
       </section>
     </div>
@@ -355,22 +355,22 @@
 </template>
 
 <template id="calendar-scenario-swatch">
-  <span class="" aria-hidden="true" data-view="span"></span>
+  <span class="" aria-hidden="true" data-view="colour-swatch"></span>
 </template>
 
 <template id="calendar-scenario-summary">
-  <span class="calendar-scenario-summary" title="" data-view="calendar-scenario-summary">
-    <template data-view="calendar-scenario-summary-2"></template>
+  <span class="calendar-scenario-summary" title="" data-view="summary">
+    <template data-view="swatches"></template>
     <span>
-      <template data-view="length"></template>
+      <template data-view="scenario-count"></template>
       scenarios
     </span>
   </span>
 </template>
 
 <template id="calendar-scenario-tag">
-  <span class="" data-scenario-type="" title="" data-view="span">
+  <span class="" data-scenario-type="" title="" data-view="scenario-tag">
     <span class="scenario-swatch" aria-hidden="true"></span>
-    <template data-view="span-2"></template>
+    <template data-view="scenario-label"></template>
   </span>
 </template>

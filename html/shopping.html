@@ -8,7 +8,7 @@
     tabindex="0"
     data-view="mission-tab-panel"
   >
-    <template data-view="mission-tab-panel-2"></template>
+    <template data-view="tab-content"></template>
   </div>
 </template>
 
@@ -26,11 +26,11 @@
         <button class="secondary" type="button" data-open-capture="barcode">Scan product</button>
         <button class="secondary" type="button" data-open-capture="receipt">Record receipt</button>
       </div>
-      <template data-view="panel"></template>
+      <template data-view="progress"></template>
       <div class="mission-tab-panels">
         <template data-view="mission-tab-panels"></template>
       </div>
-      <template data-view="panel-2"></template>
+      <template data-view="example-stock"></template>
     </div>
   </section>
 </template>
@@ -79,7 +79,6 @@
     <div class="manual-shopping-heading path-heading">
       <span class="pill path-label">PATH 2 · MANUAL SETUP</span>
       <h2 id="manualShoppingTitle">Prefer to set it up yourself?</h2>
-      <p>Follow these steps. The highlighted step is where to go next.</p>
     </div>
 
     <ol class="shopping-path" aria-label="Manual shopping steps">
@@ -155,10 +154,10 @@
 
 <template id="shop-review-needs-checks">
   <section class="panel mission-next-step">
-    <h2><template data-view="h2"></template></h2>
-    <p><template data-view="p"></template></p>
-    <button class="primary" type="button" data-view="primary">
-      <template data-view="primary-2"></template>
+    <h2><template data-view="heading"></template></h2>
+    <p><template data-view="instructions"></template></p>
+    <button class="primary" type="button" data-view="next-button">
+      <template data-view="next-label"></template>
     </button>
   </section>
 </template>
@@ -177,15 +176,15 @@
 <template id="shop-checked-item">
   <li>
     <span>
-      <strong><template data-view="strong"></template></strong>
+      <strong><template data-view="essential"></template></strong>
       <small>
         Checked on
         <template data-view="stock-date"></template>
       </small>
     </span>
     <strong>
-      <template data-view="strong-2"></template>
-      <template data-view="strong-3"></template>
+      <template data-view="stock"></template>
+      <template data-view="unit"></template>
     </strong>
   </li>
 </template>
@@ -204,9 +203,9 @@
     <ul class="mission-preview-list">
       <template data-view="mission-preview-list"></template>
     </ul>
-    <template data-view="panel"></template>
+    <template data-view="empty-message"></template>
     <button class="primary" type="button" data-mission-tab="review">
-      <template data-view="primary"></template>
+      <template data-view="continue-label"></template>
     </button>
   </section>
 </template>
@@ -244,7 +243,7 @@
         recorded
       </strong>
     </div>
-    <template data-view="panel"></template>
+    <template data-view="results"></template>
     <div class="actions">
       <template data-view="actions"></template>
     </div>
@@ -262,18 +261,18 @@
     <div class="cards">
       <section class="card">
         <div class="label">Planned basket</div>
-        <div class="value"><template data-view="value"></template></div>
+        <div class="value"><template data-view="planned-cost"></template></div>
       </section>
       <section class="card">
         <div class="label">Recorded spend</div>
-        <div class="value"><template data-view="value-2"></template></div>
+        <div class="value"><template data-view="actual-cost"></template></div>
       </section>
       <section class="card">
         <div class="label">Not bought</div>
         <div class="value"><template data-view="unavailable-count"></template></div>
       </section>
     </div>
-    <template data-view="panel"></template>
+    <template data-view="results"></template>
     <p class="field-hint">Recorded spend includes extra receipt items.</p>
     <div class="actions">
       <button class="primary" type="button" data-mission-tab="date">Plan next shop</button>
@@ -287,15 +286,7 @@
 </template>
 
 <template id="shop-current-choice">
-  <small class="mission-current-choice">Current selection: <template data-view="count"></template> × <template data-view="name"></template> · <template data-view="mission-current-choice"></template> on <template data-view="date"></template></small>
-</template>
-    ×
-    <template data-view="name"></template>
-    ·
-    <template data-view="mission-current-choice"></template>
-    on
-    <template data-view="date"></template>
-  </small>
+  <small class="mission-current-choice">Current selection: <template data-view="count"></template> × <template data-view="name"></template> · <template data-view="price"></template> on <template data-view="date"></template></small>
 </template>
 
 <template id="shop-item-warning">
@@ -304,14 +295,14 @@
 
 <template id="shop-recorded-amount">
   <small>
-    <template data-view="small"></template>
+    <template data-view="amount"></template>
     <template data-view="unit"></template>
     recorded
   </small>
 </template>
 
 <template id="shop-action-cell">
-  <td data-label="Next step"><template data-view="td"></template></td>
+  <td data-label="Next step"><template data-view="actions"></template></td>
 </template>
 
 <template id="shop-result-row">
@@ -325,21 +316,21 @@
             Original plan:
             <template data-view="count"></template> × <template data-view="product-name"></template>
             ·
-            <template data-view="small"></template>
+            <template data-view="planned-cost"></template>
           </small>
-          <template data-view="span-2"></template>
-          <template data-view="span-3"></template>
+          <template data-view="current-selection"></template>
+          <template data-view="warning"></template>
         </span>
       </div>
     </th>
     <td data-label="Result">
-      <span class="" data-view="span"><template data-view="span-4"></template></span>
-      <template data-view="td"></template>
+      <span class="" data-view="outcome-badge"><template data-view="outcome-label"></template></span>
+      <template data-view="recorded-amount"></template>
     </td>
     <td data-label="Actual spend">
-      <template data-view="td-2"></template>
+      <template data-view="actual-cost"></template>
     </td>
-    <template data-view="tr"></template>
+    <template data-view="action-cell"></template>
   </tr>
 </template>
 
@@ -352,11 +343,11 @@
           <th scope="col">Essential &amp; plan</th>
           <th scope="col">Result</th>
           <th scope="col">Actual spend</th>
-          <template data-view="tr"></template>
+          <template data-view="action-heading"></template>
         </tr>
       </thead>
-      <tbody data-paged-list="" data-page-size="6" data-mobile-size="1" data-view="tbody">
-        <template data-view="tbody-2"></template>
+      <tbody data-paged-list="" data-page-size="6" data-mobile-size="1" data-view="results-body">
+        <template data-view="result-rows"></template>
       </tbody>
     </table>
     <template data-view="workspace-pager"></template>
@@ -364,7 +355,7 @@
 </template>
 
 <template id="shop-change-item">
-  <button class="secondary" type="button" data-mission-edit="" data-view="secondary">
+  <button class="secondary" type="button" data-mission-edit="" data-view="change-button">
     Compare / change
   </button>
 </template>
@@ -376,20 +367,20 @@
       type="button"
       data-complete-task=""
       data-purchase-source="mission"
-      data-view="primary"
+      data-view="record-button"
     >
       Record purchased
     </button>
     <template data-view="actions"></template>
     <template data-view="task-plan-actions"></template>
-    <button class="text-button" type="button" data-mission-unavailable="" data-view="text-button">
+    <button class="text-button" type="button" data-mission-unavailable="" data-view="skip-button">
       Not bought
     </button>
   </div>
 </template>
 
 <template id="shop-restore-item">
-  <button class="text-button" type="button" data-mission-available="" data-view="text-button">
+  <button class="text-button" type="button" data-mission-available="" data-view="restore-button">
     Put back on my list
   </button>
 </template>
@@ -424,14 +415,14 @@
 
 <template id="shop-ready">
   <section class="panel mission-next-step">
-    <span class="" data-view="span"><template data-view="span-2"></template></span>
+    <span class="" data-view="status-badge"><template data-view="status-label"></template></span>
     <h2>
-      <template data-view="h2"></template>
+      <template data-view="heading"></template>
     </h2>
     <p>
-      <template data-view="p"></template>
+      <template data-view="instructions"></template>
     </p>
-    <template data-view="panel"></template>
+    <template data-view="preview"></template>
     <div class="actions">
       <template data-view="actions"></template>
     </div>
@@ -442,7 +433,7 @@
   <p class="field-hint">
     <strong>
       Updated list total:
-      <template data-view="strong"></template>
+      <template data-view="total-price"></template>
     </strong>
   </p>
 </template>
@@ -460,16 +451,16 @@
 
 <template id="shop-forecast-gap">
   <small>
-    <template data-view="small"></template>
+    <template data-view="selection-source"></template>
     · Forecast gap
-    <template data-view="small-2"></template>
+    <template data-view="forecast-need"></template>
     <template data-view="unit"></template>
   </small>
 </template>
 
 <template id="shop-preview-actions">
   <div class="actions">
-    <button class="secondary" type="button" data-mission-edit="" data-view="secondary">
+    <button class="secondary" type="button" data-mission-edit="" data-view="compare-button">
       Compare / change
     </button>
     <template data-view="task-plan-actions"></template>
@@ -486,14 +477,14 @@
       <small>
         <template data-view="count"></template> × <template data-view="product-name"></template>
         ·
-        <template data-view="small"></template>
+        <template data-view="pack-size"></template>
         <template data-view="unit"></template>
         per pack
       </small>
-      <template data-view="span"></template>
+      <template data-view="forecast-gap"></template>
     </span>
-    <strong><template data-view="strong"></template></strong>
-    <template data-view="li"></template>
+    <strong><template data-view="price"></template></strong>
+    <template data-view="actions"></template>
   </li>
 </template>
 
@@ -516,19 +507,19 @@
 </template>
 
 <template id="shop-check-amount">
-  <button class="primary" type="button" data-mission-check-stock="" data-view="primary">
+  <button class="primary" type="button" data-mission-check-stock="" data-view="check-button">
     Check actual amount
   </button>
 </template>
 
 <template id="shop-set-usage">
-  <button class="primary" type="button" data-edit="" data-view="primary">
+  <button class="primary" type="button" data-edit="" data-view="usage-button">
     Set a usage estimate
   </button>
 </template>
 
 <template id="shop-accept-estimate">
-  <button class="secondary" type="button" data-mission-confirm="" data-view="secondary">
+  <button class="secondary" type="button" data-mission-confirm="" data-view="confirm-button">
     Use current estimate
   </button>
 </template>
@@ -545,15 +536,15 @@
       <p><template data-view="reason"></template></p>
       <p class="field-hint">
         Last recorded:
-        <template data-view="field-hint"></template>
+        <template data-view="stock"></template>
         <template data-view="unit"></template>
         ·
         <template data-view="stock-date"></template>
-        <template data-view="field-hint-2"></template>
+        <template data-view="days-left"></template>
       </p>
       <div class="actions">
-        <template data-view="actions"></template>
-        <template data-view="actions-2"></template>
+        <template data-view="check-action"></template>
+        <template data-view="estimate-action"></template>
       </div>
     </div>
   </article>
@@ -565,8 +556,8 @@
       <div>
         <h2 id="missionChecksTitle" tabindex="-1">Check your stock</h2>
         <p class="muted">
-          <template data-view="length"></template>
-          <template data-view="muted"></template>
+          <template data-view="check-count"></template>
+          <template data-view="amount-label"></template>
           left to check.
         </p>
       </div>
@@ -598,8 +589,8 @@
   <section class="panel mission-next-step">
     <h2 id="missionChecksTitle" tabindex="-1">Stock checks are done.</h2>
     <div class="actions">
-      <button class="primary" type="button" data-view="primary">
-        <template data-view="primary-2"></template>
+      <button class="primary" type="button" data-view="next-button">
+        <template data-view="next-label"></template>
       </button>
     </div>
   </section>
@@ -626,12 +617,12 @@
       <label>
         Recommendation priority
         <select name="mode">
-          <template data-view="select"></template>
+          <template data-view="priority-options"></template>
         </select>
       </label>
       <button class="primary" type="submit">Update this shop</button>
     </form>
-    <template data-view="panel"></template>
+    <template data-view="change-notice"></template>
     <p class="field-hint">Your monthly budget limit still applies.</p>
   </section>
 </template>
@@ -642,11 +633,11 @@
     <dl class="mission-setup-facts">
       <div>
         <dt>Confirmed shopping date</dt>
-        <dd><template data-view="dd"></template></dd>
+        <dd><template data-view="shopping-date"></template></dd>
       </div>
       <div>
         <dt>Remaining household budget</dt>
-        <dd><template data-view="dd-2"></template></dd>
+        <dd><template data-view="available-budget"></template></dd>
       </div>
     </dl>
     <p class="field-hint">Finish this shop before changing its date or budget.</p>
@@ -659,7 +650,7 @@
 <template id="shop-start-form">
   <section class="panel mission-start-panel" aria-labelledby="missionStartTitle">
     <h2 id="missionStartTitle" tabindex="-1">
-      <template data-view="h2"></template>
+      <template data-view="heading"></template>
     </h2>
     <form id="missionForm" class="mission-start-form">
       <label>
@@ -673,11 +664,11 @@
       <label>
         Recommendation priority
         <select name="mode">
-          <template data-view="select"></template>
+          <template data-view="priority-options"></template>
         </select>
       </label>
       <button class="primary" type="submit">
-        <template data-view="primary"></template>
+        <template data-view="start-label"></template>
       </button>
     </form>
     <p class="field-hint">Your monthly budget limit still applies.</p>
@@ -694,21 +685,20 @@
     aria-controls=""
     aria-selected=""
     tabindex=""
-    data-view="button"
+    data-view="step-button"
   >
     <span class="mission-step-number" aria-hidden="true">
       <template data-view="mission-step-number"></template>
     </span>
     <span class="mission-tab-copy">
-      <span><template data-view="span"></template></span>
-      <small><template data-view="small"></template></small>
+      <span><template data-view="step-name"></template></span>
+      <small><template data-view="step-status"></template></small>
     </span>
   </button>
 </template>
 
 <template id="shop-tab-list">
   <div class="mission-plan-track">
-    <span class="mission-plan-track-label">ON THIS PAGE</span>
     <div class="mission-progress" role="tablist" aria-label="Shop planning tabs">
       <template data-view="mission-progress"></template>
     </div>

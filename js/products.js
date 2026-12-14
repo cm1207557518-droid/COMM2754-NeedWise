@@ -595,7 +595,7 @@ function renderLookupResult(id, state) {
   const product = products.find((item) => sameBarcode(item.barcode, id) || item.id === id);
   if (!product)
     return renderTemplate("lookup-no-match", (root) => {
-      replaceText(root, "strong", id);
+      replaceText(root, "barcode", id);
       replaceContent(
         root,
         "notice",
@@ -619,63 +619,63 @@ function renderLookupResult(id, state) {
             ? "You already have enough for the planning period."
             : "Potentially relevant to your current forecast gap.";
   return renderTemplate("lookup-product-details", (root) => {
-    view(root, "span").setAttribute("class", "pill " + (product.priceType === "snapshot" ? "" : "warn"));
-    view(root, "span-2").setAttribute("class", "pill " + (check.status === "Match" ? "" : "warn"));
-    view(root, "text-button").setAttribute("data-record-product", product.id);
+    view(root, "price-badge").setAttribute("class", "pill " + (product.priceType === "snapshot" ? "" : "warn"));
+    view(root, "match-badge").setAttribute("class", "pill " + (check.status === "Match" ? "" : "warn"));
+    view(root, "record-purchase").setAttribute("data-record-product", product.id);
     replaceContent(root, "category-image", categoryImage(category));
     replaceText(root, "barcode", product.barcode);
     replaceText(
       root,
-      "span-3",
+      "price-label",
       product.priceType === "snapshot" ? "Checked local price" : "Demo product / price",
     );
     replaceText(root, "name", product.name);
     replaceText(root, "lookup-price", money(product.price));
     replaceText(root, "pack", product.pack);
     replaceText(root, "unit", category.unit);
-    replaceText(root, "strong", recommendation);
+    replaceText(root, "recommendation", recommendation);
     replaceText(root, "status", check.status);
-    replaceText(root, "p", check.reasons.join(" ") || "Passes the current firm filters.");
-    replaceText(root, "dd", product.brand || "Unknown");
-    replaceText(root, "dd-2", unitPrice(product, category.unit));
+    replaceText(root, "reasons", check.reasons.join(" ") || "Passes the current firm filters.");
+    replaceText(root, "brand", product.brand || "Unknown");
+    replaceText(root, "unit-price", unitPrice(product, category.unit));
     replaceText(
       root,
-      "dd-3",
+      "fragrance",
       product.fragrance === "no"
         ? "Fragrance-free attribute"
         : product.fragrance === "yes"
           ? "Fragranced"
           : "Unknown",
     );
-    replaceText(root, "dd-4", product.ingredients.join(", ") || "Unknown / not supplied");
-    replaceText(root, "dd-5", product.eco || "unknown");
-    replaceText(root, "dd-6", product.source || "Local record");
-    replaceText(root, "dd-7", product.priceDate || "Date not supplied");
-    replaceText(root, "dd-8", product.priceType || "demo");
-    replaceContent(root, "render-scan-comparison", renderScanComparison(comparison));
+    replaceText(root, "ingredients", product.ingredients.join(", ") || "Unknown / not supplied");
+    replaceText(root, "packaging", product.eco || "unknown");
+    replaceText(root, "source", product.source || "Local record");
+    replaceText(root, "price-date", product.priceDate || "Date not supplied");
+    replaceText(root, "price-type", product.priceType || "demo");
+    replaceContent(root, "comparison", renderScanComparison(comparison));
     replaceContent(
       root,
-      "lookup-product",
+      "edit-product",
       (state.customProducts || []).some((item) => item.id === product.id)
         ? renderTemplate("lookup-edit-product", (root) => {
-            view(root, "secondary").setAttribute("data-edit-product", product.id);
+            view(root, "edit-button").setAttribute("data-edit-product", product.id);
           })
         : "",
     );
     replaceContent(
       root,
-      "reason-details",
+      "alternatives",
       alternatives
         .map((item) =>
           renderTemplate("lookup-alternative", (root) => {
-            view(root, "secondary").setAttribute("data-lookup", item.product.id);
+            view(root, "view-product").setAttribute("data-lookup", item.product.id);
             replaceText(root, "name", item.product.name);
             replaceText(root, "count", item.count);
-            replaceText(root, "span", money(item.cost));
-            replaceText(root, "small", formatNumber(item.coverage * 100));
-            replaceText(root, "small-2", formatNumber(item.extra));
+            replaceText(root, "price", money(item.cost));
+            replaceText(root, "coverage", formatNumber(item.coverage * 100));
+            replaceText(root, "extra-amount", formatNumber(item.extra));
             replaceText(root, "unit", category.unit);
-            replaceText(root, "small-3", item.isDemo ? "Demo price" : "Checked price");
+            replaceText(root, "price-source", item.isDemo ? "Demo price" : "Checked price");
           }),
         )
         .join("") || renderTemplate("lookup-no-alternatives"),
@@ -687,25 +687,25 @@ function renderScanComparison(comparison) {
   const { category, current, scanned } = comparison;
   function column(detail, label) {
     return renderTemplate("lookup-scan-option", (root) => {
-      replaceText(root, "small-label", label);
-      replaceText(root, "h4", detail ? detail.product.name : "No purchase planned");
+      replaceText(root, "option-label", label);
+      replaceText(root, "product-name", detail ? detail.product.name : "No purchase planned");
       replaceContent(
         root,
-        "scan-option",
+        "comparison",
         detail
           ? renderTemplate("lookup-metrics", (root) => {
               replaceText(root, "count", detail.count);
-              replaceText(root, "dd", money(detail.cost));
+              replaceText(root, "total-price", money(detail.cost));
               replaceText(
                 root,
-                "dd-2",
+                "unit-price",
                 money(detail.unitPrice * (category.unit === "ml" || category.unit === "g" ? 100 : 1)),
               );
-              replaceText(root, "dd-3", category.unit === "ml" || category.unit === "g" ? "100 " : "");
+              replaceText(root, "price-quantity", category.unit === "ml" || category.unit === "g" ? "100 " : "");
               replaceText(root, "unit", category.unit);
-              replaceText(root, "dd-4", formatNumber(detail.coverage * 100));
-              replaceText(root, "dd-5", formatNumber(detail.extra));
-              replaceText(root, "unit-2", category.unit);
+              replaceText(root, "coverage", formatNumber(detail.coverage * 100));
+              replaceText(root, "extra-amount", formatNumber(detail.extra));
+              replaceText(root, "extra-unit", category.unit);
             })
           : "",
       );
@@ -713,29 +713,29 @@ function renderScanComparison(comparison) {
   }
   return renderTemplate("lookup-comparison", (root) => {
     replaceText(root, "date", comparison.date);
-    replaceText(root, "field-hint", modeLabels[comparison.mode] || "Balanced");
-    replaceText(root, "field-hint-2", formatNumber(comparison.forecast.need));
+    replaceText(root, "priority", modeLabels[comparison.mode] || "Balanced");
+    replaceText(root, "forecast-need", formatNumber(comparison.forecast.need));
     replaceText(root, "unit", category.unit);
-    replaceText(root, "field-hint-3", money(comparison.remainingBudget));
+    replaceText(root, "remaining-budget", money(comparison.remainingBudget));
     replaceContent(
       root,
-      "scan-options",
+      "current-product",
       column(current, comparison.taskSource === "mission" ? "Current shop list" : "Current suggestion"),
     );
-    replaceContent(root, "scan-options-2", column(scanned, "Scanned product"));
+    replaceContent(root, "scanned-product", column(scanned, "Scanned product"));
     replaceText(root, "replacement-reason", comparison.replacementReason);
     replaceContent(
       root,
-      "scan-comparison",
+      "compare-action",
       comparison.canPreviewReplacement
         ? renderTemplate("lookup-preview-product", (root) => {
-            view(root, "primary").setAttribute("data-use-scan", comparison.product.id);
+            view(root, "preview-button").setAttribute("data-use-scan", comparison.product.id);
           })
         : renderTemplate("lookup-review-shop"),
     );
     replaceText(
       root,
-      "field-hint-4",
+      "price-note",
       scanned?.isDemo
         ? "This is simulated product and price data. Check a real label and price before relying on it."
         : "Prices are your dated local records, not live store prices.",
@@ -747,14 +747,14 @@ function renderManualProduct(state, lookupId) {
   return renderTemplate("lookup-add-product", (root) => {
     replaceContent(
       root,
-      "panel",
+      "product-form",
       state.categories.length
         ? renderTemplate("lookup-product-form", (root) => {
             setValue(root, "barcode", lookupId || "");
 
             replaceContent(
               root,
-              "select",
+              "category-options",
               state.categories
                 .map((category) => optionMarkup(category.id, category.name + " (" + category.unit + ")"))
                 .join(""),
@@ -771,11 +771,11 @@ export function renderCaptureDialogs(state, lookupId) {
     view(root, "barcode").setAttribute("value", lookupId || "");
     replaceContent(
       root,
-      "div",
+      "lookup-result",
       lookupId ? renderLookupResult(lookupId, state) : renderTemplate("lookup-placeholder"),
     );
-    replaceContent(root, "render-manual-product", renderManualProduct(state, lookupId));
-    replaceContent(root, "render-receipt-panel", renderReceiptPanel(state));
+    replaceContent(root, "manual-product", renderManualProduct(state, lookupId));
+    replaceContent(root, "receipt-panel", renderReceiptPanel(state));
   });
 }
 
@@ -785,7 +785,7 @@ export function renderLookup(state) {
   );
   const tools = renderTemplate("lookup-capture-tools");
   const productList = renderTemplate("lookup-catalogue", (root) => {
-    replaceContent(root, "length", products.length);
+    replaceContent(root, "product-count", products.length);
     replaceContent(
       root,
       "catalogue-grid",
@@ -793,27 +793,27 @@ export function renderLookup(state) {
         .map((product) => {
           const category = state.categories.find((item) => item.id === product.category);
           return renderTemplate("lookup-catalogue-card", (root) => {
-            view(root, "secondary").setAttribute("data-lookup", product.id);
+            view(root, "view-product").setAttribute("data-lookup", product.id);
             replaceContent(root, "category-image", categoryImage(category));
             replaceText(root, "barcode", product.barcode);
             replaceText(root, "name", product.name);
-            replaceText(root, "muted", formatNumber(product.pack));
+            replaceText(root, "pack-size", formatNumber(product.pack));
             replaceText(root, "unit", category.unit);
-            replaceText(root, "strong", money(product.price));
+            replaceText(root, "price", money(product.price));
           });
         })
         .join(""),
     );
     replaceContent(
       root,
-      "catalogue-section",
+      "empty-message",
       products.length ? "" : renderTemplate("lookup-empty-catalogue"),
     );
     replaceContent(root, "workspace-pager", workspacePager("catalogue", "Product catalogue pagination"));
   });
   return renderTemplate("lookup-workspace", (root) => {
-    replaceContent(root, "lookup-workspace", tools);
-    replaceContent(root, "lookup-workspace-2", productList);
+    replaceContent(root, "capture-tools", tools);
+    replaceContent(root, "product-list", productList);
   });
 }
 

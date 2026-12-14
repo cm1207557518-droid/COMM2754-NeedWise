@@ -318,7 +318,7 @@
           <label>
             Approximate amount remaining
             <select name="remaining">
-              <template data-view="select"></template>
+              <template data-view="remaining-levels"></template>
             </select>
           </label>
           <p class="field-hint">
@@ -376,8 +376,8 @@
       <template data-view="quick-stock-amount"></template>
       <span><template data-view="unit"></template></span>
     </div>
-    <p><template data-view="p"></template></p>
-    <span class="" data-view="span"><template data-view="status"></template></span>
+    <p><template data-view="days-left"></template></p>
+    <span class="" data-view="status-badge"><template data-view="status"></template></span>
   </div>
 </template>
 
@@ -388,12 +388,12 @@
       <span><template data-view="name"></template></span>
     </label>
     <div class="product-art mini"><template data-view="category-image"></template></div>
-    <template data-view="setup-essential"></template>
+    <template data-view="pack-size"></template>
     <label>
       Roughly how much is left?
-      <select name="" data-view="select">
-        <template data-view="select-2"></template>
-        <template data-view="select-3"></template>
+      <select name="" data-view="remaining-select">
+        <template data-view="keep-current"></template>
+        <template data-view="remaining-levels"></template>
       </select>
     </label>
     <details>
@@ -401,7 +401,7 @@
       <p class="field-hint">
         Leave blank to use the initial household estimate. Actual use records will improve it.
       </p>
-      <template data-view="details"></template>
+      <template data-view="daily-use"></template>
     </details>
   </article>
 </template>

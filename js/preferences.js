@@ -125,34 +125,34 @@ function renderPreferenceImpact(state) {
 function preferenceGroup(topic, title, content) {
   return renderTemplate("preferences-group", (root) => {
     view(root, "preference-group").setAttribute("aria-labelledby", "preference-group-" + topic);
-    view(root, "h2").setAttribute("id", "preference-group-" + topic);
-    view(root, "img").setAttribute("src", "./images/preference-" + topic + ".svg");
-    replaceText(root, "h2-2", title);
-    replaceContent(root, "preference-group-2", content);
+    view(root, "heading").setAttribute("id", "preference-group-" + topic);
+    view(root, "illustration").setAttribute("src", "./images/preference-" + topic + ".svg");
+    replaceText(root, "title", title);
+    replaceContent(root, "fields", content);
   });
 }
 
 function choiceDropdown(label, name, values, selected) {
   const selectedNames = new Set(selected.map((item) => item.trim().toLowerCase()));
   return renderTemplate("preferences-picker", (root) => {
-    view(root, "span").setAttribute("id", name + "Label");
-    view(root, "summary").setAttribute("aria-labelledby", name + "Label " + name + "Prompt");
-    view(root, "span-2").setAttribute("id", name + "Prompt");
+    view(root, "label-container").setAttribute("id", name + "Label");
+    view(root, "picker").setAttribute("aria-labelledby", name + "Label " + name + "Prompt");
+    view(root, "selected-container").setAttribute("id", name + "Prompt");
     view(root, "preference-options").setAttribute("aria-labelledby", name + "Label");
-    replaceText(root, "span-3", label);
-    replaceText(root, "span-4", selected.length ? selected.join(", ") : "Choose from the list");
+    replaceText(root, "label", label);
+    replaceText(root, "selected-names", selected.length ? selected.join(", ") : "Choose from the list");
     replaceContent(
       root,
-      "preference-options-2",
+      "checkboxes",
       values
         .map((value) =>
           renderTemplate("preferences-option", (root) => {
-            const input = view(root, "input");
+            const input = view(root, "checkbox");
             input.name = name;
             input.value = value;
             input.toggleAttribute("checked", selectedNames.has(value.toLowerCase()));
 
-            replaceText(root, "span", value);
+            replaceText(root, "option-label", value);
           }),
         )
         .join("") || renderTemplate("preferences-no-options"),
@@ -181,7 +181,7 @@ export function renderPreferences(state) {
     "shopping",
     "Shopping rhythm",
     renderTemplate("preferences-schedule", (root) => {
-      view(root, "option").toggleAttribute(
+      view(root, "any-day").toggleAttribute(
         "selected",
         prefs.shoppingDay === -1 || prefs.shoppingDay === undefined,
       );
@@ -191,7 +191,7 @@ export function renderPreferences(state) {
       setValue(root, "lead", prefs.lead);
       replaceContent(
         root,
-        "select",
+        "weekdays",
         ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
           .map((day, index) => optionMarkup(index, day, prefs.shoppingDay === index))
           .join(""),
@@ -207,7 +207,7 @@ export function renderPreferences(state) {
       view(root, "eco-packaging").toggleAttribute("checked", prefs.ecoPackaging);
       replaceContent(
         root,
-        "formgrid",
+        "preferred-brands",
         choiceDropdown(
           "Preferred brands",
           "preferredBrands",
@@ -217,7 +217,7 @@ export function renderPreferences(state) {
       );
       replaceContent(
         root,
-        "formgrid-2",
+        "excluded-brands",
         choiceDropdown(
           "Excluded brands",
           "excludedBrands",
@@ -227,7 +227,7 @@ export function renderPreferences(state) {
       );
       replaceContent(
         root,
-        "formgrid-3",
+        "excluded-ingredients",
         choiceDropdown(
           "Excluded ingredients",
           "excludedIngredients",
@@ -258,12 +258,12 @@ export function renderPreferences(state) {
       (prefs.adjustments || [])
         .map((item) =>
           renderTemplate("preferences-scenario-row", (root) => {
-            view(root, "secondary").setAttribute("data-edit-scenario", item.id);
-            view(root, "secondary-2").setAttribute("data-remove-adjustment", item.id);
+            view(root, "edit-scenario").setAttribute("data-edit-scenario", item.id);
+            view(root, "remove-scenario").setAttribute("data-remove-adjustment", item.id);
             replaceText(root, "label", item.label);
             replaceText(root, "start", item.start);
             replaceText(root, "end", item.end);
-            replaceText(root, "small", scenarioType(item));
+            replaceText(root, "scenario-type", scenarioType(item));
             replaceText(root, "multiplier", item.multiplier);
           }),
         )
@@ -291,28 +291,28 @@ export function renderPreferences(state) {
       tabs
         .map(([id, label], index) =>
           renderTemplate("preferences-tab", (root) => {
-            setAttributes(view(root, "button"), {
+            setAttributes(view(root, "tab-button"), {
               id: "preference-tab-" + id,
               "data-preference-tab": id,
               "aria-controls": "preference-panel-" + id,
               "aria-selected": index === 0,
               tabindex: index === 0 ? 0 : -1,
             });
-            replaceText(root, "button-2", label);
+            replaceText(root, "tab-label", label);
           }),
         )
         .join(""),
     );
-    replaceContent(root, "preference-groups", household);
-    replaceContent(root, "preference-groups-2", shopping);
+    replaceContent(root, "household-settings", household);
+    replaceContent(root, "shopping-settings", shopping);
     replaceContent(
       root,
       "workspace-pager",
       workspacePager("household-settings", "Household and shopping settings pagination"),
     );
-    replaceContent(root, "preference-groups-3", products);
-    replaceContent(root, "render-preference-impact", renderPreferenceImpact(state));
-    replaceContent(root, "preference-tabpanel", routines);
+    replaceContent(root, "product-settings", products);
+    replaceContent(root, "impact-preview", renderPreferenceImpact(state));
+    replaceContent(root, "routine-settings", routines);
   });
 }
 

@@ -326,12 +326,12 @@ export function renderSetupDialog(state) {
           return renderTemplate("setup-item", (root) => {
             view(root, "item-ids").setAttribute("value", category.id);
             view(root, "item-ids").toggleAttribute("checked", defaultIds.includes(category.id));
-            view(root, "select").setAttribute("name", "remaining-" + category.id);
+            view(root, "remaining-select").setAttribute("name", "remaining-" + category.id);
             replaceText(root, "name", category.name);
             replaceContent(root, "category-image", categoryImage(category));
             replaceContent(
               root,
-              "setup-essential",
+              "pack-size",
               field(`Full pack (${category.unit})`, `pack-${category.id}`, category.packSize, {
                 type: "number",
                 min: "0.01",
@@ -341,7 +341,7 @@ export function renderSetupDialog(state) {
             );
             replaceContent(
               root,
-              "select-2",
+              "keep-current",
               keepCurrent
                 ? optionMarkup(
                     "keep",
@@ -350,10 +350,10 @@ export function renderSetupDialog(state) {
                   )
                 : "",
             );
-            replaceContent(root, "select-3", levelOptions(keepCurrent ? null : closest.value));
+            replaceContent(root, "remaining-levels", levelOptions(keepCurrent ? null : closest.value));
             replaceContent(
               root,
-              "details",
+              "daily-use",
               field(`Daily ${category.unit} (optional)`, `daily-${category.id}`, "", {
                 type: "number",
                 min: "0",
@@ -371,14 +371,14 @@ export function renderSetupDialog(state) {
 export function renderQuickStockSummary(category, prefs) {
   const forecast = predict(category, prefs);
   return renderTemplate("stock-illustration", (root) => {
-    view(root, "span").setAttribute("class", "pill " + (forecast.status === "In stock" ? "" : "warn"));
+    view(root, "status-badge").setAttribute("class", "pill " + (forecast.status === "In stock" ? "" : "warn"));
     replaceContent(root, "category-image", categoryImage(category));
     replaceText(root, "name", category.name);
     replaceText(root, "quick-stock-amount", formatNumber(forecast.estimatedStock));
     replaceText(root, "unit", category.unit);
     replaceText(
       root,
-      "p",
+      "days-left",
       Number.isFinite(forecast.days)
         ? `About ${Math.max(0, Math.floor(forecast.days))} days left`
         : "No depletion predicted",
@@ -392,7 +392,7 @@ export function renderQuickStockDialog() {
     setValue(root, "date", todayISO());
     root.querySelector('[name="date"]').setAttribute("max", todayISO());
 
-    replaceContent(root, "select", levelOptions(0.1));
+    replaceContent(root, "remaining-levels", levelOptions(0.1));
   });
 }
 

@@ -149,34 +149,34 @@ function renderTaskProducts(state, task, selectedId) {
           const selected = product.id === selectedId;
           const reason = check.reasons.join(" ") || "Matches your product preferences.";
           return renderTemplate("product-option", (root) => {
-            view(root, "article").setAttribute(
+            view(root, "product-card").setAttribute(
               "class",
               "task-product-card " + (selected ? "selected" : ""),
             );
-            view(root, "span").setAttribute("class", "pill " + (eligible ? "" : "warn"));
-            setAttributes(view(root, "button"), {
+            view(root, "match-badge").setAttribute("class", "pill " + (eligible ? "" : "warn"));
+            setAttributes(view(root, "choose-button"), {
               class: selected ? "secondary" : "primary",
               "data-task-product": product.id,
               "aria-pressed": selected,
             });
-            setAttributes(view(root, "button"), eligible ? {} : { disabled: "", "data-unavailable": "" });
+            setAttributes(view(root, "choose-button"), eligible ? {} : { disabled: "", "data-unavailable": "" });
             replaceText(root, "name", product.name);
-            replaceText(root, "span-2", eligible ? (selected ? "Selected" : "Matches") : check.status);
-            replaceText(root, "strong", money(product.price));
-            replaceText(root, "task-product-price", formatNumber(product.pack));
+            replaceText(root, "match-label", eligible ? (selected ? "Selected" : "Matches") : check.status);
+            replaceText(root, "price", money(product.price));
+            replaceText(root, "pack-size", formatNumber(product.pack));
             replaceText(root, "unit", category.unit);
             replaceText(root, "unit-price", unitPrice(product, category.unit));
             replaceText(
               root,
-              "unit-price-2",
+              "price-source",
               product.priceType === "demo"
                 ? " · Demo price"
                 : product.priceType === "snapshot"
                   ? " · Saved price"
                   : " · Unverified price",
             );
-            replaceText(root, "task-product-reason", reason);
-            replaceText(root, "button-2", selected ? "Selected" : "Choose this product");
+            replaceText(root, "match-reason", reason);
+            replaceText(root, "choose-label", selected ? "Selected" : "Choose this product");
           });
         })
         .join("") || renderTemplate("no-products"),

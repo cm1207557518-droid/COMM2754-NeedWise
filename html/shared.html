@@ -164,7 +164,7 @@
   <label>
     Scenario type
     <select name="scenarioType" required="">
-      <template data-view="select"></template>
+      <template data-view="scenario-types"></template>
     </select>
   </label>
   <label>
@@ -236,24 +236,24 @@
 </template>
 
 <template id="product-option">
-  <article class="" data-page-item="" data-view="article">
+  <article class="" data-page-item="" data-view="product-card">
     <div class="split">
       <strong><template data-view="name"></template></strong>
-      <span class="" data-view="span"><template data-view="span-2"></template></span>
+      <span class="" data-view="match-badge"><template data-view="match-label"></template></span>
     </div>
     <p class="task-product-price">
-      <strong><template data-view="strong"></template></strong>
+      <strong><template data-view="price"></template></strong>
       /
-      <template data-view="task-product-price"></template>
+      <template data-view="pack-size"></template>
       <template data-view="unit"></template>
     </p>
     <p class="unit-price">
       <template data-view="unit-price"></template>
-      <template data-view="unit-price-2"></template>
+      <template data-view="price-source"></template>
     </p>
-    <p class="task-product-reason"><template data-view="task-product-reason"></template></p>
-    <button class="" type="button" data-task-product="" aria-pressed="" data-view="button">
-      <template data-view="button-2"></template>
+    <p class="task-product-reason"><template data-view="match-reason"></template></p>
+    <button class="" type="button" data-task-product="" aria-pressed="" data-view="choose-button">
+      <template data-view="choose-label"></template>
     </button>
   </article>
 </template>

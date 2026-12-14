@@ -55,7 +55,7 @@ export function renderShop(state) {
     review: reviewPanel(state, summary) + renderSkippedTasks(state),
   };
   return renderTemplate("shop-page", (root) => {
-    replaceContent(root, "panel", progress(summary, selected));
+    replaceContent(root, "progress", progress(summary, selected));
     replaceContent(
       root,
       "mission-tab-panels",
@@ -70,14 +70,14 @@ export function renderShop(state) {
             });
             panel.hidden = value !== selected;
 
-            replaceContent(root, "mission-tab-panel-2", panels[value]);
+            replaceContent(root, "tab-content", panels[value]);
           }),
         )
         .join(""),
     );
     replaceContent(
       root,
-      "panel-2",
+      "example-stock",
       !state.setupCompleted && idle ? renderTemplate("shop-example-stock") : "",
     );
   });
@@ -129,7 +129,7 @@ function progress(summary, selected) {
         .map(([value, label], index) => {
           const [done, status] = statuses[value];
           return renderTemplate("shop-tab", (root) => {
-            setAttributes(view(root, "button"), {
+            setAttributes(view(root, "step-button"), {
               id: "missionTab-" + value,
               class: "mission-stage " + (done ? "done" : ""),
               "data-mission-tab": value,
@@ -138,8 +138,8 @@ function progress(summary, selected) {
               tabindex: value === selected ? 0 : -1,
             });
             replaceText(root, "mission-step-number", done ? "✓" : index + 1);
-            replaceText(root, "span", label);
-            replaceText(root, "small", status);
+            replaceText(root, "step-name", label);
+            replaceText(root, "step-status", status);
           });
         })
         .join(""),
@@ -149,23 +149,23 @@ function progress(summary, selected) {
 
 function startForm(state, completed = false) {
   return renderTemplate("shop-start-form", (root) => {
-    replaceContent(root, "h2", completed ? "Get the next shop ready" : "When are you shopping?");
+    replaceContent(root, "heading", completed ? "Get the next shop ready" : "When are you shopping?");
     setValue(root, "shoppingDate", nextShoppingDate(state));
     setAttributes(root.querySelector('[name="shoppingDate"]'), {
       min: todayISO(),
       max: addDays(todayISO(), 90),
     });
     setValue(root, "budget", state.prefs.budget / 100);
-    replaceContent(root, "select", modeOptions(state.prefs.mode));
-    replaceText(root, "primary", completed ? "Start the next shop" : "Start this shop");
+    replaceContent(root, "priority-options", modeOptions(state.prefs.mode));
+    replaceText(root, "start-label", completed ? "Start the next shop" : "Start this shop");
   });
 }
 
 function datePanel(state, summary) {
   if (summary.stage === "shopping") {
     return renderTemplate("shop-confirmed-date", (root) => {
-      replaceText(root, "dd", shopDateLabel(summary.mission.shoppingDate));
-      replaceText(root, "dd-2", money(availableBudget(state)));
+      replaceText(root, "shopping-date", shopDateLabel(summary.mission.shoppingDate));
+      replaceText(root, "available-budget", money(availableBudget(state)));
     });
   }
   return renderTemplate("shop-edit-date", (root) => {
@@ -175,8 +175,8 @@ function datePanel(state, summary) {
       max: addDays(todayISO(), 90),
     });
     setValue(root, "budget", state.prefs.budget / 100);
-    replaceContent(root, "select", modeOptions(state.prefs.mode));
-    replaceContent(root, "panel", summary.planChanged ? renderTemplate("shop-plan-changed") : "");
+    replaceContent(root, "priority-options", modeOptions(state.prefs.mode));
+    replaceContent(root, "change-notice", summary.planChanged ? renderTemplate("shop-plan-changed") : "");
   });
 }
 
@@ -184,15 +184,15 @@ function stockChecks(summary, state) {
   if (!summary.checks.length) {
     return renderTemplate("shop-checks-done", (root) => {
       setAttributes(
-        view(root, "primary"),
+        view(root, "next-button"),
         summary.stage === "ready" ? { "data-mission-tab": "review" } : { "data-mission-action": "prepare" },
       );
-      replaceText(root, "primary-2", summary.stage === "ready" ? "Review the list" : "Build my list");
+      replaceText(root, "next-label", summary.stage === "ready" ? "Review the list" : "Build my list");
     });
   }
   return renderTemplate("shop-stock-checks", (root) => {
-    replaceText(root, "length", summary.checks.length);
-    replaceText(root, "muted", summary.checks.length === 1 ? "amount" : "amounts");
+    replaceText(root, "check-count", summary.checks.length);
+    replaceText(root, "amount-label", summary.checks.length === 1 ? "amount" : "amounts");
     replaceContent(
       root,
       "mission-check-list",
@@ -203,32 +203,32 @@ function stockChecks(summary, state) {
             replaceContent(root, "category-image", categoryImage(category));
             replaceText(root, "name", item.name);
             replaceText(root, "reason", item.reason);
-            replaceText(root, "field-hint", formatNumber(item.stock));
+            replaceText(root, "stock", formatNumber(item.stock));
             replaceText(root, "unit", item.unit);
             replaceText(root, "stock-date", item.stockDate);
             replaceText(
               root,
-              "field-hint-2",
+              "days-left",
               Number.isFinite(item.daysLeft) ? ` · about ${formatNumber(item.daysLeft)} days left` : "",
             );
             replaceContent(
               root,
-              "actions",
+              "check-action",
               item.needsUsage
                 ? renderTemplate("shop-set-usage", (root) => {
-                    view(root, "primary").setAttribute("data-edit", item.categoryId);
+                    view(root, "usage-button").setAttribute("data-edit", item.categoryId);
                   })
                 : renderTemplate("shop-check-amount", (root) => {
-                    view(root, "primary").setAttribute("data-mission-check-stock", item.categoryId);
+                    view(root, "check-button").setAttribute("data-mission-check-stock", item.categoryId);
                   }),
             );
             replaceContent(
               root,
-              "actions-2",
+              "estimate-action",
               item.needsUsage
                 ? renderTemplate("shop-missing-usage")
                 : renderTemplate("shop-accept-estimate", (root) => {
-                    view(root, "secondary").setAttribute("data-mission-confirm", item.categoryId);
+                    view(root, "confirm-button").setAttribute("data-mission-confirm", item.categoryId);
                   }),
             );
           });
@@ -254,18 +254,18 @@ function checksPanel(state, summary) {
         .map((check) => {
           const category = state.categories.find((item) => item.id === check.categoryId);
           return renderTemplate("shop-checked-item", (root) => {
-            replaceText(root, "strong", category?.name ?? check.categoryId);
+            replaceText(root, "essential", category?.name ?? check.categoryId);
             replaceText(root, "stock-date", check.stockDate);
-            replaceText(root, "strong-2", formatNumber(check.stock));
-            replaceText(root, "strong-3", category?.unit ?? "");
+            replaceText(root, "stock", formatNumber(check.stock));
+            replaceText(root, "unit", category?.unit ?? "");
           });
         })
         .join(""),
     );
-    replaceContent(root, "panel", summary.mission.checks.length ? "" : renderTemplate("shop-no-checks"));
+    replaceContent(root, "empty-message", summary.mission.checks.length ? "" : renderTemplate("shop-no-checks"));
     replaceText(
       root,
-      "primary",
+      "continue-label",
       summary.stage === "completed" ? "See this shop's result" : "Continue this shop",
     );
   });
@@ -291,28 +291,28 @@ function previewItems(summary, state = null) {
             replaceText(root, "name", item.name);
             replaceText(root, "count", item.count);
             replaceText(root, "product-name", item.productName);
-            replaceText(root, "small", formatNumber(item.pack));
+            replaceText(root, "pack-size", formatNumber(item.pack));
             replaceText(root, "unit", item.unit);
             replaceContent(
               root,
-              "span",
+              "forecast-gap",
               forecast
                 ? renderTemplate("shop-forecast-gap", (root) => {
-                    replaceText(root, "small", task?.manual ? "Your selection" : "Recommended");
-                    replaceText(root, "small-2", formatNumber(forecast.need));
+                    replaceText(root, "selection-source", task?.manual ? "Your selection" : "Recommended");
+                    replaceText(root, "forecast-need", formatNumber(forecast.need));
                     replaceText(root, "unit", item.unit);
                   })
                 : "",
             );
-            replaceText(root, "strong", money(item.cost));
+            replaceText(root, "price", money(item.cost));
             replaceContent(
               root,
-              "li",
+              "actions",
               state
                 ? renderTemplate("shop-preview-actions", (root) => {
-                    view(root, "secondary").setAttribute("data-mission-edit", item.taskId);
+                    view(root, "compare-button").setAttribute("data-mission-edit", item.taskId);
                     setAttributes(
-                      view(root, "secondary"),
+                      view(root, "compare-button"),
                       task ? {} : { disabled: "", "data-unavailable": "" },
                     );
                     replaceContent(
@@ -361,7 +361,7 @@ function reviewPreviewMarkup(preview, changed, state = null) {
   return `${changed ? renderTemplate("shop-list-changed") : ""}${previewItems(preview, state)}${
     changed
       ? renderTemplate("shop-updated-total", (root) => {
-          replaceText(root, "strong", money(preview.items.reduce((sum, item) => sum + item.cost, 0)));
+          replaceText(root, "total-price", money(preview.items.reduce((sum, item) => sum + item.cost, 0)));
         })
       : ""
   }`;
@@ -372,12 +372,12 @@ function readyPanel(state, summary) {
   const changed = summary.planChanged;
   const preview = reviewPreview(state, summary);
   return renderTemplate("shop-ready", (root) => {
-    view(root, "span").setAttribute("class", "pill " + (changed || needsChecks ? "warn" : ""));
-    replaceText(root, "span-2", changed || needsChecks ? "Review needed" : "Your list is ready");
-    replaceContent(root, "h2", changed ? "Review your changes" : "Your shopping list");
+    view(root, "status-badge").setAttribute("class", "pill " + (changed || needsChecks ? "warn" : ""));
+    replaceText(root, "status-label", changed || needsChecks ? "Review needed" : "Your list is ready");
+    replaceContent(root, "heading", changed ? "Review your changes" : "Your shopping list");
     replaceText(
       root,
-      "p",
+      "instructions",
       needsChecks
         ? "Some stock information changed. Finish Check what is left before starting."
         : changed
@@ -386,7 +386,7 @@ function readyPanel(state, summary) {
     );
     replaceContent(
       root,
-      "panel",
+      "preview",
       reviewPreviewMarkup(preview, changed && !needsChecks, needsChecks ? null : state),
     );
     replaceContent(
@@ -417,7 +417,7 @@ function outcomeActions(item, task, selectionIssue = "", needsConfirmation = fal
   }
   if (item.status === "unavailable") {
     return renderTemplate("shop-restore-item", (root) => {
-      const button = view(root, "text-button");
+      const button = view(root, "restore-button");
       button.setAttribute(
         needsConfirmation ? "data-edit-task" : "data-mission-available",
         needsConfirmation ? item.taskId : item.categoryId,
@@ -434,15 +434,15 @@ function outcomeActions(item, task, selectionIssue = "", needsConfirmation = fal
   if (task?.status === "cancelled") return taskPlanActions(task);
   const canRecord = item.status === "pending" && Boolean(item.taskId) && !selectionIssue;
   return renderTemplate("shop-item-actions", (root) => {
-    view(root, "primary").setAttribute("data-complete-task", item.taskId);
-    setAttributes(view(root, "primary"), canRecord ? {} : { disabled: "", "data-unavailable": "" });
-    view(root, "text-button").setAttribute("data-mission-unavailable", item.categoryId);
+    view(root, "record-button").setAttribute("data-complete-task", item.taskId);
+    setAttributes(view(root, "record-button"), canRecord ? {} : { disabled: "", "data-unavailable": "" });
+    view(root, "skip-button").setAttribute("data-mission-unavailable", item.categoryId);
     replaceContent(
       root,
       "actions",
       task || needsConfirmation
         ? renderTemplate("shop-change-item", (root) => {
-            const button = view(root, "secondary");
+            const button = view(root, "change-button");
             button.setAttribute(needsConfirmation ? "data-edit-task" : "data-mission-edit", item.taskId);
             if (needsConfirmation) {
               button.removeAttribute("data-mission-edit");
@@ -466,11 +466,11 @@ function resultTable(summary, controls = false, state = null) {
   const tasks = controls ? taskList(state) : [];
   const products = controls ? catalogue(state) : [];
   return renderTemplate("shop-results", (root) => {
-    view(root, "tbody").setAttribute("data-paged-list", controls ? "mission-purchases" : "mission-review");
-    replaceContent(root, "tr", controls ? renderTemplate("shop-action-heading") : "");
+    view(root, "results-body").setAttribute("data-paged-list", controls ? "mission-purchases" : "mission-review");
+    replaceContent(root, "action-heading", controls ? renderTemplate("shop-action-heading") : "");
     replaceContent(
       root,
-      "tbody-2",
+      "result-rows",
       summary.items
         .map((item) => {
           const task =
@@ -506,7 +506,7 @@ function resultTable(summary, controls = false, state = null) {
                   selection.pack !== item.pack ||
                   selection.productName !== item.productName)));
           return renderTemplate("shop-result-row", (root) => {
-            view(root, "span").setAttribute(
+            view(root, "outcome-badge").setAttribute(
               "class",
               "pill " +
                 (item.status === "unavailable" ? "warn" : item.status === "pending" ? "neutral" : ""),
@@ -515,48 +515,48 @@ function resultTable(summary, controls = false, state = null) {
             replaceText(root, "name", item.name);
             replaceText(root, "count", item.count);
             replaceText(root, "product-name", item.productName);
-            replaceText(root, "small", money(item.cost));
+            replaceText(root, "planned-cost", money(item.cost));
             replaceContent(
               root,
-              "span-2",
+              "current-selection",
               controls && changed && item.status === "pending" && product
                 ? renderTemplate("shop-current-choice", (root) => {
                     replaceText(root, "count", currentTask.count);
                     replaceText(root, "name", product.name);
-                    replaceText(root, "mission-current-choice", money(selection.cost));
+                    replaceText(root, "price", money(selection.cost));
                     replaceText(root, "date", currentTask.date);
                   })
                 : "",
             );
             replaceContent(
               root,
-              "span-3",
+              "warning",
               controls && (selectionIssue || (!savedSelection && task?.issue))
                 ? renderTemplate("shop-item-warning", (root) => {
                     replaceText(root, "warning-text", selectionIssue || task.issue);
                   })
                 : "",
             );
-            replaceText(root, "span-4", outcomeLabel(item));
+            replaceText(root, "outcome-label", outcomeLabel(item));
             replaceContent(
               root,
-              "td",
+              "recorded-amount",
               item.actualQuantity > 0
                 ? renderTemplate("shop-recorded-amount", (root) => {
-                    replaceText(root, "small", formatNumber(item.actualQuantity));
+                    replaceText(root, "amount", formatNumber(item.actualQuantity));
                     replaceText(root, "unit", item.unit);
                   })
                 : "",
             );
-            replaceText(root, "td-2", item.status === "purchased" ? money(item.actualCost) : "—");
+            replaceText(root, "actual-cost", item.status === "purchased" ? money(item.actualCost) : "—");
             replaceContent(
               root,
-              "tr",
+              "action-cell",
               controls
                 ? renderTemplate("shop-action-cell", (root) => {
                     replaceContent(
                       root,
-                      "td",
+                      "actions",
                       outcomeActions(item, task ?? selection?.task, selectionIssue, needsConfirmation),
                     );
                   })
@@ -576,12 +576,12 @@ function resultTable(summary, controls = false, state = null) {
 
 function completedPanel(summary) {
   return renderTemplate("shop-summary", (root) => {
-    replaceText(root, "value", money(summary.plannedCost));
-    replaceText(root, "value-2", money(summary.actualCost));
+    replaceText(root, "planned-cost", money(summary.plannedCost));
+    replaceText(root, "actual-cost", money(summary.actualCost));
     replaceText(root, "unavailable-count", summary.unavailableCount);
     replaceContent(
       root,
-      "panel",
+      "results",
       summary.items.length ? resultTable(summary) : renderTemplate("shop-empty-summary"),
     );
   });
@@ -592,7 +592,7 @@ function shoppingPanel(summary, full = false, state = null) {
     replaceText(root, "purchased-count", summary.purchasedCount);
     replaceText(root, "pending-count", summary.pendingCount);
     replaceText(root, "mission-actual-total", money(summary.actualCost));
-    replaceContent(root, "panel", full ? resultTable(summary, true, state) : "");
+    replaceContent(root, "results", full ? resultTable(summary, true, state) : "");
     replaceContent(
       root,
       "actions",
@@ -608,24 +608,24 @@ function reviewPanel(state, summary) {
   if (summary.stage === "checking") {
     return renderTemplate("shop-review-needs-checks", (root) => {
       setAttributes(
-        view(root, "primary"),
+        view(root, "next-button"),
         summary.checks.length ? { "data-mission-tab": "checks" } : { "data-mission-action": "prepare" },
       );
       replaceText(
         root,
-        "h2",
+        "heading",
         summary.checks.length
           ? "Finish the stock checks first."
           : "Your stock checks are done. Build your list.",
       );
       replaceContent(
         root,
-        "p",
+        "instructions",
         summary.checks.length
           ? `${summary.checks.length} ${summary.checks.length === 1 ? "amount still needs" : "amounts still need"} checking. Accept them in Check what is left before saving this shop's list.`
           : "Build the list to review the products, quantities and cost for this visit.",
       );
-      replaceText(root, "primary-2", summary.checks.length ? "Finish stock checks" : "Build my list");
+      replaceText(root, "next-label", summary.checks.length ? "Finish stock checks" : "Build my list");
     });
   }
   if (summary.stage === "ready") return readyPanel(state, summary);
