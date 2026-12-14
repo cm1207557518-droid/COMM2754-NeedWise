@@ -1,4 +1,3 @@
-// 先估算每种用品的缺口，再从可选商品里挑出预算内的组合。
 export const money = (pence) => `£${(pence / 100).toFixed(2)}`;
 export const defaultPrefs = {
   budget: 3500,
@@ -20,6 +19,7 @@ export const defaultPrefs = {
   mode: "minimal-waste",
   adjustments: [],
 };
+
 export function todayISO() {
   const today = new Date();
   const month = String(today.getMonth() + 1).padStart(2, "0");
@@ -34,11 +34,9 @@ export function validNumber(value, minimum, maximum, integer = false) {
 
 export function isISODate(value) {
   if (typeof value !== "string") return false;
-  return (
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(value + "T00:00:00Z")) &&
-    new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value
-  );
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 export function addDays(date, days) {
@@ -53,7 +51,7 @@ export function daysBetween(from, to) {
   return Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000);
 }
 
-// 上次估计占 55%，当天实际用量占 45%。没有记录的日子跳过。
+// Each recorded day counts for 45%, with 55% carried over from the previous estimate.
 function usageSummary(category, asOf) {
   let rate = Math.max(0, category.daily);
   const dated = (category.observations ?? []).filter(
@@ -62,9 +60,7 @@ function usageSummary(category, asOf) {
       record.date <= asOf &&
       Number.isFinite(record.amount) &&
       record.amount >= 0 &&
-      Number.isInteger(record.days) &&
-      record.days >= 1 &&
-      record.days <= 365,
+      validNumber(record.days, 1, 365, true),
   );
   if (!dated.length) {
     for (const observation of category.history) {
@@ -72,7 +68,8 @@ function usageSummary(category, asOf) {
     }
     return { rate, observedDays: category.history.length, lastDate: null };
   }
-  // 多天的用量先平摊。同一天的多笔记录先相加，再更新一次估计。
+
+  // Spread usage across the days covered and add overlapping records.
   const changes = new Map();
   function change(date, amount, count) {
     const current = changes.get(date) ?? { amount: 0, count: 0 };
@@ -100,7 +97,7 @@ function usageSummary(category, asOf) {
     activeRecords += delta.count;
     if (activeRecords > 0) {
       const duration = daysBetween(dates[index], dates[index + 1]);
-      // 这段时间每天用量相同，可以一次算完连续多天的加权平均。
+      // Apply the same daily rate for the whole interval, skipping days without records.
       rate = actualDaily + (rate - actualDaily) * Math.pow(0.55, duration);
       observedDays += duration;
     }
@@ -135,7 +132,7 @@ export function estimateDemand(category, prefs, days, asOf = todayISO()) {
   return demandForDays(rate, activeAdjustments(prefs), days, asOf);
 }
 
-// 只在旅行或访客开始、结束时分段，各段总用量 = 天数 × 日用量 × 倍数。
+// Daily usage only changes at the start or end of a trip or visit.
 function demandForDays(rate, adjustments, days, asOf) {
   const end = addDays(asOf, Math.ceil(days));
   const boundaries = new Set([asOf, end]);
@@ -160,7 +157,7 @@ export function projectedStock(category, prefs, date = todayISO()) {
   const recorded = isISODate(category.stockDate) ? category.stockDate : todayISO();
   if (date <= recorded) return Math.max(0, category.stock);
 
-  // 从上次盘点日开始估算消耗，保留当时的盘点记录。
+  // Forecast from the last stock check without changing the recorded amount.
   const days = daysBetween(recorded, date);
   const used = estimateDemand(category, prefs, days, recorded);
   return Math.max(0, category.stock - used);
@@ -205,11 +202,11 @@ export function predict(category, prefs, asOf = todayISO()) {
 
   function gap(demand) {
     const missing = demand + safety - estimatedStock;
-    // 扣除浮点误差，避免把 5.0000000001 向上取整成 6。
+    // Avoid rounding 5.0000000001 up to 6.
     return Math.max(0, Math.ceil(missing - 1e-9));
   }
 
-  // 先算多久用完，再算多久会动用备用量。
+  // Start planning before the household dips into its safety stock.
   const days = rate > 0 ? daysToUse(estimatedStock, rate, adjustments, asOf) : Infinity;
   const safetyDays = daysToUse(estimatedStock - safety, rate, adjustments, asOf);
   const buyIn = Number.isFinite(safetyDays)
@@ -253,31 +250,34 @@ export function predict(category, prefs, asOf = todayISO()) {
 }
 
 const clean = (value) => (typeof value === "string" ? value.trim().toLocaleLowerCase("en-GB") : "");
-export function productCheck(product, p) {
+
+function validPack(product) {
+  return (
+    Number.isFinite(product.pack) && product.pack > 0 &&
+    Number.isSafeInteger(product.price) && product.price > 0
+  );
+}
+
+export function productCheck(product, prefs) {
   const conflicts = [];
   const unknowns = [];
   const matches = [];
-  if (
-    !Number.isFinite(product.pack) ||
-    product.pack <= 0 ||
-    !Number.isSafeInteger(product.price) ||
-    product.price <= 0
-  ) {
+  if (!validPack(product)) {
     conflicts.push("Pack size or price is invalid.");
   }
-  if (p.fragranceFree) {
+  if (prefs.fragranceFree) {
     if (product.fragrance === "yes") conflicts.push("Conflicts with the fragrance-free requirement.");
     else if (product.fragrance !== "no") unknowns.push("Fragrance attribute is unknown.");
     else matches.push("Marked fragrance-free in this catalogue.");
   }
-  const excludedBrands = (p.excludedBrands ?? []).map(clean).filter(Boolean);
+  const excludedBrands = (prefs.excludedBrands ?? []).map(clean).filter(Boolean);
   if (excludedBrands.length) {
-    if (!clean(product.brand)) unknowns.push("Brand is unknown; brand exclusions cannot be checked.");
-    else if (excludedBrands.includes(clean(product.brand)))
-      conflicts.push(`Excluded brand: ${product.brand}.`);
+    const brand = clean(product.brand);
+    if (!brand) unknowns.push("Brand is unknown; brand exclusions cannot be checked.");
+    else if (excludedBrands.includes(brand)) conflicts.push(`Excluded brand: ${product.brand}.`);
     else matches.push("Brand does not match your exclusions.");
   }
-  const excludedIngredients = (p.excludedIngredients ?? []).map(clean).filter(Boolean);
+  const excludedIngredients = (prefs.excludedIngredients ?? []).map(clean).filter(Boolean);
   if (excludedIngredients.length) {
     const validList =
       Array.isArray(product.ingredients) && product.ingredients.every((value) => typeof value === "string");
@@ -295,21 +295,24 @@ export function productCheck(product, p) {
       else matches.push("No listed ingredient matches your exclusions. This is not a safety assessment.");
     }
   }
-  return {
-    status: conflicts.length ? "Conflict" : unknowns.length ? "Unknown" : "Match",
-    reasons: [...conflicts, ...unknowns, ...matches].length
-      ? [...conflicts, ...unknowns, ...matches]
-      : ["No active hard constraints. Ingredient suitability has not been assessed."],
-  };
+  let status = "Match";
+  if (conflicts.length) status = "Conflict";
+  else if (unknowns.length) status = "Unknown";
+  const reasons = [...conflicts, ...unknowns, ...matches];
+  if (!reasons.length) {
+    reasons.push("No active hard constraints. Ingredient suitability has not been assessed.");
+  }
+  return { status, reasons };
 }
 
-function normalisedWeights(p) {
-  const value = (weight) => (Number.isFinite(weight) ? Math.max(0, weight ?? 0) : 0);
+// Convert the four weights to shares of the total.
+function normalisedWeights(prefs) {
+  const value = (weight) => (Number.isFinite(weight) ? Math.max(0, weight) : 0);
   const weights = {
-    price: value(p.priceWeight),
-    need: value(p.needWeight),
-    preference: value(p.preferenceWeight),
-    eco: value(p.ecoWeight),
+    price: value(prefs.priceWeight),
+    need: value(prefs.needWeight),
+    preference: value(prefs.preferenceWeight),
+    eco: value(prefs.ecoWeight),
   };
   const sum = weights.price + weights.need + weights.preference + weights.eco;
   if (!sum) return { price: 0.45, need: 0.4, preference: 0.15, eco: 0 };
@@ -321,47 +324,71 @@ function normalisedWeights(p) {
   };
 }
 
-function choiceMetrics(f, product, count, maxUnit, p) {
-  const extra = Math.max(0, count * product.pack - f.need);
-  const preferred = (p.preferredBrands ?? []).map(clean).filter(Boolean);
-  const brandFit = preferred.length
-    ? product.brand && preferred.includes(clean(product.brand))
-      ? 1
-      : product.brand
-        ? 0
-        : 0.25
-    : 0.5;
-  const fragranceFit = product.fragrance === "no" ? 1 : product.fragrance !== "yes" ? 0.25 : 0.5;
+function preferenceScore(product, prefs) {
+  let fragrance = 0.25;
+  if (product.fragrance === "no") fragrance = 1;
+  else if (product.fragrance === "yes") fragrance = 0.5;
+
+  const preferred = (prefs.preferredBrands ?? []).map(clean).filter(Boolean);
+  if (!preferred.length) return fragrance;
+
+  let brand = 0;
+  if (!product.brand) brand = 0.25;
+  else if (preferred.includes(clean(product.brand))) brand = 1;
+  return brand * 0.8 + fragrance * 0.2;
+}
+
+function choiceMetrics(forecast, product, count, maxUnit, prefs) {
+  const extra = Math.max(0, count * product.pack - forecast.need);
   const metrics = {
     price: Math.max(0, 1 - product.price / product.pack / maxUnit),
-    need: 1 / (1 + extra / Math.max(1, f.need)),
-    preference: preferred.length ? brandFit * 0.8 + fragranceFit * 0.2 : fragranceFit,
+    need: 1 / (1 + extra / Math.max(1, forecast.need)),
+    preference: preferenceScore(product, prefs),
     eco: product.eco === "yes" ? 1 : 0,
   };
-  const weights = normalisedWeights(p);
+  const weights = normalisedWeights(prefs);
   const contributions = {
     price: weights.price * metrics.price,
     need: weights.need * metrics.need,
     preference: weights.preference * metrics.preference,
-    eco: p.ecoPackaging ? weights.eco * metrics.eco : 0,
+    eco: prefs.ecoPackaging ? weights.eco * metrics.eco : 0,
   };
   const quality = contributions.price + contributions.need + contributions.preference + contributions.eco;
   return { extra, metrics, contributions, quality };
 }
 
-function objective(f, cost, coverage, metrics, quality, p) {
-  const urgency = 1 + f.category.priority * 0.25 + (f.days <= p.lead ? 0.5 : 0);
-  const mode = p.mode ?? "minimal-waste";
-  let secondary = metrics.need + quality * 0.0001;
-  if (mode === "lowest-cost") secondary = 1 - cost / Math.max(1, p.budget + 1) + quality * 0.0001;
-  if (mode === "preference-first")
-    secondary = metrics.preference * 0.8 + metrics.eco * (p.ecoPackaging ? 0.2 : 0) + quality * 0.0001;
-  if (mode === "balanced") secondary = quality;
-  // Stock coverage and urgency dominate the mode's tie-break. The score is reproducible.
-  return urgency * (coverage * 1000000 + secondary);
+// Meeting urgent needs carries the most weight. The chosen mode breaks close ties.
+function objective(forecast, cost, coverage, metrics, quality, prefs) {
+  let urgency = 1 + forecast.category.priority * 0.25;
+  if (forecast.days <= prefs.lead) urgency += 0.5;
+
+  const tieBreak = quality * 0.0001;
+  let secondary = metrics.need + tieBreak;
+  if (prefs.mode === "lowest-cost") {
+    secondary = 1 - cost / Math.max(1, prefs.budget + 1) + tieBreak;
+  } else if (prefs.mode === "preference-first") {
+    const packaging = prefs.ecoPackaging ? metrics.eco * 0.2 : 0;
+    secondary = metrics.preference * 0.8 + packaging + tieBreak;
+  } else if (prefs.mode === "balanced") {
+    secondary = quality;
+  }
+  return urgency * (coverage * 1_000_000 + secondary);
 }
 
-export function choices(f, products, p) {
+function matchingProducts(categoryId, products, prefs) {
+  const matches = [];
+  let maxUnit = 0.0001;
+  for (const product of products) {
+    if (product.category !== categoryId) continue;
+    const check = productCheck(product, prefs);
+    if (check.status !== "Match") continue;
+    matches.push({ product, reasons: check.reasons });
+    maxUnit = Math.max(maxUnit, product.price / product.pack);
+  }
+  return { matches, maxUnit };
+}
+
+export function choices(forecast, products, prefs) {
   const empty = {
     product: null,
     count: 0,
@@ -370,57 +397,53 @@ export function choices(f, products, p) {
     extra: 0,
     score: 0,
     reason:
-      f.need === 0
+      forecast.need === 0
         ? "Current stock covers the planning period and safety stock."
         : "Not funded in this plan.",
   };
-  if (f.need === 0) return [empty];
-  const candidates = products.filter(
-    (product) => product.category === f.category.id && productCheck(product, p).status === "Match",
-  );
-  const maxUnit = Math.max(0.0001, ...candidates.map((product) => product.price / product.pack));
+  if (forecast.need === 0) return [empty];
+  const { matches, maxUnit } = matchingProducts(forecast.category.id, products, prefs);
   const options = [empty];
-  for (const product of candidates) {
-    const maxCount = Math.min(100, Math.ceil(f.need / product.pack), Math.floor(p.budget / product.price));
+  for (const { product, reasons } of matches) {
+    const packsNeeded = Math.ceil(forecast.need / product.pack);
+    const packsAffordable = Math.floor(prefs.budget / product.price);
+    const maxCount = Math.min(100, packsNeeded, packsAffordable);
     for (let count = 1; count <= maxCount; count++) {
       const cost = count * product.price;
-      const coverage = Math.min(1, (count * product.pack) / f.need);
-      const detail = choiceMetrics(f, product, count, maxUnit, p);
+      const coverage = Math.min(1, (count * product.pack) / forecast.need);
+      const detail = choiceMetrics(forecast, product, count, maxUnit, prefs);
       options.push({
         product,
         count,
         cost,
         coverage,
         extra: detail.extra,
-        score: objective(f, cost, coverage, detail.metrics, detail.quality, p),
+        score: objective(forecast, cost, coverage, detail.metrics, detail.quality, prefs),
         metrics: detail.metrics,
         contributions: detail.contributions,
-        reason: `Covers ${Math.round(coverage * 100)}% of the forecast gap; ${Number(detail.extra.toFixed(2))} ${f.category.unit} extra. ${p.mode ?? "minimal-waste"} mode; ${productCheck(product, p).reasons.join(" ")}`,
+        reason:
+          `Covers ${Math.round(coverage * 100)}% of the forecast gap; ` +
+          `${Number(detail.extra.toFixed(2))} ${forecast.category.unit} extra. ` +
+          `${prefs.mode ?? "minimal-waste"} mode; ${reasons.join(" ")}`,
       });
     }
   }
   return options;
 }
-// Describe an exact task quantity using the same forecast and catalogue scale
-// as the optimiser. Quality remains a percentage; objectiveScore ranks modes.
-export function choiceDetails(f, product, count, products, p) {
-  const check = productCheck(product, p);
-  const eligible = products
-    .filter((item) => item.category === f.category.id)
-    .filter((product) => productCheck(product, p).status === "Match");
-  const maxUnit = Math.max(0.0001, ...eligible.map((product) => product.price / product.pack));
-  const validQuantity = Number.isInteger(count) && count >= 0 && count <= 100;
-  const validProduct =
-    Number.isFinite(product.pack) &&
-    product.pack > 0 &&
-    Number.isSafeInteger(product.price) &&
-    product.price > 0;
-  const quantity = validQuantity ? count : 0;
+
+export function choiceDetails(forecast, product, count, products, prefs) {
+  const check = productCheck(product, prefs);
+  const { maxUnit } = matchingProducts(forecast.category.id, products, prefs);
+  const quantity = validNumber(count, 0, 100, true) ? count : 0;
+  const validProduct = validPack(product);
   const cost = validProduct ? quantity * product.price : 0;
-  const coverage =
-    f.need > 0 && validProduct ? Math.min(1, (quantity * product.pack) / f.need) : f.need === 0 ? 1 : 0;
+  let coverage = 0;
+  if (forecast.need === 0) coverage = 1;
+  else if (forecast.need > 0 && validProduct) {
+    coverage = Math.min(1, (quantity * product.pack) / forecast.need);
+  }
   const detail = validProduct
-    ? choiceMetrics(f, product, quantity, maxUnit, p)
+    ? choiceMetrics(forecast, product, quantity, maxUnit, prefs)
     : {
         extra: 0,
         metrics: { price: 0, need: 0, preference: 0, eco: 0 },
@@ -440,45 +463,61 @@ export function choiceDetails(f, product, count, products, p) {
     quality: detail.quality,
     score: check.status === "Match" ? Math.round(detail.quality * 10000) / 100 : 0,
     objectiveScore:
-      check.status === "Match" && quantity > 0 && f.need > 0
-        ? objective(f, cost, coverage, detail.metrics, detail.quality, p)
+      check.status === "Match" && quantity > 0 && forecast.need > 0
+        ? objective(forecast, cost, coverage, detail.metrics, detail.quality, prefs)
         : 0,
-    affordable: validProduct && validQuantity && quantity > 0 && cost <= p.budget,
+    affordable: validProduct && quantity > 0 && cost <= prefs.budget,
   };
 }
 
-export function candidateDetails(f, products, p) {
-  const candidates = products.filter((product) => product.category === f.category.id);
+function describeOption(forecast, detail, prefs) {
+  if (detail.check.status !== "Match") return detail.check.reasons.join(" ");
+  if (forecast.need === 0) {
+    return "Current stock covers the planning period and safety stock. No purchase is needed.";
+  }
+  if (!detail.affordable) return "No pack fits the remaining budget after other shopping items.";
+
+  let packaging = "Packaging attribute is a labelled catalogue field.";
+  if (!prefs.ecoPackaging) {
+    packaging = "Packaging preference is off; eco contribution is zero.";
+  } else if (detail.product.eco !== "yes") {
+    packaging = "No positive packaging evidence; eco contribution is zero.";
+  }
+
+  const packs = detail.count === 1 ? "pack" : "packs";
+  return (
+    `Reference option: ${detail.count} ${packs}, ${money(detail.cost)}, ` +
+    `${Number(detail.extra.toFixed(2))} ${forecast.category.unit} extra. ` +
+    `${prefs.mode ?? "minimal-waste"} mode. ${packaging}`
+  );
+}
+
+export function candidateDetails(forecast, products, prefs) {
+  const candidates = products.filter((product) => product.category === forecast.category.id);
   const best = new Map();
-  for (const option of choices(f, products, p)) {
+  for (const option of choices(forecast, products, prefs)) {
     if (!option.product) continue;
     const old = best.get(option.product.id);
     if (
       !old ||
       option.score > old.score + 1e-9 ||
       (Math.abs(option.score - old.score) <= 1e-9 && option.cost < old.cost)
-    )
+    ) {
       best.set(option.product.id, option);
+    }
   }
   return candidates
     .map((product) => {
       const referenceCount =
-        f.need > 0 && Number.isFinite(product.pack) && product.pack > 0
-          ? Math.max(1, Math.min(100, Math.ceil(f.need / product.pack)))
+        forecast.need > 0 && Number.isFinite(product.pack) && product.pack > 0
+          ? Math.max(1, Math.min(100, Math.ceil(forecast.need / product.pack)))
           : 0;
       const count = best.get(product.id)?.count ?? referenceCount;
-      const detail = choiceDetails(f, product, count, products, p);
+      const detail = choiceDetails(forecast, product, count, products, prefs);
       return {
         ...detail,
         recommended: best.has(product.id),
-        reason:
-          detail.check.status !== "Match"
-            ? detail.check.reasons.join(" ")
-            : f.need === 0
-              ? "Current stock covers the planning period and safety stock. No purchase is needed."
-              : !detail.affordable
-                ? "No pack fits the remaining budget after other shopping items."
-                : `Reference option: ${count} pack${count === 1 ? "" : "s"}, ${money(detail.cost)}, ${Number(detail.extra.toFixed(2))} ${f.category.unit} extra. ${p.mode ?? "minimal-waste"} mode. ${!p.ecoPackaging ? "Packaging preference is off; eco contribution is zero." : product.eco !== "yes" ? "No positive packaging evidence; eco contribution is zero." : "Packaging attribute is a labelled catalogue field."}`,
+        reason: describeOption(forecast, detail, prefs),
       };
     })
     .sort(
@@ -492,7 +531,7 @@ export function candidateDetails(f, products, p) {
     );
 }
 
-// 每类用品可以选一个规格和件数，也可以不买。金额一律按便士计算。
+// Try one option per category, including buying nothing. All costs are in pence.
 export function optimise(categories, products, prefs, asOf = todayISO()) {
   const forecasts = categories.map((category) => predict(category, prefs, asOf));
   let plans = new Map([[0, { score: 0, items: [] }]]);
@@ -502,7 +541,7 @@ export function optimise(categories, products, prefs, asOf = todayISO()) {
     const options = choices(forecast, products, prefs);
     const next = new Map();
 
-    // 给每张已有清单加上这一类用品。相同花费只留得分更高的清单。
+    // For each amount spent, keep only the shopping list with the highest score.
     for (const [spent, plan] of plans) {
       for (const option of options) {
         const cost = spent + option.cost;
@@ -516,7 +555,7 @@ export function optimise(categories, products, prefs, asOf = todayISO()) {
       }
     }
 
-    // 从便宜到贵查看。更贵又不加分的清单，下一轮无需再比较。
+    // Skip more expensive lists that score no better than a cheaper one.
     plans = new Map();
     winner = null;
     const costs = [...next.keys()].sort((a, b) => a - b);
