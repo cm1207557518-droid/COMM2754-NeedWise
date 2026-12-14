@@ -1,0 +1,27 @@
+import { renderTemplate, replaceText } from "./dom.js";
+import { money, productCheck } from "../engine.js";
+import { availableBudget, nextShoppingDate, recommendationCatalogue } from "../household.js";
+import { modeLabels } from "./ui.js";
+
+export function renderPreferenceImpact(state) {
+  const prefs = state.prefs;
+  const products = recommendationCatalogue(state);
+  const matching = products.filter(
+    (product) => productCheck(product, prefs).status === "Match",
+  ).length;
+  const budget = money(availableBudget(state));
+  const visit = new Date(`${nextShoppingDate(state)}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return renderTemplate("preference-impact", (root) => {
+    replaceText(root, '[data-view="mode"]', modeLabels[prefs.mode] || "Minimal waste");
+    replaceText(root, '[data-view="summary-budget"]', budget);
+    replaceText(root, '[data-view="summary-matching"]', matching);
+    replaceText(root, '[data-view="budget"]', budget);
+    replaceText(root, '[data-view="visit"]', visit);
+    replaceText(root, '[data-view="matching"]', matching);
+  });
+}

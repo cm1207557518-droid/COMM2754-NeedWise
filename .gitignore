@@ -1,6 +1,3 @@
-node_modules/
 .DS_Store
 .env*
-__pycache__/
-.test-artifacts/
-/.flux/
+node_modules/

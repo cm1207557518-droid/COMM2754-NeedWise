@@ -1,0 +1,91 @@
+<template id="weekly-comparison">
+  <p class="weekly-preview" aria-live="polite">
+    This shop:
+    <strong>
+      <span class="old-cost"></span>
+      →
+      <span class="new-cost"></span>
+    </strong>
+    · Essentials to check:
+    <strong>
+      <span class="old-count"></span>
+      →
+      <span class="new-count"></span>
+    </strong>
+    . Save to use this date and budget.
+  </p>
+</template>
+
+<template id="comparison-row">
+  <tr>
+    <th></th>
+    <td class="before"></td>
+    <td class="after"></td>
+  </tr>
+</template>
+
+<template id="task-comparison">
+  <section class="decision-preview" aria-live="polite">
+    <h3>Before you save</h3>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Result</th>
+            <th>Current plan</th>
+            <th>Your change</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="notice note-warn"></p>
+    <p class="field-hint">Estimated shortage. Saving a selection does not record a purchase.</p>
+  </section>
+</template>
+
+<template id="no-products">
+  <p class="muted">No products yet. Add one in Product &amp; receipt.</p>
+</template>
+
+<template id="product-option">
+  <article class="" data-page-item="" data-view="article">
+    <div class="split">
+      <strong><template data-view="name"></template></strong>
+      <span class="" data-view="span"><template data-view="span-2"></template></span>
+    </div>
+    <p class="task-product-price">
+      <strong><template data-view="strong"></template></strong>
+      /
+      <template data-view="task-product-price"></template>
+      <template data-view="unit"></template>
+    </p>
+    <p class="unit-price">
+      <template data-view="unit-price"></template>
+      <template data-view="unit-price-2"></template>
+    </p>
+    <p class="task-product-reason"><template data-view="task-product-reason"></template></p>
+    <button class="" type="button" data-task-product="" aria-pressed="" data-view="button">
+      <template data-view="button-2"></template>
+    </button>
+  </article>
+</template>
+
+<template id="product-options">
+  <section class="task-products" aria-label="" data-view="task-products">
+    <h3><template data-view="name"></template></h3>
+    <div
+      class="task-product-list"
+      data-paged-list="task-products"
+      data-page-size="2"
+      data-mobile-size="1"
+    >
+      <template data-view="task-product-list"></template>
+    </div>
+    <template data-view="workspace-pager"></template>
+  </section>
+</template>
+
+<template id="product-warning">
+  <p class="warning-text">This essential is no longer available.</p>
+</template>
