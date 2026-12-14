@@ -1,5 +1,111 @@
 import { defaultPrefs, isISODate, todayISO } from "./engine.js";
-import { seedCategories } from "./data.js";
+
+// 首次打开网站时展示的日用品和商品价格
+export const seedCategories = [
+  {
+    id: "toothpaste",
+    name: "Toothpaste",
+    unit: "ml",
+    stock: 35,
+    daily: 3,
+    priority: 3,
+    history: [],
+  },
+  {
+    id: "laundry",
+    name: "Laundry detergent",
+    unit: "ml",
+    stock: 240,
+    daily: 35,
+    priority: 3,
+    history: [],
+  },
+  {
+    id: "shampoo",
+    name: "Shampoo",
+    unit: "ml",
+    stock: 400,
+    daily: 8,
+    priority: 2,
+    history: [],
+  },
+  {
+    id: "soap",
+    name: "Hand wash",
+    unit: "ml",
+    stock: 120,
+    daily: 9,
+    priority: 2,
+    history: [],
+  },
+  {
+    id: "paper",
+    name: "Toilet paper",
+    unit: "rolls",
+    stock: 4,
+    daily: 0.3,
+    priority: 3,
+    history: [],
+  },
+  {
+    id: "bags",
+    name: "Bin bags",
+    unit: "bags",
+    stock: 15,
+    daily: 0.5,
+    priority: 1,
+    history: [],
+  },
+];
+// Entire catalogue is synthetic. Barcodes are internal demo identifiers, not real GTINs.
+const row = (id, category, name, pack, price, fragrance, discount, ingredients = []) => ({
+  id,
+  category,
+  name,
+  pack,
+  price,
+  fragrance,
+  discount,
+  ingredients,
+  barcode: `DEMO-${id}`,
+  brand:
+    name.startsWith("Family") || name.startsWith("Bulk")
+      ? "Family Home"
+      : ["Simple", "Sensitive", "Gentle", "Plain"].some((word) => name.startsWith(word))
+        ? "Gentle Home"
+        : "Everyday Home",
+  eco: ["05", "08", "11", "12", "13", "16", "17"].includes(id)
+    ? "yes"
+    : ["03", "06", "09", "15", "18"].includes(id)
+      ? "no"
+      : "unknown",
+  ingredientsKnown: true,
+  source: "NeedWise synthetic teaching dataset; attributes are illustrative",
+  priceDate: "2026-12-07",
+  priceType: "demo",
+});
+export const products = [
+  row("01", "toothpaste", "Everyday Mint", 75, 190, "yes", 10, ["Flavour"]),
+  row("02", "toothpaste", "Simple Paste", 100, 310, "no", 5),
+  row("03", "toothpaste", "Family Mint", 150, 420, "yes", 25, ["Flavour"]),
+  row("04", "laundry", "Everyday Wash", 750, 360, "yes", 8, ["Fragrance"]),
+  row("05", "laundry", "Sensitive Wash", 1000, 520, "no", 5),
+  row("06", "laundry", "Family Wash", 2000, 790, "yes", 35, ["Fragrance"]),
+  row("07", "shampoo", "Daily Shampoo", 250, 250, "yes", 12, ["Fragrance"]),
+  row("08", "shampoo", "Gentle Shampoo", 300, 430, "no", 5),
+  row("09", "shampoo", "Family Shampoo", 750, 650, "yes", 40, ["Fragrance"]),
+  row("10", "soap", "Fresh Hand Wash", 250, 145, "yes", 10, ["Fragrance"]),
+  row("11", "soap", "Plain Hand Wash", 300, 250, "no", 0),
+  row("12", "soap", "Refill Pouch", 500, 320, "no", 30),
+  row("13", "paper", "Essential Rolls", 4, 220, "no", 5),
+  row("14", "paper", "Soft Rolls", 6, 380, "no", 15),
+  row("15", "paper", "Bulk Rolls", 12, 650, "no", 35),
+  row("16", "bags", "Small Pack", 15, 150, "no", 0),
+  row("17", "bags", "Standard Pack", 30, 270, "no", 10),
+  row("18", "bags", "Bulk Pack", 60, 490, "no", 30),
+];
+
+// 浏览器中的家庭记录和多标签页保存检查
 export const initialState = () => ({
   categories: structuredClone(seedCategories).map((category) => ({
     ...category,
@@ -29,8 +135,7 @@ export class StorageConflictError extends Error {
   }
 }
 const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-const nonNegativeNumber = (value) =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0;
+const nonNegativeNumber = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 // Validate without repairing or overwriting an existing user's records.
 function assertState(value) {
   const invalid = () => {
@@ -43,13 +148,9 @@ function assertState(value) {
     !Array.isArray(value.events)
   )
     return invalid();
-  if (
-    value.revision !== undefined &&
-    (!Number.isSafeInteger(value.revision) || Number(value.revision) < 0)
-  )
+  if (value.revision !== undefined && (!Number.isSafeInteger(value.revision) || Number(value.revision) < 0))
     return invalid();
-  if (value.setupCompleted !== undefined && typeof value.setupCompleted !== "boolean")
-    return invalid();
+  if (value.setupCompleted !== undefined && typeof value.setupCompleted !== "boolean") return invalid();
   const ids = new Set();
   for (const category of value.categories) {
     if (
@@ -68,14 +169,7 @@ function assertState(value) {
     ids.add(category.id);
   }
   const prefs = value.prefs;
-  for (const field of [
-    "budget",
-    "horizon",
-    "lead",
-    "priceWeight",
-    "needWeight",
-    "preferenceWeight",
-  ]) {
+  for (const field of ["budget", "horizon", "lead", "priceWeight", "needWeight", "preferenceWeight"]) {
     if (!nonNegativeNumber(prefs[field])) return invalid();
   }
   if (
@@ -88,19 +182,16 @@ function assertState(value) {
     return invalid();
   if (
     !value.events.every(
-      (event) =>
-        isRecord(event) && typeof event.date === "string" && typeof event.message === "string",
+      (event) => isRecord(event) && typeof event.date === "string" && typeof event.message === "string",
     )
   )
     return invalid();
-  const textList = (items) =>
-    Array.isArray(items) && items.every((item) => typeof item === "string");
+  const textList = (items) => Array.isArray(items) && items.every((item) => typeof item === "string");
   for (const category of value.categories) {
     if (
       (category.packSize !== undefined &&
         (!nonNegativeNumber(category.packSize) || category.packSize === 0)) ||
-      (category.stockMethod !== undefined &&
-        !["estimated", "measured"].includes(category.stockMethod)) ||
+      (category.stockMethod !== undefined && !["estimated", "measured"].includes(category.stockMethod)) ||
       (category.safetyStock !== undefined && !nonNegativeNumber(category.safetyStock)) ||
       (category.stockDate !== undefined && !isISODate(category.stockDate)) ||
       (category.purchaseDate !== undefined && !isISODate(category.purchaseDate)) ||
@@ -163,8 +254,7 @@ function assertState(value) {
           isRecord(item) &&
           typeof item.id === "string" &&
           typeof item.label === "string" &&
-          (item.scenarioType === undefined ||
-            ["visitors", "away", "custom"].includes(item.scenarioType)) &&
+          (item.scenarioType === undefined || ["visitors", "away", "custom"].includes(item.scenarioType)) &&
           (item.scenarioType !== "away" || item.multiplier === 0) &&
           isISODate(item.start) &&
           isISODate(item.end) &&
@@ -200,8 +290,7 @@ function assertState(value) {
         (product.ingredientsKnown !== undefined && typeof product.ingredientsKnown !== "boolean") ||
         (product.source !== undefined && typeof product.source !== "string") ||
         (product.priceDate !== undefined && !isISODate(product.priceDate)) ||
-        (product.priceType !== undefined &&
-          !["demo", "snapshot"].includes(String(product.priceType)))
+        (product.priceType !== undefined && !["demo", "snapshot"].includes(String(product.priceType)))
       )
         return invalid();
       productIds.add(product.id);
@@ -216,19 +305,15 @@ function assertState(value) {
         typeof event.id !== "string" ||
         eventIds.has(event.id) ||
         typeof event.categoryId !== "string" ||
-        !["purchase", "use", "discard", "correction", "create", "delete"].includes(
-          String(event.kind),
-        ) ||
+        !["purchase", "use", "discard", "correction", "create", "delete"].includes(String(event.kind)) ||
         !isISODate(event.date) ||
         !nonNegativeNumber(event.quantity) ||
         !nonNegativeNumber(event.before) ||
         !nonNegativeNumber(event.after) ||
         typeof event.note !== "string" ||
-        (event.cost !== undefined &&
-          (!nonNegativeNumber(event.cost) || !Number.isInteger(event.cost))) ||
+        (event.cost !== undefined && (!nonNegativeNumber(event.cost) || !Number.isInteger(event.cost))) ||
         (event.productId !== undefined && typeof event.productId !== "string") ||
-        (event.missionId !== undefined &&
-          (typeof event.missionId !== "string" || !event.missionId)) ||
+        (event.missionId !== undefined && (typeof event.missionId !== "string" || !event.missionId)) ||
         (event.stockMethod !== undefined && !["estimated", "measured"].includes(event.stockMethod))
       )
         return invalid();
@@ -260,9 +345,7 @@ function assertState(value) {
   if (value.mission !== undefined && value.mission !== null) {
     const mission = value.mission;
     const uniqueTextList = (items) =>
-      textList(items) &&
-      items.every((item) => item.length > 0) &&
-      new Set(items).size === items.length;
+      textList(items) && items.every((item) => item.length > 0) && new Set(items).size === items.length;
     if (
       !isRecord(mission) ||
       typeof mission.id !== "string" ||
@@ -277,9 +360,7 @@ function assertState(value) {
       !Array.isArray(mission.checks) ||
       !Array.isArray(mission.plan) ||
       !uniqueTextList(mission.unavailableCategoryIds) ||
-      (mission.stage === "completed"
-        ? !isISODate(mission.completedAt)
-        : mission.completedAt !== null)
+      (mission.stage === "completed" ? !isISODate(mission.completedAt) : mission.completedAt !== null)
     )
       return invalid();
     const checkIds = new Set();
@@ -358,9 +439,7 @@ function openDatabase() {
     };
     request.onblocked = () => {
       settled = true;
-      reject(
-        new Error("Browser storage is blocked by another NeedWise tab. Close that tab and reload."),
-      );
+      reject(new Error("Browser storage is blocked by another NeedWise tab. Close that tab and reload."));
     };
     request.onerror = () => {
       settled = true;
@@ -483,9 +562,7 @@ export async function save(state, expectedRevision = state.revision ?? 0) {
           }
           nextState.revision = expectedRevision + 1;
           if (!Number.isSafeInteger(nextState.revision)) {
-            throw new Error(
-              "The saved data revision is too large. The stored data has not been changed.",
-            );
+            throw new Error("The saved data revision is too large. The stored data has not been changed.");
           }
           // The read and write share one transaction. Another tab must wait
           // until this transaction finishes before checking its own revision.

@@ -1,37 +1,63 @@
-import { loadTemplates, renderTemplate, setText } from "./views/dom.js";
-import { installExperience } from "./events/experience.js";
-import { installAssistant } from "./events/assistant-ui.js";
-import { installMission } from "./events/mission-ui.js";
-import { installInventory } from "./events/inventory-ui.js";
-import { installWorkspace } from "./events/workspace-ui.js";
-import { installAbout } from "./events/about-ui.js";
-import { installPreferences } from "./events/preferences-ui.js";
-import { installProductLookup } from "./events/lookup-ui.js";
-import { installScenarios, syncScenarioType } from "./events/scenarios-ui.js";
-import { readScenario } from "./scenarios.js";
-import { renderScenarioDialog } from "./views/calendar-view.js";
-import { installCalendarDetails } from "./events/calendar-ui.js";
-import { buildTaskCalendar } from "./calendar.js";
-import { addDays, todayISO, money } from "./engine.js";
 import {
-  catalogue,
-  taskList,
-  dueTasks,
-  recordStock,
-  taskPurchase,
-  completeTask,
-} from "./household.js";
-import { startScanner, stopScanner, scanBarcodeImage } from "./scanner.js";
+  renderInventory,
+  renderSetupDialog,
+  renderQuickStockDialog,
+  installInventory,
+  updateEssential,
+  addStockRecord,
+} from "./inventory.js";
+import { renderPreferences, installPreferences, updatePreferences } from "./preferences.js";
+import { renderShop, installShop } from "./shop.js";
+import { byId, renderTemplate, loadTemplates, setText, installWorkspace, installAbout } from "./ui.js";
+import { renderLookup, installProductLookup, renderCaptureDialogs, updateProduct } from "./products.js";
+import {
+  renderCalendar,
+  installScenarios,
+  syncScenarioType,
+  readScenario,
+  renderScenarioDialog,
+  installCalendarDetails,
+  buildTaskCalendar,
+} from "./calendar.js";
+import { renderHome, installAssistant } from "./assistant.js";
+import { installTasks } from "./tasks.js";
+import { addDays, todayISO, money } from "./engine.js";
+import { catalogue, taskList, dueTasks, recordStock, taskPurchase, completeTask } from "./household.js";
+import { startScanner, stopScanner, scanBarcodeImage } from "./capture.js";
 import { initialState, load, save, StorageConflictError } from "./storage.js";
-import { pageLabels, renderPage } from "./views/views.js";
-import { renderCaptureDialogs } from "./views/lookup-view.js";
-import { updatePreferences, updateEssential, addStockRecord, updateProduct } from "./forms.js";
+
+// 每个页面的标题和内容放在一起。旧书签也能打开对应的新页面。
+const pages = {
+  dashboard: { title: "Shopping assistant", render: () => renderHome(state) },
+  settings: { title: "Household preferences", render: () => renderPreferences(state) },
+  inventory: { title: "Check your stock", render: () => renderInventory(state) },
+  shopping: { title: "Shop", render: () => renderShop(state) },
+  calendar: { title: "Refill calendar", render: () => renderCalendar(state, calendarOptions) },
+  lookup: { title: "Product & receipt", render: () => renderLookup(state) },
+};
+
+function pageName(name) {
+  if (name === "shop-setup") return "shopping";
+  if (["assistant", "about", "lab"].includes(name)) return "dashboard";
+  if (Object.hasOwn(pages, name)) return name;
+}
+
+// 这些弹窗可以从多个页面打开，每次只创建一份。
+function sharedDialogs() {
+  return (
+    renderTemplate("task-dialog") +
+    renderSetupDialog(state) +
+    renderQuickStockDialog() +
+    renderCaptureDialogs(state, lookupId) +
+    renderScenarioDialog(calendarOptions.date)
+  );
+}
 
 // 先准备页面模板，再绑定按钮、读取本地记录并显示当前页面。
 try {
   await loadTemplates();
 } catch (error) {
-  getElement("content").textContent = "Unable to load the page. Please reload NeedWise.";
+  byId("content").textContent = "Unable to load the page. Please reload NeedWise.";
   throw error;
 }
 
@@ -46,20 +72,12 @@ let startupWarning = "";
 let conflictPending = false;
 let formDirty = false;
 let refreshPending = false;
-let experience = null;
-let assistant = null;
-let mission = null;
-let inventory = null;
-let preferences = null;
-let productLookup = null;
-let calendarDetails = null;
-let workspace = null;
 let lastRenderedDate = todayISO();
 let dismissedReminderKey = "";
 let captureSession = 0;
 const calendarOptions = {
-  date: todayISO(),
-  month: todayISO().slice(0, 7),
+  date: lastRenderedDate,
+  month: lastRenderedDate.slice(0, 7),
   categoryId: "",
   view: "month",
   includePlan: true,
@@ -71,10 +89,6 @@ try {
   }
 } catch {
   // Returning to the page still checks for updates if messaging is unavailable.
-}
-
-function getElement(id) {
-  return document.getElementById(id);
 }
 
 // Dismissing a reminder changes this session's display, never a purchase record.
@@ -108,8 +122,7 @@ function workspaceDrafts(submittedForm = "") {
     const changed = fields.filter((field) => {
       if (["checkbox", "radio"].includes(field.type)) return field.checked !== field.defaultChecked;
       if (field instanceof HTMLSelectElement) {
-        const original =
-          [...field.options].find((option) => option.defaultSelected) || field.options[0];
+        const original = [...field.options].find((option) => option.defaultSelected) || field.options[0];
         return field.value !== original?.value;
       }
       return field.value !== field.defaultValue;
@@ -119,8 +132,8 @@ function workspaceDrafts(submittedForm = "") {
       {
         id: form.id,
         routineNotice:
-          form.id === "adjustmentForm" && !getElement("routineDraft")?.hidden
-            ? getElement("routineDraft")?.textContent
+          form.id === "adjustmentForm" && !byId("routineDraft")?.hidden
+            ? byId("routineDraft")?.textContent
             : "",
         values: changed.map((field) => ({
           name: field.name,
@@ -134,38 +147,34 @@ function workspaceDrafts(submittedForm = "") {
 
 function restoreWorkspaceDrafts(drafts) {
   for (const draft of drafts) {
-    if (!getElement(draft.id)) continue;
-    const fields = [
-      ...getElement(draft.id).querySelectorAll("input[name], select[name], textarea[name]"),
-    ];
+    if (!byId(draft.id)) continue;
+    const fields = [...byId(draft.id).querySelectorAll("input[name], select[name], textarea[name]")];
     for (const value of draft.values) {
       const field = fields.find(
-        (field) =>
-          field.name === value.name && (value.checked === null || field.value === value.value),
+        (field) => field.name === value.name && (value.checked === null || field.value === value.value),
       );
       if (!field) continue;
       if (value.checked === null) field.value = value.value;
       else field.checked = value.checked;
       if (field.type === "range") {
-        const output = getElement(field.name + "Value");
+        const output = byId(field.name + "Value");
         if (output) output.textContent = field.value;
       }
     }
-    getElement(draft.id).querySelectorAll(".preference-picker").forEach(updatePreferenceSummary);
-    if (draft.routineNotice && getElement("routineDraft")) {
-      getElement("routineDraft").hidden = false;
-      getElement("routineDraft").textContent = draft.routineNotice;
+    byId(draft.id).querySelectorAll(".preference-picker").forEach(updatePreferenceSummary);
+    if (draft.routineNotice && byId("routineDraft")) {
+      byId("routineDraft").hidden = false;
+      byId("routineDraft").textContent = draft.routineNotice;
     }
-    if (draft.id === "weeklyPlanForm") experience.updateWeeklyPreview();
+    if (draft.id === "weeklyPlanForm") tasks.updateWeeklyPreview();
     if (draft.id !== "assistantForm") formDirty = true;
   }
-  preferences?.updateImpact();
+  preferences.updateImpact();
 }
 
 function updatePreferenceSummary(picker) {
   const selected = [...picker.querySelectorAll("input:checked")].map((input) => input.value);
-  picker.querySelector("span[id$='Prompt']").textContent =
-    selected.join(", ") || "Choose from the list";
+  picker.querySelector("span[id$='Prompt']").textContent = selected.join(", ") || "Choose from the list";
 }
 
 function hasOpenEditor() {
@@ -175,21 +184,20 @@ function hasOpenEditor() {
     ) ||
     formDirty ||
     workspaceDrafts().length > 0 ||
-    Boolean(experience?.hasDraft()) ||
-    Boolean(assistant?.hasDraft())
+    tasks.hasDraft() ||
+    assistant.hasDraft()
   );
 }
 
 function markConflict() {
   conflictPending = true;
-  error = true;
-  message =
-    "Another tab saved newer changes. Your entries are still here, but have not been saved. Load the latest data before editing again.";
-  showStatus();
+  showError(
+    "Another tab saved newer changes. Your entries are still here, but have not been saved. Load the latest data before editing again.",
+  );
 }
 
 function showStatus() {
-  const status = getElement("status");
+  const status = byId("status");
   status.replaceChildren();
   if (startupWarning) {
     const warning = document.createElement("div");
@@ -200,7 +208,7 @@ function showStatus() {
   if (message) {
     const notice = document.createElement("div");
     fillNotice(notice);
-    notice.insertAdjacentHTML("beforeend", experience.undoMarkup());
+    notice.insertAdjacentHTML("beforeend", tasks.undoMarkup());
     status.append(notice);
   }
   showDialogNotices();
@@ -215,7 +223,7 @@ function fillNotice(notice) {
   label.textContent = message;
   notice.replaceChildren(label);
   if (conflictPending) {
-    notice.append(getElement("reload-button").content.cloneNode(true));
+    notice.append(byId("reload-button").content.cloneNode(true));
   }
 }
 
@@ -226,8 +234,7 @@ function showDialogNotices() {
       notice = document.createElement("div");
       notice.setAttribute("role", "status");
       const heading =
-        dialog.querySelector(".assistant-conversation-head, .dialog-header") ||
-        dialog.querySelector("h2");
+        dialog.querySelector(".assistant-conversation-head, .dialog-header") || dialog.querySelector("h2");
       heading?.after(notice);
     }
     fillNotice(notice);
@@ -237,54 +244,29 @@ function showDialogNotices() {
 
 // 数据冲突时仍然允许浏览页面、关闭弹窗和加载最新记录。
 function updateControls() {
-  getElement("content").setAttribute("aria-busy", String(savePending));
+  byId("content").setAttribute("aria-busy", String(savePending));
   const dataForms = "form:not(#lookupForm)";
-  const editActions = [
-    "recordProduct",
-    "edit",
-    "buy",
-    "addItem",
-    "deleteItem",
-    "record",
-    "completeTask",
-    "editTask",
-    "postponeTask",
-    "rejectTask",
-    "restoreTask",
-    "removeAdjustment",
-    "addScenario",
-    "editScenario",
-    "useScan",
-    "queryPublic",
-    "quickStock",
-    "setupHousehold",
-    "undoPlan",
-    "openCapture",
-    "assistantAction",
-    "assistantPrompt",
-    "assistantReceipt",
-    "missionAction",
-    "missionCheckStock",
-    "missionConfirm",
-    "missionEdit",
-    "missionAvailable",
-    "missionUnavailable",
-  ];
+  const editActions = `
+    #receiptRead, #receiptParse, [data-use-scan], [data-query-public], [data-open-capture],
+    [data-record-product], [data-edit], [data-add-item], [data-delete-item], [data-record],
+    [data-quick-stock], [data-setup-household], [data-undo-plan], [data-complete-task],
+    [data-edit-task], [data-postpone-task], [data-reject-task], [data-restore-task],
+    [data-remove-adjustment], [data-add-scenario], [data-edit-scenario],
+    [data-assistant-action], [data-assistant-prompt], [data-assistant-receipt],
+    [data-mission-action], [data-mission-check-stock], [data-mission-confirm],
+    [data-mission-edit], [data-mission-available], [data-mission-unavailable]
+  `;
+  const locked = !canSave();
   for (const button of document.querySelectorAll("button")) {
     const closesDialog = button.matches("[data-close], [data-close-capture]");
-    const editsData =
-      button.closest(dataForms) ||
-      button.matches("#receiptRead, #receiptParse") ||
-      editActions.some((key) => key in button.dataset);
+    const editsData = button.closest(dataForms) || button.matches(editActions);
     button.disabled =
-      savePending ||
-      button.hasAttribute("data-unavailable") ||
-      (!canSave() && editsData && !closesDialog);
+      savePending || button.hasAttribute("data-unavailable") || (locked && editsData && !closesDialog);
   }
 
   for (const form of document.querySelectorAll(dataForms)) {
     for (const field of form.querySelectorAll("input, select, textarea")) {
-      field.disabled = !canSave() || Boolean(field.closest("[data-quick-fields][hidden]"));
+      field.disabled = locked || Boolean(field.closest("[data-quick-fields][hidden]"));
     }
   }
 }
@@ -308,25 +290,18 @@ function showReminders(status) {
 }
 
 function render(animatePage = false) {
-  if (page === "shop-setup") {
-    page = "shopping";
-    history.replaceState(null, "", "#shopping");
-  }
-  if (["assistant", "about", "lab"].includes(page)) page = "dashboard";
-  if (!Object.hasOwn(pageLabels, page)) page = "dashboard";
-  getElement("crumb").textContent = pageLabels[page];
-  const content = getElement("content");
+  byId("crumb").textContent = pages[page].title;
+
+  const content = byId("content");
   stopScanner();
-  productLookup?.stop();
+  productLookup.stop();
   captureSession++;
-  experience?.stop();
-  content.innerHTML =
-    renderPage(page, state, lookupId, calendarOptions) +
-    renderCaptureDialogs(state, lookupId) +
-    (page === "calendar" ? "" : renderScenarioDialog(calendarOptions.date));
-  assistant?.render();
-  mission?.render();
-  preferences?.render();
+  tasks.stop();
+  content.innerHTML = pages[page].render() + sharedDialogs();
+
+  assistant.render();
+  shop.render();
+  preferences.render();
   lastRenderedDate = todayISO();
   formDirty = false;
   document.querySelectorAll("button[data-page]").forEach((button) => {
@@ -336,9 +311,9 @@ function render(animatePage = false) {
     else button.removeAttribute("aria-current");
   });
   showStatus();
-  inventory?.render();
-  calendarDetails?.render();
-  workspace?.render();
+  inventory.render();
+  calendarDetails.render();
+  workspace.render();
   const reduceMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -353,20 +328,25 @@ function render(animatePage = false) {
   }
 }
 
-function go(nextPage) {
-  if (nextPage === "shop-setup") nextPage = "shopping";
-  if (nextPage === "assistant") nextPage = "dashboard";
-  if (savePending) return;
-  if (hasOpenEditor() && !confirm("Leave this page and discard unsaved form entries?")) return;
+// 侧栏切换和浏览器前进、后退都要先检查未保存的输入。
+function go(nextPage, fromHistory = false) {
+  if (savePending || (hasOpenEditor() && !confirm("Leave this page and discard unsaved form entries?"))) {
+    if (fromHistory) history.replaceState(null, "", `#${page}`);
+    return;
+  }
   if (!conflictPending) {
     message = "";
     error = false;
   }
-  page = nextPage;
-  location.hash = nextPage;
+  page = pageName(nextPage) || "dashboard";
+  if (!fromHistory) location.hash = page;
+  else if (page !== location.hash.slice(1)) history.replaceState(null, "", "#" + page);
+
   render(true);
-  getElement("main").focus();
-  window.scrollTo(0, 0);
+  if (!fromHistory) {
+    byId("main").focus();
+    window.scrollTo(0, 0);
+  }
 }
 
 // 记录开始编辑时的版本。其他标签页已保存时，先保留当前输入。
@@ -374,7 +354,7 @@ async function persist(next, successMessage, submittedForm = "") {
   if (!canSave()) return false;
   const expectedRevision = state.revision ?? 0;
   const drafts = workspaceDrafts(submittedForm);
-  const planningFocus = mission.captureFocus();
+  const planningFocus = shop.captureFocus();
   const preferenceFocus = preferences.captureFocus();
   savePending = true;
   notify("Saving changes…");
@@ -390,20 +370,20 @@ async function persist(next, successMessage, submittedForm = "") {
         "Save failed. Your previous saved data is unchanged. Please try again; your form entries are still here.",
       );
     }
-    mission.restoreFocus(planningFocus);
+    shop.restoreFocus(planningFocus);
     preferences.restoreFocus(preferenceFocus);
     return false;
   }
 
   savePending = false;
   message = successMessage;
-  experience.saved();
+  tasks.saved();
   for (const dialog of document.querySelectorAll("dialog[open]")) {
     dialog.close();
   }
   render();
   restoreWorkspaceDrafts(drafts);
-  mission.restoreFocus(planningFocus);
+  shop.restoreFocus(planningFocus);
   preferences.restoreFocus(preferenceFocus);
   try {
     updateChannel?.postMessage({ revision: state.revision });
@@ -429,10 +409,8 @@ async function refreshFromOtherTab() {
     error = false;
     render();
   } catch {
-    message = "Newer saved data could not be loaded. Reload this page before making more changes.";
     storageReady = false;
-    error = true;
-    showStatus();
+    showError("Newer saved data could not be loaded. Reload this page before making more changes.");
   } finally {
     refreshPending = false;
   }
@@ -459,36 +437,29 @@ async function reloadLatestData() {
     render();
   } catch {
     savePending = false;
-    error = true;
-    message =
-      "The latest data could not be loaded. Your saved data and form entries have not been changed. Please try again.";
-    showStatus();
+    showError(
+      "The latest data could not be loaded. Your saved data and form entries have not been changed. Please try again.",
+    );
   }
 }
 
-function download(name, content, type) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function calendar() {
-  const exported = buildTaskCalendar(taskList(state), catalogue(state), state.categories);
-  error = false;
-  if (!exported.content) {
-    message =
-      "There are no planned purchases to export. Review your stock, budget and preferences.";
-    showStatus();
+function exportCalendar() {
+  const { content, eventCount } = buildTaskCalendar(taskList(state), catalogue(state), state.categories);
+  if (!content) {
+    notify("There are no planned purchases to export. Review your stock, budget and preferences.");
     return;
   }
-  download("needwise-shopping-plan.ics", exported.content, "text/calendar;charset=utf-8");
-  message = `Calendar prepared with ${exported.eventCount} reminders. Import the file into your calendar; reminders have not been scheduled by this website.`;
-  showStatus();
+  const file = new Blob([content], { type: "text/calendar;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = "needwise-shopping-plan.ics";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  notify(
+    `Calendar prepared with ${eventCount} reminders. Import the file into your calendar; reminders have not been scheduled by this website.`,
+  );
 }
 
 function showLookup(id) {
@@ -511,7 +482,7 @@ function openDialog(id) {
     message = "";
     error = false;
   }
-  const dialog = getElement(id);
+  const dialog = byId(id);
   const capture = ["barcodeDialog", "receiptDialog"].includes(id);
   dialog.oncancel = (event) => {
     if (savePending) event.preventDefault();
@@ -529,9 +500,9 @@ function openDialog(id) {
 }
 
 function setFormValues(formId, values) {
-  const form = getElement(formId);
+  const form = byId(formId);
   if (!form) return;
-  preferences?.reveal(form);
+  preferences.reveal(form);
   for (const [name, value] of Object.entries(values)) {
     const field = form.elements.namedItem(name);
     if (field) field.value = String(value ?? "");
@@ -543,10 +514,10 @@ function editEssential(id) {
   if (page !== "inventory") go("inventory");
   if (page !== "inventory") return;
   const category = state.categories.find((item) => item.id === id);
-  const form = getElement("inventoryForm");
+  const form = byId("inventoryForm");
   form.reset();
-  getElement("dialogTitle").textContent = category ? "Update " + category.name : "Add an essential";
-  getElement("inventoryUnits").textContent = category
+  byId("dialogTitle").textContent = category ? "Update " + category.name : "Add an essential";
+  byId("inventoryUnits").textContent = category
     ? `Stock is measured in ${category.unit}; usage is ${category.unit} per day.`
     : "Choose one consistent unit for stock, usage and product packs.";
   setFormValues("inventoryForm", {
@@ -566,118 +537,73 @@ function editEssential(id) {
   openDialog("inventoryDialog");
 }
 
-function getState() {
-  return state;
-}
-
 function canSave() {
   return storageReady && !savePending && !conflictPending;
 }
 
-function canNavigate() {
-  return !savePending;
-}
-
-function markDirty() {
-  formDirty = true;
-}
-
-// 各个页面共用保存、提示和弹窗操作。
-workspace = installWorkspace({
+// 页面共用同一份家庭记录。每次保存都会替换 state，所以在操作时再读取它。
+const canNavigate = () => !savePending;
+const workspace = installWorkspace({
   getPage: () => page,
   canNavigate,
-  onLayout: () => inventory?.render(false),
+  onLayout: () => inventory.render(false),
 });
-installAbout({
-  canOpen: canNavigate,
-  menu: (open, focus) => workspace.menu(open, focus),
-});
-experience = installExperience({
-  getState,
-  reveal: (element) => workspace?.reveal(element),
-  onLayout: () => workspace?.paginate(),
-  canSave,
-  persist,
-  openDialog,
-  setFormValues,
-  markDirty,
-  updateStatus: showStatus,
-  notify,
-  showCalendar: (categoryId, date) => {
-    calendarOptions.categoryId = categoryId;
-    calendarOptions.date = date;
-    calendarOptions.month = date.slice(0, 7);
-    go("calendar");
-  },
-});
-assistant = installAssistant({
-  showTask: () => mission.showTask(),
-  getState,
-  canSave,
-  persist,
-  go,
-  openReceipt: () => openCapture("receipt"),
-  openDialog,
-  openTask: (id) => experience.openTask(id),
-  setFormValues,
-  markDirty,
-  notify,
-});
-// A mission uses the same committed save path as stock and receipt edits.
-mission = installMission({
-  getState,
-  reveal: (element) => workspace?.reveal(element),
-  onLayout: () => workspace?.paginate(),
-  canSave,
-  persist,
-  go,
-  openDialog,
-  openQuickStock: (id) => experience.openQuick(id, "recount"),
-  openTask: (id) => experience.openTask(id),
-  openReceipt: () => openCapture("receipt"),
-  notify,
-});
-inventory = installInventory({ canNavigate });
-preferences = installPreferences({
+installAbout({ canOpen: canNavigate, menu: workspace.menu });
+
+const app = {
+  getState: () => state,
   canNavigate,
-  getState,
-  reveal: (element) => workspace?.reveal(element),
-  refreshDetails: () => workspace?.details(),
-  onLayout: () => workspace?.paginate(),
+  canSave,
+  persist,
+  go,
+  notify,
+  openDialog,
+  setFormValues,
+  markDirty() {
+    formDirty = true;
+  },
+  reveal: workspace.reveal,
+  onLayout: workspace.paginate,
+  openReceipt: () => openCapture("receipt"),
+};
+const tasks = installTasks({ ...app, updateStatus: showStatus });
+const assistant = installAssistant({
+  ...app,
+  showTask: () => shop.showTask(),
+  openTask: tasks.openTask,
 });
-calendarDetails = installCalendarDetails({
+const shop = installShop({
+  ...app,
+  openTask: tasks.openTask,
+  openQuickStock: (id) => tasks.openQuick(id, "recount"),
+});
+const inventory = installInventory({ canNavigate });
+const preferences = installPreferences({ ...app, refreshDetails: workspace.details });
+const calendarDetails = installCalendarDetails({
   getPage: () => page,
   getOptions: () => calendarOptions,
   canInteract: canNavigate,
   render,
 });
-productLookup = installProductLookup({
-  getState,
+const productLookup = installProductLookup({
+  ...app,
   canQuery: canSave,
-  markDirty,
   notify: showError,
-  closeScanner: () => closeCapture(getElement("barcodeDialog")),
-  openTask: (id, action, proposed) => experience.openTask(id, action, proposed),
+  closeScanner: () => closeCapture(byId("barcodeDialog")),
+  openTask: tasks.openTask,
 });
-installScenarios({
-  getState,
-  getDate: () => calendarOptions.date,
-  canSave,
-  persist,
-  openDialog,
-});
+installScenarios({ ...app, getDate: () => calendarOptions.date });
 
 function stopCapture(id) {
   if (id === "barcodeDialog") {
-    productLookup?.stop();
+    productLookup.stop();
     captureSession++;
     stopScanner();
-    const video = getElement("scannerVideo");
+    const video = byId("scannerVideo");
     if (video) video.hidden = true;
-    const status = getElement("scannerStatus");
-    if (status)
-      status.textContent = "Ready to scan. Start the camera, choose a photo or enter a code.";
-  } else experience.stopReading();
+    const status = byId("scannerStatus");
+    if (status) status.textContent = "Ready to scan. Start the camera, choose a photo or enter a code.";
+  } else tasks.stopReading();
 }
 
 function closeCapture(dialog) {
@@ -688,25 +614,47 @@ function closeCapture(dialog) {
 
 function openCapture(kind) {
   if (savePending || !["barcode", "receipt"].includes(kind)) return;
-  const dialog = getElement(kind === "receipt" ? "receiptDialog" : "barcodeDialog");
+  const dialog = byId(kind === "receipt" ? "receiptDialog" : "barcodeDialog");
   if (!dialog.open) openDialog(dialog.id);
-  (kind === "receipt"
-    ? getElement("receiptImage")
-    : document.querySelector("#lookupForm input")
-  )?.focus();
+  (kind === "receipt" ? byId("receiptImage") : document.querySelector("#lookupForm input"))?.focus();
 }
 
-document.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element)) return;
-  const button = event.target.closest("[data-open-capture], [data-close-capture]");
-  if (!button || button.disabled) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  if (button.hasAttribute("data-close-capture")) closeCapture(button.closest("dialog"));
-  else openCapture(button.dataset.openCapture);
-});
+// 照片和摄像头共用同一套查找逻辑。关闭弹窗或重新扫描后，忽略之前的结果。
+async function readBarcode(file) {
+  const ownSession = ++captureSession;
+  const video = byId("scannerVideo");
+  const status = byId("scannerStatus");
+  const dialog = byId("barcodeDialog");
+  const active = () => ownSession === captureSession && dialog.isConnected && dialog.open;
 
-// 只有提交成功才替换页面上的数据。计算和输入检查放在 forms.js。
+  function showResult(text) {
+    if (!active()) return;
+    showLookup(text);
+    video.hidden = true;
+    status.textContent = file
+      ? "Barcode read from image. Review the product details."
+      : "Barcode recognised. Review the local product details.";
+  }
+
+  video.hidden = Boolean(file);
+  try {
+    if (file) {
+      status.textContent = "Reading barcode image locally…";
+      showResult(await scanBarcodeImage(file));
+    } else {
+      status.textContent = "Preparing camera…";
+      await startScanner(video, showResult, (text) => {
+        if (active()) status.textContent = text;
+      });
+    }
+  } catch (cause) {
+    if (!active()) return;
+    video.hidden = true;
+    status.textContent = cause instanceof Error ? cause.message : "Try another image or type the code.";
+  }
+}
+
+// 只有提交成功才替换页面上的数据。各页面负责检查自己的表单。
 document.addEventListener("submit", async (event) => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
@@ -728,7 +676,7 @@ document.addEventListener("submit", async (event) => {
   if (form.id === "lookupForm") {
     captureSession++;
     stopScanner();
-    getElement("scannerVideo").hidden = true;
+    byId("scannerVideo").hidden = true;
     showLookup(String(data.get("barcode") || ""));
     return;
   }
@@ -787,6 +735,12 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (!button || button.disabled) return;
+  if (button.matches("[data-open-capture], [data-close-capture]")) {
+    event.preventDefault();
+    if (button.hasAttribute("data-close-capture")) closeCapture(button.closest("dialog"));
+    else openCapture(button.dataset.openCapture);
+    return;
+  }
   if (button.hasAttribute("data-dismiss-reminders")) {
     dismissedReminderKey = reminderKey(dueTasks(state));
     showStatus();
@@ -806,7 +760,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (button.closest("#quickStockDialog") && (button.dataset.edit || button.dataset.record)) {
-    getElement("quickStockDialog").close();
+    byId("quickStockDialog").close();
   }
   if (button.dataset.lookup) {
     openCapture("barcode");
@@ -814,48 +768,18 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (button.id === "calendarExport") {
-    calendar();
+    exportCalendar();
     return;
   }
   if (button.id === "startScanner") {
-    const ownSession = ++captureSession;
-    const video = getElement("scannerVideo");
-    video.hidden = false;
-    const scannerStatus = getElement("scannerStatus");
-    scannerStatus.textContent = "Preparing camera…";
-    void startScanner(
-      video,
-      (text) => {
-        if (
-          ownSession === captureSession &&
-          getElement("barcodeDialog").open &&
-          video.isConnected
-        ) {
-          showLookup(text);
-          scannerStatus.textContent = "Barcode recognised. Review the local product details.";
-          video.hidden = true;
-        }
-      },
-      (text) => {
-        if (ownSession === captureSession && scannerStatus.isConnected)
-          scannerStatus.textContent = text;
-      },
-    ).catch((cause) => {
-      if (ownSession !== captureSession || !scannerStatus.isConnected) return;
-      scannerStatus.textContent =
-        cause instanceof Error
-          ? cause.message
-          : "Camera unavailable. Upload an image or type the code.";
-      video.hidden = true;
-    });
+    void readBarcode();
     return;
   }
   if (button.id === "stopScanner") {
     captureSession++;
     stopScanner();
-    getElement("scannerVideo").hidden = true;
-    getElement("scannerStatus").textContent =
-      "Camera stopped. You can upload an image or type the code.";
+    byId("scannerVideo").hidden = true;
+    byId("scannerStatus").textContent = "Camera stopped. You can upload an image or type the code.";
     return;
   }
   if (button.hasAttribute("data-calendar-date")) {
@@ -895,37 +819,30 @@ document.addEventListener("click", (event) => {
     editEssential(button.dataset.edit);
     return;
   }
-  if (button.dataset.record) {
-    const category = state.categories.find((item) => item.id === button.dataset.record);
-    if (!category) return;
-    getElement("recordTitle").textContent = "Record " + category.name;
-    getElement("recordForm").reset();
-    setFormValues("recordForm", {
-      categoryId: category.id,
-      date: todayISO(),
-      days: 1,
-    });
-    openDialog("recordDialog");
-    return;
-  }
-  if (button.dataset.recordProduct) {
-    const product = catalogue(state).find((item) => item.id === button.dataset.recordProduct);
-    if (!product) return;
-    closeCapture(getElement("barcodeDialog"));
-    if (page !== "inventory") go("inventory");
-    if (page !== "inventory") return;
-    getElement("recordForm").reset();
-    getElement("recordTitle").textContent = "Record " + product.name;
-    setFormValues("recordForm", {
-      categoryId: product.category,
-      productId: product.id,
-      kind: "purchase",
-      quantity: product.pack,
-      cost: product.price / 100,
-      date: todayISO(),
-      days: 1,
-      note: "Purchased " + product.name,
-    });
+  if (button.dataset.record || button.dataset.recordProduct) {
+    const productId = button.dataset.recordProduct;
+    const item = productId
+      ? catalogue(state).find((product) => product.id === productId)
+      : state.categories.find((category) => category.id === button.dataset.record);
+    if (!item) return;
+
+    const values = { categoryId: item.id, date: todayISO(), days: 1 };
+    if (productId) {
+      closeCapture(byId("barcodeDialog"));
+      if (page !== "inventory") go("inventory");
+      if (page !== "inventory") return;
+      Object.assign(values, {
+        categoryId: item.category,
+        productId,
+        kind: "purchase",
+        quantity: item.pack,
+        cost: item.price / 100,
+        note: "Purchased " + item.name,
+      });
+    }
+    byId("recordTitle").textContent = "Record " + item.name;
+    byId("recordForm").reset();
+    setFormValues("recordForm", values);
     openDialog("recordDialog");
     return;
   }
@@ -977,69 +894,31 @@ document.addEventListener("click", (event) => {
     showError(cause instanceof Error ? cause.message : "This change could not be made.");
   }
 });
-document.addEventListener("input", (event) => {
-  if (
-    !(
-      event.target instanceof HTMLInputElement ||
-      event.target instanceof HTMLSelectElement ||
-      event.target instanceof HTMLTextAreaElement
-    )
-  )
-    return;
-  if (event.target.closest("form:not(#lookupForm):not(#assistantForm)")) formDirty = true;
-  if (event.target instanceof HTMLInputElement && event.target.type === "range") {
-    const output = document.getElementById(event.target.name + "Value");
-    if (output) output.textContent = event.target.value;
+
+document.addEventListener("input", ({ target }) => {
+  if (!(target instanceof Element) || !target.matches("input, select, textarea")) return;
+  if (target.closest("form:not(#lookupForm):not(#assistantForm)")) formDirty = true;
+  if (target.type === "range") {
+    const output = byId(target.name + "Value");
+    if (output) output.textContent = target.value;
   }
 });
-document.addEventListener("change", (event) => {
-  if (
-    !(
-      event.target instanceof HTMLInputElement ||
-      event.target instanceof HTMLSelectElement ||
-      event.target instanceof HTMLTextAreaElement
-    )
-  )
-    return;
-  const picker = event.target.closest(".preference-picker");
+
+document.addEventListener("change", ({ target }) => {
+  if (!(target instanceof Element) || !target.matches("input, select, textarea")) return;
+  const picker = target.closest(".preference-picker");
   if (picker) updatePreferenceSummary(picker);
-  if (event.target.id === "calendarCategory") {
-    calendarOptions.categoryId = event.target.value;
+  if (target.id === "calendarCategory") {
+    calendarOptions.categoryId = target.value;
     render();
-    return;
-  }
-  if (event.target.id === "includePlanned") {
-    calendarOptions.includePlan = event.target.checked;
+  } else if (target.id === "includePlanned") {
+    calendarOptions.includePlan = target.checked;
     render();
-    return;
-  }
-  if (event.target.id === "barcodeImage") {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const ownSession = ++captureSession;
-    const status = getElement("scannerStatus");
-    stopScanner();
-    status.textContent = "Reading barcode image locally…";
-    void scanBarcodeImage(file)
-      .then((text) => {
-        if (
-          ownSession === captureSession &&
-          getElement("barcodeDialog").open &&
-          status.isConnected
-        ) {
-          showLookup(text);
-          status.textContent = "Barcode read from image. Review the product details.";
-        }
-      })
-      .catch((cause) => {
-        if (ownSession === captureSession && status.isConnected)
-          status.textContent =
-            cause instanceof Error
-              ? cause.message
-              : "No barcode recognised. Try another image or type the code.";
-      });
+  } else if (target.id === "barcodeImage" && target.files[0]) {
+    void readBarcode(target.files[0]);
   }
 });
+
 async function refreshVisiblePage() {
   await refreshFromOtherTab();
   if (!savePending && !hasOpenEditor() && lastRenderedDate !== todayISO()) {
@@ -1048,16 +927,11 @@ async function refreshVisiblePage() {
     render();
   } else showStatus();
 }
-if (updateChannel)
-  updateChannel.onmessage = () => {
-    void refreshFromOtherTab();
-  };
-window.addEventListener("focus", () => {
-  void refreshVisiblePage();
-});
+if (updateChannel) updateChannel.onmessage = refreshFromOtherTab;
+window.addEventListener("focus", refreshVisiblePage);
 window.addEventListener("pagehide", () => {
   stopScanner();
-  experience?.stop();
+  tasks.stop();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void refreshVisiblePage();
@@ -1067,30 +941,16 @@ setInterval(() => {
   if (document.visibilityState !== "hidden" && !savePending) void refreshVisiblePage();
 }, 60000);
 window.addEventListener("hashchange", () => {
-  if (savePending) {
-    history.replaceState(null, "", `#${page}`);
-    return;
-  }
-  const target = location.hash.slice(1);
-  if (Object.hasOwn(pageLabels, target) && target !== page) {
-    if (hasOpenEditor() && !confirm("Leave this page and discard unsaved form entries?")) {
-      history.replaceState(null, "", `#${page}`);
-      return;
-    }
-    page = target;
-    if (!conflictPending) {
-      message = "";
-      error = false;
-    }
-    render(true);
-  }
+  const target = pageName(location.hash.slice(1));
+  if (savePending || (target && target !== page)) go(target, true);
 });
+
 try {
   state = await load();
   storageReady = true;
 } catch {
-  startupWarning =
-    "Saved data could not be loaded. Demo data is shown for review only. Reload to retry.";
+  startupWarning = "Saved data could not be loaded. Demo data is shown for review only. Reload to retry.";
 }
-page = location.hash.slice(1) || "dashboard";
+page = pageName(location.hash.slice(1)) || "dashboard";
+if (location.hash === "#shop-setup") history.replaceState(null, "", "#shopping");
 render();

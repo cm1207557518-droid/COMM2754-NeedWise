@@ -159,10 +159,6 @@
   </div>
 </template>
 
-<template id="scenario-option">
-  <option value="" data-view="option"></option>
-</template>
-
 <template id="scenario-input">
   <input type="hidden" name="scenarioId" value="" data-view="scenario-id" />
   <label>
@@ -187,4 +183,178 @@
     Consumption multiplier
     <input name="multiplier" type="number" min="0" max="5" step="any" required="" />
   </label>
+</template>
+
+<template id="weekly-comparison">
+  <p class="weekly-preview" aria-live="polite">
+    This shop:
+    <strong>
+      <span class="old-cost"></span>
+      →
+      <span class="new-cost"></span>
+    </strong>
+    · Essentials to check:
+    <strong>
+      <span class="old-count"></span>
+      →
+      <span class="new-count"></span>
+    </strong>
+    . Save to use this date and budget.
+  </p>
+</template>
+
+<template id="comparison-row">
+  <tr>
+    <th></th>
+    <td class="before"></td>
+    <td class="after"></td>
+  </tr>
+</template>
+
+<template id="task-comparison">
+  <section class="decision-preview" aria-live="polite">
+    <h3>Before you save</h3>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Result</th>
+            <th>Current plan</th>
+            <th>Your change</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="notice note-warn"></p>
+    <p class="field-hint">Estimated shortage. Saving a selection does not record a purchase.</p>
+  </section>
+</template>
+
+<template id="no-products">
+  <p class="muted">No products yet. Add one in Product &amp; receipt.</p>
+</template>
+
+<template id="product-option">
+  <article class="" data-page-item="" data-view="article">
+    <div class="split">
+      <strong><template data-view="name"></template></strong>
+      <span class="" data-view="span"><template data-view="span-2"></template></span>
+    </div>
+    <p class="task-product-price">
+      <strong><template data-view="strong"></template></strong>
+      /
+      <template data-view="task-product-price"></template>
+      <template data-view="unit"></template>
+    </p>
+    <p class="unit-price">
+      <template data-view="unit-price"></template>
+      <template data-view="unit-price-2"></template>
+    </p>
+    <p class="task-product-reason"><template data-view="task-product-reason"></template></p>
+    <button class="" type="button" data-task-product="" aria-pressed="" data-view="button">
+      <template data-view="button-2"></template>
+    </button>
+  </article>
+</template>
+
+<template id="product-options">
+  <section class="task-products" aria-label="" data-view="task-products">
+    <h3><template data-view="name"></template></h3>
+    <div
+      class="task-product-list"
+      data-paged-list="task-products"
+      data-page-size="2"
+      data-mobile-size="1"
+    >
+      <template data-view="task-product-list"></template>
+    </div>
+    <template data-view="workspace-pager"></template>
+  </section>
+</template>
+
+<template id="product-warning">
+  <p class="warning-text">This essential is no longer available.</p>
+</template>
+
+<template id="about-dialog">
+  <dialog
+    id="aboutDialog"
+    class="workspace-detail-dialog about-dialog"
+    aria-labelledby="aboutTitle"
+    aria-describedby="aboutLead"
+  >
+    <div class="about-header">
+      <span class="eyebrow">THE IDEA BEHIND NEEDWISE</span>
+      <button
+        class="dialog-close"
+        type="button"
+        data-about-close
+        aria-label="Close about NeedWise"
+        autofocus
+      >&#215;</button>
+    </div>
+    <div class="about-body">
+      <div class="about-hero">
+        <div>
+          <h2 id="aboutTitle">Know what you have.<br /> Buy what you need.</h2>
+          <p id="aboutLead">A household refill planner, not a shop. NeedWise starts with your cupboard, your routines and your budget.</p>
+        </div>
+        <img
+          src="./images/preference-household.svg"
+          width="280"
+          height="240"
+          alt=""
+        />
+      </div>
+      <div class="about-principles">
+        <section class="about-principle">
+          <span class="about-icon about-icon-stock" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 4h14v16H5zM5 12h14M9 7v2m6 6v2" />
+            </svg>
+          </span>
+          <div>
+            <h3>Less to remember</h3>
+            <p>Keep stock and refill timing in one place, instead of remembering every item.</p>
+          </div>
+        </section>
+        <section class="about-principle">
+          <span class="about-icon about-icon-basket" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h18l-3 11H6L3 9zm4 0 5-6 5 6M9 13v3m6-3v3" />
+            </svg>
+          </span>
+          <div>
+            <h3>A thoughtful basket</h3>
+            <p>Compare packs and prices within your budget. Enough stock means no need to buy.</p>
+          </div>
+        </section>
+        <section class="about-principle">
+          <span class="about-icon about-icon-choice" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6l-8-3zm-4 9 3 3 5-6" />
+            </svg>
+          </span>
+          <div>
+            <h3>Your choice, always</h3>
+            <p>Use the assistant or plan by hand. Review suggestions and receipt drafts before saving.</p>
+          </div>
+        </section>
+      </div>
+      <section class="about-example">
+        <h3>Guests for the weekend?</h3>
+        <p>Add a guest scenario, check what is left, then review a refill list that reflects the extra use.</p>
+      </section>
+      <section class="about-future">
+        <h3>Where we're heading</h3>
+        <p>More proactive planning; ordering only with separate permission. This version does not place orders.</p>
+      </section>
+      <div class="about-research">
+        <span>Design inspiration</span>
+        <a href="https://journals.sagepub.com/doi/10.1177/0003122419859007" target="_blank" rel="noopener noreferrer">Household mental load</a>
+        <a href="https://dl.acm.org/doi/10.1109/3468.844354" target="_blank" rel="noopener noreferrer">Human-centred automation</a>
+      </div>
+    </div>
+  </dialog>
 </template>

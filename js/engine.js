@@ -1,3 +1,4 @@
+// 先估算每种用品的缺口，再从可选商品里挑出预算内的组合。
 export const money = (pence) => `£${(pence / 100).toFixed(2)}`;
 export const defaultPrefs = {
   budget: 3500,
@@ -27,10 +28,7 @@ export function todayISO() {
 
 export function validNumber(value, minimum, maximum, integer = false) {
   return (
-    Number.isFinite(value) &&
-    value >= minimum &&
-    value <= maximum &&
-    (!integer || Number.isInteger(value))
+    Number.isFinite(value) && value >= minimum && value <= maximum && (!integer || Number.isInteger(value))
   );
 }
 
@@ -249,8 +247,7 @@ export function predict(category, prefs, asOf = todayISO()) {
     weeklyDemand,
     monthlyDemand,
     confidence,
-    depletionDate:
-      Number.isFinite(days) && days <= 36500 ? addDays(asOf, Math.floor(days + 1e-9)) : null,
+    depletionDate: Number.isFinite(days) && days <= 36500 ? addDays(asOf, Math.floor(days + 1e-9)) : null,
     status,
   };
 }
@@ -269,15 +266,13 @@ export function productCheck(product, p) {
     conflicts.push("Pack size or price is invalid.");
   }
   if (p.fragranceFree) {
-    if (product.fragrance === "yes")
-      conflicts.push("Conflicts with the fragrance-free requirement.");
+    if (product.fragrance === "yes") conflicts.push("Conflicts with the fragrance-free requirement.");
     else if (product.fragrance !== "no") unknowns.push("Fragrance attribute is unknown.");
     else matches.push("Marked fragrance-free in this catalogue.");
   }
   const excludedBrands = (p.excludedBrands ?? []).map(clean).filter(Boolean);
   if (excludedBrands.length) {
-    if (!clean(product.brand))
-      unknowns.push("Brand is unknown; brand exclusions cannot be checked.");
+    if (!clean(product.brand)) unknowns.push("Brand is unknown; brand exclusions cannot be checked.");
     else if (excludedBrands.includes(clean(product.brand)))
       conflicts.push(`Excluded brand: ${product.brand}.`);
     else matches.push("Brand does not match your exclusions.");
@@ -285,13 +280,11 @@ export function productCheck(product, p) {
   const excludedIngredients = (p.excludedIngredients ?? []).map(clean).filter(Boolean);
   if (excludedIngredients.length) {
     const validList =
-      Array.isArray(product.ingredients) &&
-      product.ingredients.every((value) => typeof value === "string");
+      Array.isArray(product.ingredients) && product.ingredients.every((value) => typeof value === "string");
     const ingredients = validList ? product.ingredients : [];
     const known =
       validList &&
-      (product.ingredientsKnown === true ||
-        (product.ingredientsKnown == null && ingredients.length > 0));
+      (product.ingredientsKnown === true || (product.ingredientsKnown == null && ingredients.length > 0));
     if (!known) unknowns.push("Ingredient data is unknown; exclusions cannot be checked.");
     else {
       const listed = ingredients.map(clean);
@@ -299,10 +292,7 @@ export function productCheck(product, p) {
         listed.some((value) => value.includes(ingredient)),
       );
       if (found.length) conflicts.push(`Excluded listed ingredient: ${found.join(", ")}.`);
-      else
-        matches.push(
-          "No listed ingredient matches your exclusions. This is not a safety assessment.",
-        );
+      else matches.push("No listed ingredient matches your exclusions. This is not a safety assessment.");
     }
   }
   return {
@@ -313,7 +303,7 @@ export function productCheck(product, p) {
   };
 }
 
-export function normalisedWeights(p) {
+function normalisedWeights(p) {
   const value = (weight) => (Number.isFinite(weight) ? Math.max(0, weight ?? 0) : 0);
   const weights = {
     price: value(p.priceWeight),
@@ -355,8 +345,7 @@ function choiceMetrics(f, product, count, maxUnit, p) {
     preference: weights.preference * metrics.preference,
     eco: p.ecoPackaging ? weights.eco * metrics.eco : 0,
   };
-  const quality =
-    contributions.price + contributions.need + contributions.preference + contributions.eco;
+  const quality = contributions.price + contributions.need + contributions.preference + contributions.eco;
   return { extra, metrics, contributions, quality };
 }
 
@@ -366,8 +355,7 @@ function objective(f, cost, coverage, metrics, quality, p) {
   let secondary = metrics.need + quality * 0.0001;
   if (mode === "lowest-cost") secondary = 1 - cost / Math.max(1, p.budget + 1) + quality * 0.0001;
   if (mode === "preference-first")
-    secondary =
-      metrics.preference * 0.8 + metrics.eco * (p.ecoPackaging ? 0.2 : 0) + quality * 0.0001;
+    secondary = metrics.preference * 0.8 + metrics.eco * (p.ecoPackaging ? 0.2 : 0) + quality * 0.0001;
   if (mode === "balanced") secondary = quality;
   // Stock coverage and urgency dominate the mode's tie-break. The score is reproducible.
   return urgency * (coverage * 1000000 + secondary);
@@ -393,11 +381,7 @@ export function choices(f, products, p) {
   const maxUnit = Math.max(0.0001, ...candidates.map((product) => product.price / product.pack));
   const options = [empty];
   for (const product of candidates) {
-    const maxCount = Math.min(
-      100,
-      Math.ceil(f.need / product.pack),
-      Math.floor(p.budget / product.price),
-    );
+    const maxCount = Math.min(100, Math.ceil(f.need / product.pack), Math.floor(p.budget / product.price));
     for (let count = 1; count <= maxCount; count++) {
       const cost = count * product.price;
       const coverage = Math.min(1, (count * product.pack) / f.need);
@@ -434,11 +418,7 @@ export function choiceDetails(f, product, count, products, p) {
   const quantity = validQuantity ? count : 0;
   const cost = validProduct ? quantity * product.price : 0;
   const coverage =
-    f.need > 0 && validProduct
-      ? Math.min(1, (quantity * product.pack) / f.need)
-      : f.need === 0
-        ? 1
-        : 0;
+    f.need > 0 && validProduct ? Math.min(1, (quantity * product.pack) / f.need) : f.need === 0 ? 1 : 0;
   const detail = validProduct
     ? choiceMetrics(f, product, quantity, maxUnit, p)
     : {

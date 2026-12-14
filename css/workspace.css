@@ -161,12 +161,7 @@ main {
   margin: 0;
 }
 .workspace-assistant-panel,
-.manual-shopping-panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
+.manual-shopping-panel,
 .workspace-assistant-panel > .assistant-support {
   flex: 1;
   display: flex;
@@ -259,9 +254,7 @@ main {
 .inventory-panel .inventory-row {
   height: var(--inventory-row-height, auto);
 }
-.inventory-panel td:last-child button {
-  min-height: var(--workspace-control-height);
-}
+.inventory-panel td:last-child button,
 .inventory-page-controls button {
   min-height: var(--workspace-control-height);
 }
@@ -477,9 +470,7 @@ main {
 .lookup-workspace .catalogue-card {
   grid-template-columns: 48px minmax(0, 1fr) auto;
 }
-.lookup-workspace .catalogue-card .product-art {
-  margin: 0;
-}
+.lookup-workspace .catalogue-card .product-art,
 .lookup-workspace .catalogue-copy .muted {
   margin: 0;
 }
@@ -552,12 +543,7 @@ main {
 .preference-tabs button[aria-selected="false"]:hover {
   background: var(--yellow);
 }
-#settingsForm {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
+#settingsForm,
 .preference-tabpanel {
   flex: 1;
   display: flex;
@@ -1238,9 +1224,7 @@ main {
     color: var(--green-dark);
     font-size: 10px;
   }
-  .calendar-count:empty {
-    display: none;
-  }
+  .calendar-count:empty,
   .calendar-tags {
     display: none;
   }
